@@ -9,15 +9,19 @@ namespace Ulybograd.Core.Services
         // Ссылка на общие данные игрока
         private readonly PlayerData data;
 
+        private readonly Action<PlayerData> save;
+
         // Событие изменения баланса
         public event Action<int> OnBalanceChanged;
 
         public int Balance => data.coins;
 
         // Конструктор сервиса
-        public WalletService(PlayerData data)
+        public WalletService(PlayerData data,
+            Action<PlayerData> save = null)
         {
             this.data = data;
+            this.save = save ?? SaveService.Save;
         }
 
         // Начисление монет
@@ -52,7 +56,7 @@ namespace Ulybograd.Core.Services
         // Обновления изменения баланса
         private void BalanceChanged()
         {
-            SaveService.Save(data);
+            save(data);
 
             OnBalanceChanged?.Invoke(Balance);
         }

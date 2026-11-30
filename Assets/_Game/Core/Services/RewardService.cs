@@ -1,0 +1,157 @@
+using System;
+using System.Globalization;
+using System.Collections.Generic;
+using Ulybograd.Core.Data;
+using Ulybograd.Features.Investigations;
+
+namespace Ulybograd.Core.Services
+{
+    public class RewardService
+    {
+        private readonly PlayerData data;
+        private readonly WalletService wallet;
+        private readonly InvestigationService investigations;
+        private readonly Action<PlayerData> save;
+
+        public const int DemoRewardAmount = 50;
+        public const int DemoRequiredDays = 3;
+        public const int DemoDurationDays = 14;
+        public const string DemoInvestigationId = "missing_smiles";
+
+        public event Action OnRewardClaimed;
+
+        public int DemoBonusBalance =>
+            data.demoRewardClaimed ? DemoRewardAmount : 0;
+
+        public RewardService(
+            PlayerData data,
+            WalletService wallet,
+            InvestigationService investigations,
+            Action<PlayerData> save = null)
+        {
+            this.data = data;
+            this.wallet = wallet;
+            this.investigations = investigations;
+            this.save = save ?? SaveService.Save;
+        }
+
+        // Проверка награды за раскрытое дело
+        public bool CanClaimInvestigationReward(string id)
+        {
+            InvestigationData progress =
+                investigations.GetProgress(id);
+
+            InvestigationConfig config =
+                investigations.GetConfig(id);
+
+            return progress != null &&
+                config != null &&
+                progress.isCompleted &&
+                !progress.rewardClaimed;
+        }
+
+        public bool TryClaimInvestigationReward(string id)
+        {
+            if (!CanClaimInvestigationReward(id))
+            {
+                return false;
+            }
+
+            InvestigationData progress =
+                investigations.GetProgress(id);
+
+            InvestigationConfig config =
+                investigations.GetConfig(id);
+
+            if (config.rewardCoins < 0 || config.rewardXp < 0)
+            {
+                return false;
+            }
+
+            progress.rewardClaimed = true;
+            data.xp += config.rewardXp;
+
+            if (config.rewardCoins > 0)
+            {
+                wallet.AddCoins(config.rewardCoins);
+            }
+            else
+            {
+                save(data);
+            }
+
+            OnRewardClaimed?.Invoke();
+
+            return true;
+        }
+
+        // Количество дней с оплатой за период акции
+        public int GetDemoPaymentProgress()
+        {
+            InvestigationData progress =
+                investigations.GetProgress(DemoInvestigationId);
+
+            if (progress == null)
+            {
+                return 0;
+            }
+
+            if (!TryParseDate(progress.startedOn, out DateTime start))
+            {
+                return 0;
+            }
+
+            DateTime end = start.AddDays(DemoDurationDays);
+
+            HashSet<DateTime> validDays = new HashSet<DateTime>();
+
+            foreach (string day in progress.paymentDays)
+            {
+                if (TryParseDate(day, out DateTime date) &&
+                    date >= start && date < end)
+                {
+                    validDays.Add(date);
+                }
+            }
+
+            return validDays.Count;
+        }
+
+        public bool CanClaimDemoReward()
+        {
+            InvestigationData progress =
+                investigations.GetProgress(DemoInvestigationId);
+
+            return !data.demoRewardClaimed &&
+                progress != null &&
+                progress.isCompleted &&
+                GetDemoPaymentProgress() >= DemoRequiredDays;
+        }
+
+        public bool TryClaimDemoReward()
+        {
+            if (!CanClaimDemoReward())
+            {
+                return false;
+            }
+
+            data.demoRewardClaimed = true;
+
+            save(data);
+
+            OnRewardClaimed?.Invoke();
+
+            return true;
+        }
+
+        private bool TryParseDate(string value, out DateTime date)
+        {
+            return DateTime.TryParseExact(
+                value,
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out date);
+        }
+    }
+}

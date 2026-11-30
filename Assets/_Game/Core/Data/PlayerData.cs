@@ -44,6 +44,7 @@ namespace Ulybograd.Core.Data
         public string startedOn;
 
         public bool isCompleted = false;
+        public bool rewardClaimed = false;
 
         public List<string> collectedClues =
             new List<string>();
