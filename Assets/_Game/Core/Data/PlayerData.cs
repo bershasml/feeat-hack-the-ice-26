@@ -6,20 +6,28 @@ namespace Ulybograd.Core.Data
     [Serializable]
     public class PlayerData
     {
-        // Игровые монеты
+        // Игровые ресурсы
         public int coins = 0;
+        public int energy = 5;
+        public int xp = 0;
 
-        // Даты совершения оплат улыбкой
+        public string lastEnergyResetDay = "";
+
+        // Платёжный прогресс
         public List<string> paymentDays = new List<string>();
-
-        // Получена ли демонстрационная награда
         public bool demoRewardClaimed = false;
 
-        // Прогресс развития зданий
-        public List<BuildingData> buildings = new List<BuildingData>();
+        // Расследования
+        public string activeInvestigationId = "";
+        public List<InvestigationData> investigations =
+            new List<InvestigationData>();
 
-        // Купленные декорации
-        public List<string> unlockedDecorations = new List<string>();
+        // Город и декорации
+        public List<BuildingData> buildings =
+            new List<BuildingData>();
+
+        public List<string> unlockedDecorations =
+            new List<string>();
     }
 
     [Serializable]
@@ -27,5 +35,20 @@ namespace Ulybograd.Core.Data
     {
         public string id;
         public int level = 1;
+    }
+
+    [Serializable]
+    public class InvestigationData
+    {
+        public string id;
+        public string startedOn;
+
+        public bool isCompleted = false;
+
+        public List<string> collectedClues =
+            new List<string>();
+
+        public List<string> paymentDays =
+            new List<string>();
     }
 }

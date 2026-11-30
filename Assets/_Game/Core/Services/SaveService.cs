@@ -1,4 +1,3 @@
-
 using System;
 using System.IO;
 using UnityEngine;
@@ -47,7 +46,8 @@ namespace Ulybograd.Core.Services
                 string json = File.ReadAllText(SavePath);
 
                 // Десериализуем JSON обратно в объект PlayerData
-                PlayerData data = JsonUtility.FromJson<PlayerData>(json);
+                PlayerData data = new PlayerData();
+                JsonUtility.FromJsonOverwrite(json, data);
 
                 Debug.Log("Game loaded.");
 
