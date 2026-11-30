@@ -19,9 +19,11 @@ namespace Ulybograd.Core
         public PaymentService Payments { get; private set; }
         public InvestigationService Investigations { get; private set; }
         public RewardService Rewards { get; private set; }
+        public EnergyService EnergySystem { get; private set; }
+        public ExperienceService Experience { get; private set; }
 
-        public int XP => data.xp;
-        public int Energy => data.energy;
+        public int XP => Experience.TotalXp;
+        public int Energy => EnergySystem.Remaining;
 
         private void Awake()
         {
@@ -52,6 +54,11 @@ namespace Ulybograd.Core
                 data, Wallet, Investigations);
 
             Debug.Log("GameManager initialized");
+
+            EnergySystem = new EnergyService(data);
+            Experience = new ExperienceService(data);
+
+            EnergySystem.RefreshDailyEnergy();
         }
 
         private void Start()
@@ -68,6 +75,27 @@ namespace Ulybograd.Core
             {
                 Instance = null;
             }
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (hasFocus && Instance == this)
+            {
+                EnergySystem?.RefreshDailyEnergy();
+            }
+        }
+
+        public bool TryRewardMiniGame()
+        {
+            if (!EnergySystem.TryConsume())
+            {
+                return false;
+            }
+
+            Wallet.AddCoins(20);
+            Experience.AddXp(10);
+
+            return true;
         }
     }
 }
