@@ -6,7 +6,19 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Game/Scenes/Bootstrap.unity
+    guid: 86349d2abf7964543a48e430345978e7
+  - enabled: 1
     path: Assets/_Game/Scenes/Main.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: Assets/_Game/Scenes/Match3.unity
+    guid: 68a8f6a5410f7144a891d01ae1d6d8a7
+  - enabled: 1
+    path: Assets/_Game/Scenes/Words.unity
+    guid: fb81ea48a0f2de94c8562ec009278250
+  - enabled: 1
+    path: Assets/_Game/Scenes/Quiz.unity
+    guid: 2ce880c626eb63e42a9174010f6240ed
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
