@@ -5,6 +5,7 @@ using Ulybograd.Features.Investigations;
 using Ulybograd.Features.Payments;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Ulybograd.Features.Dialogue;
 
 namespace Ulybograd.Core
 {
@@ -24,6 +25,7 @@ namespace Ulybograd.Core
         public EnergyService EnergySystem { get; private set; }
         public ExperienceService Experience { get; private set; }
         public PaymentEmulator Emulator { get; private set; }
+        public DialogueService Dialogue { get; private set; }
 
         public int XP => Experience.TotalXp;
         public int Energy => EnergySystem.Remaining;
@@ -63,6 +65,10 @@ namespace Ulybograd.Core
             Experience = new ExperienceService(data);
 
             EnergySystem.RefreshDailyEnergy();
+
+            Dialogue = new DialogueService();
+
+            Dialogue.OnDialogueCompleted += HandleDialogueCompleted;
         }
 
         private void Start()
@@ -77,6 +83,10 @@ namespace Ulybograd.Core
         {
             if (Instance == this)
             {
+                if (Dialogue != null)
+                {
+                    Dialogue.OnDialogueCompleted -= HandleDialogueCompleted;
+                }
                 Instance = null;
             }
         }
@@ -100,6 +110,16 @@ namespace Ulybograd.Core
             Experience.AddXp(10);
 
             return true;
+        }
+
+        private void HandleDialogueCompleted(DialogueConfig config)
+        {
+            if (!string.IsNullOrEmpty(config.investigationIdToStart))
+            {
+                Investigations.TryStart(
+                    config.investigationIdToStart,
+                    Emulator.CurrentDate);
+            }
         }
     }
 }
