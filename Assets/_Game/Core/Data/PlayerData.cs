@@ -1,0 +1,55 @@
+using System;
+using System.Collections.Generic;
+
+namespace Ulybograd.Core.Data
+{
+    [Serializable]
+    public class PlayerData
+    {
+        // Игровые ресурсы
+        public int coins = 0;
+        public int energy = 5;
+        public int xp = 0;
+
+        public string lastEnergyResetDay = "";
+
+        // Платёжный прогресс
+        public List<string> paymentDays = new List<string>();
+        public bool demoRewardClaimed = false;
+
+        // Расследования
+        public string activeInvestigationId = "";
+        public List<InvestigationData> investigations =
+            new List<InvestigationData>();
+
+        // Город и декорации
+        public List<BuildingData> buildings =
+            new List<BuildingData>();
+
+        public List<string> unlockedDecorations =
+            new List<string>();
+    }
+
+    [Serializable]
+    public class BuildingData
+    {
+        public string id;
+        public int level = 1;
+    }
+
+    [Serializable]
+    public class InvestigationData
+    {
+        public string id;
+        public string startedOn;
+
+        public bool isCompleted = false;
+        public bool rewardClaimed = false;
+
+        public List<string> collectedClues =
+            new List<string>();
+
+        public List<string> paymentDays =
+            new List<string>();
+    }
+}
