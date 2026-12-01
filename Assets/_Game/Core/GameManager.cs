@@ -1,8 +1,10 @@
-using UnityEngine;
-using UnityEngine.SceneManagement;
+using System;
 using Ulybograd.Core.Data;
 using Ulybograd.Core.Services;
 using Ulybograd.Features.Investigations;
+using Ulybograd.Features.Payments;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Ulybograd.Core
 {
@@ -21,6 +23,7 @@ namespace Ulybograd.Core
         public RewardService Rewards { get; private set; }
         public EnergyService EnergySystem { get; private set; }
         public ExperienceService Experience { get; private set; }
+        public PaymentEmulator Emulator { get; private set; }
 
         public int XP => Experience.TotalXp;
         public int Energy => EnergySystem.Remaining;
@@ -46,6 +49,7 @@ namespace Ulybograd.Core
 
             Wallet = new WalletService(data);
             Payments = new PaymentService(data);
+            Emulator = new PaymentEmulator(Payments, DateTime.Today);
 
             Investigations = new InvestigationService(
                 data, investigationConfigs);
