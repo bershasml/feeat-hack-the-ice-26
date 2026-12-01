@@ -6,6 +6,7 @@ using Ulybograd.Features.Payments;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Ulybograd.Features.Dialogue;
+using Ulybograd.Features.City;
 
 namespace Ulybograd.Core
 {
@@ -26,6 +27,7 @@ namespace Ulybograd.Core
         public ExperienceService Experience { get; private set; }
         public PaymentEmulator Emulator { get; private set; }
         public DialogueService Dialogue { get; private set; }
+        public CityService City { get; private set; }
 
         public int XP => Experience.TotalXp;
         public int Energy => EnergySystem.Remaining;
@@ -69,6 +71,9 @@ namespace Ulybograd.Core
             Dialogue = new DialogueService();
 
             Dialogue.OnDialogueCompleted += HandleDialogueCompleted;
+
+            City = new CityService(
+                Investigations, investigationConfigs);
         }
 
         private void Start()
