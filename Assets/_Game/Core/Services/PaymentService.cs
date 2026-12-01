@@ -58,12 +58,17 @@ namespace Ulybograd.Core.Services
             return true;
         }
 
-        public bool HasPaidToday()
+        public bool HasPaidOn(DateTime date)
         {
-            string today = DateTime.Today.ToString(
+            string day = date.ToString(
                 "yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-            return data.paymentDays.Contains(today);
+            return data.paymentDays.Contains(day);
+        }
+
+        public bool HasPaidToday()
+        {
+            return HasPaidOn(DateTime.Today);
         }
     }
 }
