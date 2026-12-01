@@ -9,6 +9,7 @@ namespace Ulybograd.Features.Investigations
     {
         public string id;
         public string title;
+        public string buildingId;
 
         [TextArea]
         public string description;
