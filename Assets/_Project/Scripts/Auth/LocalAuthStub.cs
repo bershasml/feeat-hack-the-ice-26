@@ -18,14 +18,15 @@ namespace DeloUlybki.Auth
 
         public event Action<bool> OnAuthChanged;
 
-        public bool Register(string email, string password)
+        public bool Register(string phone, string displayName)
         {
-            if (!IsValidInput(email, password))
+            if (string.IsNullOrWhiteSpace(phone))
             {
                 return false;
             }
 
-            SetSession(NormalizeEmail(email), true);
+            // Заглушка: без пароля, имя пока не сохраняем
+            SetSession(phone.Trim(), true);
             return true;
         }
 

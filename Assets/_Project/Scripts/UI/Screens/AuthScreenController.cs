@@ -80,9 +80,8 @@ namespace DeloUlybki.UI.Screens
             string email = emailInput != null ? emailInput.text : string.Empty;
             string password = passwordInput != null ? passwordInput.text : string.Empty;
 
-            bool ok = mode == Mode.Register
-                ? app.Auth.Register(email, password)
-                : app.Auth.Login(email, password);
+            // Регистрация теперь в RegisterScreenController, здесь только вход
+            bool ok = app.Auth.Login(email, password);
 
             if (!ok)
             {

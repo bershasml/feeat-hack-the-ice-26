@@ -28,14 +28,14 @@ namespace DeloUlybki.Editor
 
         // Меняется при правках генератора: после рекомпиляции сцена
         // пересоберётся сама, без ручного запуска меню.
-        private const string BuilderVersion = "welcome-2";
+        private const string BuilderVersion = "welcome-4";
         private const string BuilderVersionKey = "DeloUlybki.SceneBuilderVersion";
 
         private const string FontsDir = "Assets/_Project/Fonts";
         private const string GeneratedFontsDir = "Assets/_Project/Fonts/Generated";
         private const string SpritesDir = "Assets/_Project/UI/Generated";
         private const string ResourcesDir = "Assets/_Project/Resources";
-
+        private const string LogoSpritePath = "Assets/_Project/UI/Generated/logo_magnifier.png";
         private const string FontRegularPath = FontsDir + "/Nunito-Regular.ttf";
         private const string FontBoldPath = FontsDir + "/Nunito-Bold.ttf";
         private const string FontScriptPath = FontsDir + "/Caveat-Variable.ttf";
@@ -383,7 +383,7 @@ namespace DeloUlybki.Editor
             GameObject mainPanel = CreatePanel("MainPanel", canvasGo.transform);
 
             BuildWelcome(welcomePanel, navigator, regular, bold, script);
-            BuildAuthScreen(registerPanel, bootstrap, navigator, AuthScreenController.Mode.Register, regular, bold);
+            BuildRegisterScreen(registerPanel, bootstrap, navigator, regular, bold);
             BuildAuthScreen(loginPanel, bootstrap, navigator, AuthScreenController.Mode.Login, regular, bold);
             BuildMain(mainPanel, bootstrap, navigator, regular, bold);
 
@@ -459,25 +459,25 @@ namespace DeloUlybki.Editor
         {
             var controller = panel.AddComponent<WelcomeScreenController>();
 
-            // Логотип-плейсхолдер: надпись + улыбка + золотая звезда.
-            TextMeshProUGUI logo = CreateText(
-                "Logo", panel.transform, "Улыбоград", 74f, DarkGreen,
-                TextAlignmentOptions.Center, script, FontStyles.Bold);
-            SetTopCenter(logo.rectTransform, 0f, 138f, 340f, 78f);
+            // Логотип: лупа с улыбкой и звездой (PNG из Figma)
+            Sprite logoSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LogoSpritePath);
+            if (logoSprite == null)
+                Debug.LogWarning("Не найден логотип: " + LogoSpritePath + ". Проверь путь и Texture Type = Sprite (2D and UI).");
 
-            Image star = CreateImage("Star", panel.transform, _star, Gold, Image.Type.Simple, false);
-            SetTopCenter(star.rectTransform, 58f, 126f, 20f, 20f);
+            Image logo = CreateImage("LogoImage", panel.transform, logoSprite, White, Image.Type.Simple, false);
+            SetTopCenter(logo.rectTransform, 0f, 110f, 120f, 120f);
 
-            Image smile = CreateImage("Smile", panel.transform, _smile, DarkGreen, Image.Type.Simple, false);
-            SetTopCenter(smile.rectTransform, 0f, 212f, 190f, 70f);
+            TextMeshProUGUI logoText = CreateText(
+                "LogoText", panel.transform, "Бюро улыбок", 68f, DarkGreen,
+                TextAlignmentOptions.Center, bold, FontStyles.Bold | FontStyles.UpperCase);
+            SetTopCenter(logoText.rectTransform, 0f, 240f, 340f, 160f);
 
             TextMeshProUGUI slogan = CreateText(
-                "Slogan", panel.transform, "Твой мир\nначинается с улыбки", 19f, DarkGreen,
-                TextAlignmentOptions.Center, regular);
-            slogan.lineSpacing = 8f;
-            SetTopCenter(slogan.rectTransform, 0f, 302f, 330f, 60f);
+                "Slogan", panel.transform, "<u>Раскрой дело. Найди улыбку</u>", 20f, DarkGreen,
+                TextAlignmentOptions.Center, bold);
+            SetTopCenter(slogan.rectTransform, 0f, 410f, 330f, 60f);
 
-            // Кнопки.
+            // Кнопки
             Button login = CreateButton(
                 "LoginButton", panel.transform, "Войти",
                 Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold);
@@ -488,16 +488,10 @@ namespace DeloUlybki.Editor
                 Cream, LightGreen, 1f, DarkGreen, 20f, regular, FontStyles.Normal);
             SetBottomCenter(register.GetComponent<RectTransform>(), 0f, 98f, 322f, 60f);
 
-            Button skip = CreateLinkButton(
-                "SkipButton", panel.transform, "Продолжить без аккаунта", 15f, Hex("557563"), regular);
-            SetBottomCenter(skip.GetComponent<RectTransform>(), 0f, 30f, 322f, 26f);
-
-            // Ссылки контроллера.
             var so = new SerializedObject(controller);
             so.FindProperty("navigator").objectReferenceValue = navigator;
             so.FindProperty("loginButton").objectReferenceValue = login;
             so.FindProperty("registerButton").objectReferenceValue = register;
-            so.FindProperty("skipButton").objectReferenceValue = skip;
             so.FindProperty("loginScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("registerScreenId").stringValue = ScreenIds.Register;
             so.FindProperty("mainScreenId").stringValue = ScreenIds.Main;
@@ -554,7 +548,7 @@ namespace DeloUlybki.Editor
             SetTopLeft(submit.GetComponent<RectTransform>(), 30f, 452f, 330f, 66f);
 
             TextMeshProUGUI feedback = CreateText(
-                "Feedback", panel.transform, string.Empty, 14f, Hex("D9534F"),
+                "Feedback", panel.transform, string.Empty, 15f, Hex("D9534F"),
                 TextAlignmentOptions.Center, regular);
             SetTopLeft(feedback.rectTransform, 30f, 524f, 330f, 20f);
 
@@ -569,7 +563,7 @@ namespace DeloUlybki.Editor
 
             Button secondary = CreateButton(
                 "SecondaryButton", panel.transform, secondaryText,
-                Cream, Blue, 2f, Blue, 17f, regular, FontStyles.Normal);
+                Cream, Hex("E9E9E9"), 2f, Hex("E9E9E9"), 17f, regular, FontStyles.Normal);
             SetTopLeft(secondary.GetComponent<RectTransform>(), 30f, 596f, 330f, 66f);
 
             var so = new SerializedObject(controller);
@@ -587,6 +581,106 @@ namespace DeloUlybki.Editor
             so.FindProperty("secondaryButton").objectReferenceValue = secondary;
             so.FindProperty("feedbackText").objectReferenceValue = feedback;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildRegisterScreen(
+    GameObject panel,
+    AppBootstrap app,
+    ScreenNavigator navigator,
+    TMP_FontAsset regular,
+    TMP_FontAsset bold)
+        {
+            var controller = panel.AddComponent<RegisterScreenController>();
+
+            Button back = CreateBackButton(panel.transform, bold);
+            SetTopLeft(back.GetComponent<RectTransform>(), 30f, 56f, 48f, 48f);
+
+            TextMeshProUGUI titleText = CreateText(
+                "Title", panel.transform, "Регистрация", 32f, DarkGreen,
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetTopLeft(titleText.rectTransform, 30f, 128f, 330f, 44f);
+
+            TextMeshProUGUI subtitleText = CreateText(
+                "Subtitle", panel.transform, "Создавай аккаунт, чтобы\nначать расследования", 18f, DarkGreen,
+                TextAlignmentOptions.TopLeft, regular);
+            subtitleText.lineSpacing = 6f;
+            SetTopLeft(subtitleText.rectTransform, 30f, 184f, 330f, 60f);
+
+            TMP_InputField nameIn = CreateInputField(
+                "NameInput", panel.transform, "Как к тебе обращаться?", false, regular);
+            nameIn.contentType = TMP_InputField.ContentType.Standard;
+            SetTopLeft(nameIn.GetComponent<RectTransform>(), 30f, 262f, 330f, 56f);
+
+            TMP_InputField phoneIn = CreateInputField(
+                "PhoneInput", panel.transform, "+7 (___) ___-__-__", false, regular);
+            phoneIn.contentType = TMP_InputField.ContentType.Standard; // формат делает PhoneMaskInput
+            phoneIn.keyboardType = TouchScreenKeyboardType.PhonePad;
+            phoneIn.gameObject.AddComponent<PhoneMaskInput>();
+            SetTopLeft(phoneIn.GetComponent<RectTransform>(), 30f, 334f, 330f, 56f);
+
+            Toggle agree = CreateCheckbox(panel.transform);
+            SetTopLeft(agree.GetComponent<RectTransform>(), 30f, 406f, 22f, 22f);
+
+            TextMeshProUGUI agreeText = CreateText(
+                "AgreeText", panel.transform,
+                "Я согласен с <b><color=#21A666><u>условиями\nиспользования</u></color></b>",
+                15f, DarkGreen, TextAlignmentOptions.TopLeft, regular);
+            SetTopLeft(agreeText.rectTransform, 64f, 400f, 296f, 44f);
+
+            TextMeshProUGUI feedback = CreateText(
+                "Feedback", panel.transform, string.Empty, 15f, Hex("D9534F"),
+                TextAlignmentOptions.Center, regular);
+            SetTopLeft(feedback.rectTransform, 30f, 458f, 330f, 20f);
+
+            Button submit = CreateButton(
+                "SubmitButton", panel.transform, "Создать аккаунт",
+                Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold);
+            SetTopLeft(submit.GetComponent<RectTransform>(), 30f, 486f, 330f, 60f);
+
+            Button loginLink = CreateLinkButton(
+                "LoginLinkButton", panel.transform,
+                "Уже есть аккаунт? <b><color=#21A666>Войти</color></b>",
+                16f, DarkGreen, regular);
+            SetTopLeft(loginLink.GetComponent<RectTransform>(), 30f, 566f, 330f, 28f);
+
+            var so = new SerializedObject(controller);
+            so.FindProperty("app").objectReferenceValue = app;
+            so.FindProperty("navigator").objectReferenceValue = navigator;
+            so.FindProperty("mainScreenId").stringValue = ScreenIds.Main;
+            so.FindProperty("loginScreenId").stringValue = ScreenIds.Login;
+            so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Welcome;
+            so.FindProperty("nameInput").objectReferenceValue = nameIn;
+            so.FindProperty("phoneInput").objectReferenceValue = phoneIn;
+            so.FindProperty("agreeToggle").objectReferenceValue = agree;
+            so.FindProperty("submitButton").objectReferenceValue = submit;
+            so.FindProperty("backButton").objectReferenceValue = back;
+            so.FindProperty("loginLinkButton").objectReferenceValue = loginLink;
+            so.FindProperty("feedbackText").objectReferenceValue = feedback;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Галочка: белый квадрат с обводкой и зелёной отметкой
+        private static Toggle CreateCheckbox(Transform parent)
+        {
+            GameObject root = NewUI("AgreeCheckbox", parent);
+            Image box = root.AddComponent<Image>();
+            box.sprite = _roundSmallFill;
+            box.type = Image.Type.Sliced;
+            box.color = White;
+
+            Image outline = CreateImage(
+                "Outline", root.transform, _roundSmallOutline1, FieldBorder, Image.Type.Sliced, false);
+            Stretch(outline.rectTransform);
+
+            Image mark = CreateImage(
+                "Checkmark", root.transform, _roundSmallFill, Green, Image.Type.Sliced, false);
+            Stretch(mark.rectTransform, 5f, 5f, 5f, 5f);
+
+            Toggle toggle = root.AddComponent<Toggle>();
+            toggle.targetGraphic = box;
+            toggle.graphic = mark;
+            toggle.isOn = false;
+            return toggle;
         }
 
         private static Button CreateBackButton(Transform parent, TMP_FontAsset font)
@@ -695,53 +789,111 @@ namespace DeloUlybki.Editor
             var controller = panel.AddComponent<MainScreenController>();
             var hud = panel.AddComponent<MainHudView>();
 
+            // Верх слева: пилюля с монетами
+            GameObject coinsPill = CreateRoundedBox(
+                "CoinsPill", panel.transform, _roundSmallFill, _roundSmallOutline1, White, SoftGreen);
+            SetTopLeft(coinsPill.GetComponent<RectTransform>(), 24f, 56f, 110f, 40f);
+
+            TextMeshProUGUI coinsText = CreateText(
+                "CoinsText", coinsPill.transform, "240", 18f, DarkGreen,
+                TextAlignmentOptions.Center, bold, FontStyles.Bold);
+            Stretch(coinsText.rectTransform);
+
+            // Верх справа: кнопка настроек (пока это выход из аккаунта)
+            Button settings = CreateButton(
+                "SettingsButton", panel.transform, "", White, LightGreen, 1f,
+                DarkGreen, 18f, regular, FontStyles.Normal);
+            SetTopRight(settings.GetComponent<RectTransform>(), 24f, 56f, 40f, 40f);
+
+            // Заголовок и подзаголовок
             TextMeshProUGUI title = CreateText(
-                "Title", panel.transform, "Улыбоград", 28f, DarkGreen,
+                "Title", panel.transform, "Добро пожаловать в Бюро!", 32f, DarkGreen,
                 TextAlignmentOptions.Left, bold, FontStyles.Bold);
-            SetTopLeft(title.rectTransform, 30f, 40f, 200f, 40f);
+            SetTopLeft(title.rectTransform, 24f, 116f, 342f, 76f);
 
-            Button logout = CreateButton(
-                "LogoutButton", panel.transform, "Выйти",
-                Cream, LightGreen, 1f, Color.black, 15f, regular, FontStyles.Normal);
-            SetTopRight(logout.GetComponent<RectTransform>(), 30f, 40f, 100f, 40f);
-
-            GameObject hudRow = NewUI("HudRow", panel.transform);
-            SetTopLeft(hudRow.GetComponent<RectTransform>(), 30f, 96f, 330f, 46f);
-
-            TMP_Text coinsText = CreateHudChip(hudRow.transform, "CoinsChip", "Монеты 0", 0f, regular);
-            TMP_Text energyText = CreateHudChip(hudRow.transform, "EnergyChip", "Энергия 5/5", 110f, regular);
-            TMP_Text xpText = CreateHudChip(hudRow.transform, "XpChip", "0 XP", 220f, regular);
-
-            TextMeshProUGUI rankText = CreateText(
-                "RankText", panel.transform, "Ранг: Стажёр", 14f, Hex("749B85"),
+            TextMeshProUGUI subtitle = CreateText(
+                "Subtitle", panel.transform, "Сегодня тебя ждёт новое расследование", 14f, Green,
                 TextAlignmentOptions.Left, regular);
-            SetTopLeft(rankText.rectTransform, 30f, 150f, 330f, 24f);
+            SetTopLeft(subtitle.rectTransform, 24f, 202f, 342f, 22f);
 
-            GameObject content = CreateRoundedBox(
-                "ContentPlaceholder", panel.transform,
-                _roundSmallFill, _roundSmallOutline1, White, SoftGreen);
-            RectTransform contentRect = content.GetComponent<RectTransform>();
-            Stretch(contentRect, 30f, 30f, 190f, 30f);
+            // Белая карточка с кнопкой "Продолжить"
+            GameObject hero = CreateRoundedBox(
+                "HeroCard", panel.transform, _roundLargeFill, _roundLargeOutline1, White, SoftGreen);
+            SetTopLeft(hero.GetComponent<RectTransform>(), 24f, 236f, 342f, 200f);
 
-            TextMeshProUGUI contentText = CreateText(
-                "ContentText", content.transform,
-                "Главный экран\n\nДела • Мини-игры • Достижения\n\nКонтент следующим этапом",
-                18f, Hex("90AE9A"), TextAlignmentOptions.Center, regular);
-            Stretch(contentText.rectTransform, 24f, 24f, 24f, 24f);
+            Button cont = CreateButton(
+                "ContinueButton", hero.transform, "Продолжить", Green, Green, 0f,
+                White, 17f, regular, FontStyles.Bold);
+            SetBottomCenter(cont.GetComponent<RectTransform>(), 0f, 20f, 290f, 52f);
+
+            // Плитки 2x2
+            Button cases = CreateTile(panel.transform, "CasesTile", "Мои дела", "Расследуй загадки",
+                Hex("D6F0E3"), 24f, 456f, regular, bold);
+            Button puzzles = CreateTile(panel.transform, "PuzzlesTile", "Головоломки", "Проверь логику",
+                Hex("E6E1F9"), 201f, 456f, regular, bold);
+            Button rewards = CreateTile(panel.transform, "RewardsTile", "Награды", "Собирай достижения",
+                Hex("FDEBD0"), 24f, 578f, regular, bold);
+            Button characters = CreateTile(panel.transform, "CharactersTile", "Персонажи", "Знакомься с командой",
+                Hex("C9E6FA"), 201f, 578f, regular, bold);
+
+            // Нижняя панель с 5 вкладками (без логики, первая вкладка активна)
+            GameObject nav = CreateRoundedBox(
+                "BottomNav", panel.transform, _roundLargeFill, _roundLargeOutline1, White, SoftGreen);
+            SetBottomCenter(nav.GetComponent<RectTransform>(), 0f, 0f, 390f, 76f);
+
+            string[] tabNames = { "Главная", "Дела", "Игры", "Команда", "Профиль" };
+            for (int i = 0; i < tabNames.Length; i++)
+            {
+                Button tab = CreateLinkButton(
+                    "Tab_" + i, nav.transform, tabNames[i], 11f,
+                    i == 0 ? Green : GrayText, regular);
+                SetBottomLeft(tab.GetComponent<RectTransform>(), i * 78f, 14f, 78f, 48f);
+            }
 
             var controllerSo = new SerializedObject(controller);
             controllerSo.FindProperty("app").objectReferenceValue = app;
             controllerSo.FindProperty("navigator").objectReferenceValue = navigator;
-            controllerSo.FindProperty("logoutButton").objectReferenceValue = logout;
+            controllerSo.FindProperty("logoutButton").objectReferenceValue = settings;
             controllerSo.FindProperty("welcomeScreenId").stringValue = ScreenIds.Welcome;
             controllerSo.ApplyModifiedPropertiesWithoutUndo();
 
+            // MainHudView: монеты подключаем, энергию, XP и ранг в макете нет
             var hudSo = new SerializedObject(hud);
             hudSo.FindProperty("coinsText").objectReferenceValue = coinsText;
-            hudSo.FindProperty("energyText").objectReferenceValue = energyText;
-            hudSo.FindProperty("xpText").objectReferenceValue = xpText;
-            hudSo.FindProperty("rankText").objectReferenceValue = rankText;
             hudSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Button CreateTile(
+            Transform parent,
+            string name,
+            string titleText,
+            string descText,
+            Color fill,
+            float x,
+            float y,
+            TMP_FontAsset regular,
+            TMP_FontAsset bold)
+        {
+            GameObject tile = CreateRoundedBox(
+                name, parent, _roundLargeFill, _roundLargeOutline1, fill, White);
+            SetTopLeft(tile.GetComponent<RectTransform>(), x, y, 165f, 110f);
+
+            Image img = tile.GetComponent<Image>();
+            img.raycastTarget = true;
+            Button button = tile.AddComponent<Button>();
+            button.targetGraphic = img;
+
+            TextMeshProUGUI t = CreateText(
+                "Title", tile.transform, titleText, 12f, Color.black,
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetMiddleLeft(t.rectTransform, 20f, -10f, 200f, 20f);
+
+            TextMeshProUGUI d = CreateText(
+                "Desc", tile.transform, descText, 10f, Color.black,
+                TextAlignmentOptions.Left, regular);
+            SetMiddleLeft(d.rectTransform, 20f, -25f, 200f, 16f);
+
+            return button;
         }
 
         private static TMP_Text CreateHudChip(Transform parent, string name, string text, float x, TMP_FontAsset font)
@@ -926,6 +1078,24 @@ namespace DeloUlybki.Editor
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        private static void SetMiddleLeft(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchorMin = new Vector2(0f, 0.5f);
+            rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(x, y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        private static void SetBottomLeft(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(0f, 0f);
+            rt.anchoredPosition = new Vector2(x, y);
             rt.sizeDelta = new Vector2(w, h);
         }
 

@@ -9,7 +9,10 @@ namespace DeloUlybki.Auth
 
         event Action<bool> OnAuthChanged;
 
-        bool Register(string email, string password);
+        // Регистрация по телефону (как в новом макете)
+        bool Register(string phone, string displayName);
+
+        // Вход пока по email (экран входа не менялся)
         bool Login(string email, string password);
         void Logout();
     }
