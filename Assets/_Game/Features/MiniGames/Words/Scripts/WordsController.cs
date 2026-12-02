@@ -8,177 +8,259 @@ namespace Ulybograd.Features.MiniGames.Words
 {
     public class WordsController : MonoBehaviour
     {
-        [SerializeField] private Transform lettersContainer;
+        [SerializeField] private GridLayoutGroup lettersContainer;
+        [SerializeField] private GridLayoutGroup guessGrid;
         [SerializeField] private Button letterPrefab;
 
         [SerializeField] private TMP_Text hintText;
-        [SerializeField] private TMP_Text answerText;
         [SerializeField] private TMP_Text progressText;
         [SerializeField] private TMP_Text resultText;
 
         [SerializeField] private Button submitButton;
 
         private WordsGame game;
+        private string input = "";
 
-        private readonly List<Button> buttons =
+        private readonly List<Button> keys =
             new List<Button>();
 
-        private readonly List<int> selected =
-            new List<int>();
+        private readonly List<Button> cells =
+            new List<Button>();
+
+        private readonly Color emptyColor =
+            new Color32(210, 215, 220, 255);
+
+        private readonly Color absentColor =
+            new Color32(100, 116, 139, 255);
+
+        private readonly Color presentColor =
+            new Color32(202, 138, 4, 255);
+
+        private readonly Color correctColor =
+            new Color32(22, 163, 74, 255);
 
         private void Start()
         {
+            CreateKeyboard();
             NewGame();
         }
 
         public void NewGame()
         {
             game = new WordsGame();
+            input = "";
 
-            selected.Clear();
             resultText.text = "";
 
             Refresh();
         }
 
-        // Создание кнопок с буквами
-        private void CreateButtons(int count)
+        // Создание клавиатуры
+        private void CreateKeyboard()
         {
-            while (buttons.Count < count)
+            lettersContainer.constraintCount = 11;
+
+            foreach (char letter in WordsGame.Alphabet)
             {
-                int index = buttons.Count;
+                Button key = Instantiate(
+                    letterPrefab, lettersContainer.transform);
 
-                Button button = Instantiate(
-                    letterPrefab, lettersContainer);
+                char value = letter;
 
-                button.onClick.AddListener(
-                    () => SelectLetter(index));
+                key.GetComponentInChildren<TMP_Text>().text =
+                    value.ToString();
 
-                buttons.Add(button);
+                key.onClick.AddListener(
+                    () => AddLetter(value));
+
+                keys.Add(key);
             }
         }
 
-        private void SelectLetter(int index)
+        private void AddLetter(char letter)
         {
-            if (game.IsWon || selected.Contains(index) ||
-                index < 0 || index >= game.CurrentLetters.Length)
+            if (game.IsRoundSolved || game.IsLost ||
+                game.IsWon || input.Length >= game.WordLength)
             {
                 return;
             }
 
-            selected.Add(index);
-
-            resultText.text = "";
+            input += letter;
 
             Refresh();
         }
 
         public void Undo()
         {
-            if (game.IsWon || selected.Count == 0)
+            if (input.Length == 0)
             {
                 return;
             }
 
-            selected.RemoveAt(selected.Count - 1);
-
-            resultText.text = "";
+            input = input.Substring(0, input.Length - 1);
 
             Refresh();
         }
 
         public void ClearAnswer()
         {
-            if (game.IsWon)
-            {
-                return;
-            }
-
-            selected.Clear();
-
-            resultText.text = "";
+            input = "";
 
             Refresh();
         }
 
-        private string GetAnswer()
-        {
-            string answer = "";
-
-            foreach (int index in selected)
-            {
-                answer += game.CurrentLetters[index];
-            }
-
-            return answer;
-        }
-
         public void Submit()
         {
-            if (game.IsWon ||
-                selected.Count != game.CurrentLetters.Length)
+            if (game.IsWon || game.IsLost)
             {
                 return;
             }
 
-            string answer = GetAnswer();
-
-            if (!game.TrySubmit(answer))
+            if (game.IsRoundSolved)
             {
-                resultText.text = "Неверное слово";
+                game.NextWord();
+
+                input = "";
+                resultText.text = "";
+
+                Refresh();
                 return;
             }
 
-            selected.Clear();
+            if (!game.TrySubmit(input))
+            {
+                return;
+            }
 
-            resultText.text = "Правильно!";
+            input = "";
 
             if (game.IsWon)
             {
                 HandleVictory();
             }
+            else if (game.IsLost)
+            {
+                resultText.text =
+                    "Ответ: " + game.RevealedAnswer;
+            }
+            else if (game.IsRoundSolved)
+            {
+                resultText.text = "Слово разгадано!";
+            }
+            else
+            {
+                resultText.text =
+                    "Попыток осталось: " + game.AttemptsLeft;
+            }
 
             Refresh();
         }
 
-        // Обновление интерфейса
-        private void Refresh()
+        // Создание клеток игрового поля
+        private void PrepareGrid()
         {
-            string letters = game.CurrentLetters;
+            int count = game.WordLength * WordsGame.MaxAttempts;
 
-            CreateButtons(letters.Length);
+            guessGrid.constraintCount = game.WordLength;
 
-            for (int i = 0; i < buttons.Count; i++)
+            while (cells.Count < count)
             {
-                bool visible = i < letters.Length;
+                Button cell = Instantiate(
+                    letterPrefab, guessGrid.transform);
 
-                buttons[i].gameObject.SetActive(visible);
+                cell.transition = Selectable.Transition.None;
+                cell.interactable = false;
 
-                if (!visible)
-                {
-                    continue;
-                }
-
-                buttons[i].GetComponentInChildren<TMP_Text>()
-                    .text = letters[i].ToString();
-
-                buttons[i].interactable =
-                    !selected.Contains(i);
+                cells.Add(cell);
             }
 
-            hintText.text = game.IsWon
-                ? "Все слова разгаданы!"
-                : game.CurrentHint;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                cells[i].gameObject.SetActive(i < count);
+            }
+        }
 
-            answerText.text = GetAnswer()
-                .PadRight(letters.Length, '_');
+        private Color GetColor(LetterState state)
+        {
+            switch (state)
+            {
+                case LetterState.Correct:
+                    return correctColor;
+
+                case LetterState.Present:
+                    return presentColor;
+
+                default:
+                    return absentColor;
+            }
+        }
+
+        private void RefreshGrid()
+        {
+            PrepareGrid();
+
+            int width = game.WordLength;
+
+            for (int row = 0; row < WordsGame.MaxAttempts; row++)
+            {
+                for (int col = 0; col < width; col++)
+                {
+                    Button cell = cells[row * width + col];
+
+                    TMP_Text text =
+                        cell.GetComponentInChildren<TMP_Text>();
+
+                    text.text = "";
+                    text.color = Color.black;
+                    cell.image.color = emptyColor;
+
+                    if (row < game.History.Count)
+                    {
+                        WordGuess guess = game.History[row];
+
+                        text.text = guess.Word[col].ToString();
+
+                        cell.image.color =
+                            GetColor(guess.States[col]);
+
+                        text.color = Color.white;
+                    }
+                    else if (row == game.History.Count &&
+                             col < input.Length)
+                    {
+                        text.text = input[col].ToString();
+                    }
+                }
+            }
+        }
+
+        private void Refresh()
+        {
+            RefreshGrid();
+
+            hintText.text = game.CurrentHint;
 
             progressText.text =
                 $"{game.SolvedCount}/{game.TotalWords}";
 
+            bool canType = !game.IsRoundSolved &&
+                !game.IsWon && !game.IsLost;
+
+            foreach (Button key in keys)
+            {
+                key.interactable =
+                    canType && input.Length < game.WordLength;
+            }
+
             submitButton.interactable =
-                !game.IsWon &&
-                selected.Count == letters.Length;
+                !game.IsWon && !game.IsLost &&
+                (game.IsRoundSolved ||
+                input.Length == game.WordLength);
+
+            submitButton.GetComponentInChildren<TMP_Text>().text =
+                game.IsRoundSolved && !game.IsWon
+                    ? "Следующее слово"
+                    : "Проверить";
         }
 
         private void HandleVictory()
@@ -201,8 +283,7 @@ namespace Ulybograd.Features.MiniGames.Words
                 resultText.text += "\nНет энергии";
             }
 
-            if (manager.Investigations
-                .TryCollectClue("words_clue"))
+            if (manager.Investigations.TryCollectClue("words_clue"))
             {
                 resultText.text += "\nУлика получена!";
             }
