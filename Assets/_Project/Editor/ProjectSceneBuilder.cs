@@ -30,7 +30,7 @@ namespace DeloUlybki.Editor
 
         // Меняется при правках генератора: после рекомпиляции сцена
         // пересоберётся сама, без ручного запуска меню.
-        private const string BuilderVersion = "welcome-4";
+        private const string BuilderVersion = "map-1";
         private const string BuilderVersionKey = "DeloUlybki.SceneBuilderVersion";
 
         private const string FontsDir = "Assets/_Project/Fonts";
@@ -38,6 +38,19 @@ namespace DeloUlybki.Editor
         private const string SpritesDir = "Assets/_Project/UI/Generated";
         private const string ResourcesDir = "Assets/_Project/Resources";
         private const string LogoSpritePath = "Assets/_Project/UI/Generated/logo_magnifier.png";
+        private const string MapArtPath = "Assets/_Project/UI/Art/city_map.png";
+        private const string NavIconFolder = "Assets/_Project/UI/Icons/";
+
+        private static readonly string[] NavLabels = { "Главная", "Карта", "Задания", "Профиль" };
+        private static readonly string[] NavScreens = { ScreenIds.Main, ScreenIds.Map, ScreenIds.Tasks, ScreenIds.Profile };
+        private static readonly string[] NavIcons = { "nav_home", "nav_map", "nav_tasks", "nav_profile" };
+
+        // Здания на карте: id, подпись, ширина таблички и позиция (0..1) от левого нижнего угла картинки
+        private static readonly string[] MapIds = { MapBuildingIds.Bureau, MapBuildingIds.Cafe, MapBuildingIds.Shop, MapBuildingIds.Academy, MapBuildingIds.EcoPark };
+        private static readonly string[] MapLabels = { "Бюро", "Кафе", "Магазин", "Академия", "Экопарк" };
+        private static readonly float[] MapWidths = { 90f, 80f, 110f, 120f, 120f };
+        private static readonly float[] MapX = { 0.37f, 0.80f, 0.26f, 0.82f, 0.54f };
+        private static readonly float[] MapY = { 0.84f, 0.80f, 0.58f, 0.56f, 0.36f };
         private const string FontRegularPath = FontsDir + "/Nunito-Regular.ttf";
         private const string FontBoldPath = FontsDir + "/Nunito-Bold.ttf";
         private const string FontScriptPath = FontsDir + "/Caveat-Variable.ttf";
@@ -388,15 +401,17 @@ namespace DeloUlybki.Editor
             BuildRegisterScreen(registerPanel, bootstrap, navigator, regular, bold);
             BuildAuthScreen(loginPanel, bootstrap, navigator, AuthScreenController.Mode.Login, regular, bold);
             BuildMain(mainPanel, bootstrap, navigator, regular, bold);
+            GameObject mapPanel = BuildMap(canvasGo.transform, navigator, regular, bold);
 
             // Навигация
             SerializedObject navSo = new SerializedObject(navigator);
             SerializedProperty screens = navSo.FindProperty("screens");
-            screens.arraySize = 4;
+            screens.arraySize = 5;
             SetScreen(screens, 0, ScreenIds.Welcome, welcomePanel);
             SetScreen(screens, 1, ScreenIds.Register, registerPanel);
             SetScreen(screens, 2, ScreenIds.Login, loginPanel);
             SetScreen(screens, 3, ScreenIds.Main, mainPanel);
+            SetScreen(screens, 4, ScreenIds.Map, mapPanel);
             navSo.FindProperty("initialScreenId").stringValue = ScreenIds.Welcome;
             navSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -412,6 +427,7 @@ namespace DeloUlybki.Editor
             registerPanel.SetActive(false);
             loginPanel.SetActive(false);
             mainPanel.SetActive(false);
+            mapPanel.SetActive(false);
         }
 
         private static GameObject CreatePanel(string name, Transform parent)
@@ -514,7 +530,7 @@ namespace DeloUlybki.Editor
         {
             bool isRegister = mode == AuthScreenController.Mode.Register;
             string title = isRegister ? "Регистрация" : "Вход";
-            string subtitle = isRegister ? "Создавай свой мир\nв Улыбограде" : "С возвращением\nв Улыбограде";
+            string subtitle = isRegister ? "Создавай свой мир\nв Бюро Улыбок" : "С возвращением\nв Бюро улыбок";
             string submitText = isRegister ? "Продолжить" : "Войти";
             string secondaryText = isRegister
                 ? "Уже есть аккаунт? Войти"
@@ -791,6 +807,8 @@ namespace DeloUlybki.Editor
             var controller = panel.AddComponent<MainScreenController>();
             var hud = panel.AddComponent<MainHudView>();
 
+    
+
             // Верх слева: пилюля с монетами
             GameObject coinsPill = CreateRoundedBox(
                 "CoinsPill", panel.transform, _roundSmallFill, _roundSmallOutline1, White, SoftGreen);
@@ -839,18 +857,7 @@ namespace DeloUlybki.Editor
                 Hex("C9E6FA"), 201f, 578f, regular, bold);
 
             // Нижняя панель с 5 вкладками (без логики, первая вкладка активна)
-            GameObject nav = CreateRoundedBox(
-                "BottomNav", panel.transform, _roundLargeFill, _roundLargeOutline1, White, SoftGreen);
-            SetBottomCenter(nav.GetComponent<RectTransform>(), 0f, 0f, 390f, 76f);
-
-            string[] tabNames = { "Главная", "Дела", "Игры", "Команда", "Профиль" };
-            for (int i = 0; i < tabNames.Length; i++)
-            {
-                Button tab = CreateLinkButton(
-                    "Tab_" + i, nav.transform, tabNames[i], 11f,
-                    i == 0 ? Green : GrayText, regular);
-                SetBottomLeft(tab.GetComponent<RectTransform>(), i * 78f, 14f, 78f, 48f);
-            }
+            BuildBottomNav(panel.transform, 0, navigator, regular, bold);
 
             var controllerSo = new SerializedObject(controller);
             controllerSo.FindProperty("app").objectReferenceValue = app;
@@ -866,8 +873,154 @@ namespace DeloUlybki.Editor
 
             BuildMiniGames(panel, puzzles, regular, bold);
         }
+        
 
-                // ------------------------------------------------------------------
+        // ------------------------------------------------------------------
+        // Нижняя навигация (одинаковая на всех вкладках, activeIndex подсвечивает текущую)
+        // ------------------------------------------------------------------
+        private static void BuildBottomNav(Transform parent, int activeIndex, ScreenNavigator navigator,
+            TMP_FontAsset regular, TMP_FontAsset bold)
+        {
+            GameObject bar = NewUI("BottomNav", parent);
+            SetBottomCenter(bar.GetComponent<RectTransform>(), 0f, 0f, 390f, 76f);
+            bar.AddComponent<Image>().color = Color.white;
+
+            var tabs = new Button[NavLabels.Length];
+            float w = 390f / NavLabels.Length;
+
+            for (int i = 0; i < NavLabels.Length; i++)
+            {
+                bool active = i == activeIndex;
+                Color tint = active ? Green : GrayText;
+
+                Button tab = CreateLinkButton("Tab_" + i, bar.transform, NavLabels[i], 13f, tint, active ? bold : regular);
+                SetBottomLeft(tab.GetComponent<RectTransform>(), i * w, 8f, w, 24f);
+                tabs[i] = tab;
+
+                // Иконка необязательна: нет файла, значит, только подпись
+                Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>(NavIconFolder + NavIcons[i] + ".png");
+                if (icon != null)
+                {
+                    GameObject ic = NewUI("Icon_" + i, bar.transform);
+                    SetBottomLeft(ic.GetComponent<RectTransform>(), i * w + (w - 28f) * 0.5f, 36f, 28f, 28f);
+                    Image img = ic.AddComponent<Image>();
+                    img.sprite = icon;
+                    img.color = tint;
+                    img.preserveAspect = true;
+                    img.raycastTarget = false;
+                }
+            }
+
+            var nav = bar.AddComponent<BottomNavBar>();
+            var so = new SerializedObject(nav);
+            so.FindProperty("navigator").objectReferenceValue = navigator;
+
+            SerializedProperty tabsProp = so.FindProperty("tabButtons");
+            SerializedProperty idsProp = so.FindProperty("screenIds");
+            tabsProp.arraySize = tabs.Length;
+            idsProp.arraySize = tabs.Length;
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                tabsProp.GetArrayElementAtIndex(i).objectReferenceValue = tabs[i];
+                idsProp.GetArrayElementAtIndex(i).stringValue = NavScreens[i];
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ------------------------------------------------------------------
+        // Экран "Карта": фон города, плашки монет/энергии/XP, таблички зданий, навигация
+        // ------------------------------------------------------------------
+        private static GameObject BuildMap(Transform canvas, ScreenNavigator navigator,
+            TMP_FontAsset regular, TMP_FontAsset bold)
+        {
+            GameObject panel = NewUI("MapPanel", canvas);
+            Stretch(panel.GetComponent<RectTransform>());
+            panel.AddComponent<Image>().color = Hex("0F1626"); // запасной тёмный фон
+
+            // Картинка карты заполняет экран с обрезкой по краям; таблички привязаны к ней
+            GameObject mapGo = NewUI("MapImage", panel.transform);
+            Stretch(mapGo.GetComponent<RectTransform>());
+            Image mapImg = mapGo.AddComponent<Image>();
+            mapImg.raycastTarget = false;
+
+            Sprite mapSprite = AssetDatabase.LoadAssetAtPath<Sprite>(MapArtPath);
+            if (mapSprite != null)
+            {
+                mapImg.sprite = mapSprite;
+                AspectRatioFitter fit = mapGo.AddComponent<AspectRatioFitter>();
+                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+                fit.aspectRatio = mapSprite.rect.width / mapSprite.rect.height;
+            }
+            else
+            {
+                mapImg.color = Color.clear;
+            }
+
+            // Таблички зданий
+            var buildings = new Button[MapIds.Length];
+            for (int i = 0; i < MapIds.Length; i++)
+            {
+                Button b = CreateButton(
+                    "Building_" + MapIds[i], mapGo.transform, MapLabels[i],
+                    new Color(0.08f, 0.11f, 0.18f, 0.9f), new Color(1f, 1f, 1f, 0.55f), 2f,
+                    Color.white, 16f, bold, FontStyles.Bold);
+
+                RectTransform rt = b.GetComponent<RectTransform>();
+                rt.anchorMin = rt.anchorMax = new Vector2(MapX[i], MapY[i]);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(MapWidths[i], 40f);
+                rt.anchoredPosition = Vector2.zero;
+                buildings[i] = b;
+            }
+
+            // Плашки сверху (пока статичные, потом подключим к логике напарника)
+            BuildHudChip(panel.transform, "CoinsChip", 24f, 104f, _circleFill, Gold, "240", bold);
+            BuildHudChip(panel.transform, "EnergyChip", 136f, 104f, _circleFill, Blue, "5/5", bold);
+            BuildHudChip(panel.transform, "XpChip", 248f, 96f, _star, Gold, "0", bold);
+
+            BuildBottomNav(panel.transform, 1, navigator, regular, bold);
+
+            var ctrl = panel.AddComponent<MapScreenController>();
+            var so = new SerializedObject(ctrl);
+            SerializedProperty arr = so.FindProperty("buildings");
+            arr.arraySize = buildings.Length;
+            for (int i = 0; i < buildings.Length; i++)
+            {
+                SerializedProperty el = arr.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("id").stringValue = MapIds[i];
+                el.FindPropertyRelative("button").objectReferenceValue = buildings[i];
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return panel;
+        }
+
+        private static void BuildHudChip(Transform parent, string name, float x, float w,
+            Sprite iconSprite, Color iconColor, string value, TMP_FontAsset bold)
+        {
+            GameObject chip = NewUI(name, parent);
+            SetTopLeft(chip.GetComponent<RectTransform>(), x, 56f, w, 40f);
+            Image bg = chip.AddComponent<Image>();
+            bg.sprite = _roundLargeFill;
+            bg.type = Image.Type.Sliced;
+            bg.color = new Color(0.08f, 0.11f, 0.18f, 0.85f);
+            bg.raycastTarget = false;
+
+            GameObject icon = NewUI("Icon", chip.transform);
+            SetMiddleLeft(icon.GetComponent<RectTransform>(), 8f, 0f, 24f, 24f);
+            Image iconImg = icon.AddComponent<Image>();
+            iconImg.sprite = iconSprite;
+            iconImg.color = iconColor;
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            TextMeshProUGUI text = CreateText(
+                "Value", chip.transform, value, 18f, Color.white,
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetMiddleLeft(text.rectTransform, 40f, 0f, w - 46f, 28f);
+        }
+
+        // ------------------------------------------------------------------
         // Мини-игры: меню из трёх игр и панель игры поверх главного экрана
         // ------------------------------------------------------------------
 
