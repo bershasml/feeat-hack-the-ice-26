@@ -15,6 +15,8 @@ using DeloUlybki.UI.Components;
 using DeloUlybki.UI.HUD;
 using DeloUlybki.UI.Navigation;
 using DeloUlybki.UI.Screens;
+using DeloUlybki.UI.MiniGames;
+using DeloMiniGames;
 
 namespace DeloUlybki.Editor
 {
@@ -861,6 +863,74 @@ namespace DeloUlybki.Editor
             var hudSo = new SerializedObject(hud);
             hudSo.FindProperty("coinsText").objectReferenceValue = coinsText;
             hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+            BuildMiniGames(panel, puzzles, regular, bold);
+        }
+
+                // ------------------------------------------------------------------
+        // Мини-игры: меню из трёх игр и панель игры поверх главного экрана
+        // ------------------------------------------------------------------
+
+        private static void BuildMiniGames(GameObject mainPanel, Button openButton, TMP_FontAsset regular, TMP_FontAsset bold)
+        {
+            // Хаб вешаем на MainPanel: он всегда активен и слушает кнопку "Головоломки"
+            var hub = mainPanel.AddComponent<MiniGamesHub>();
+
+            // Корень: кремовый фон, перекрывает главный экран, пока открыт
+            GameObject root = NewUI("MiniGames", mainPanel.transform);
+            Stretch(root.GetComponent<RectTransform>());
+            root.AddComponent<Image>().color = Cream;
+            root.SetActive(false);
+
+            // Меню с тремя играми
+            GameObject menu = NewUI("Menu", root.transform);
+            Stretch(menu.GetComponent<RectTransform>());
+
+            TextMeshProUGUI title = CreateText(
+                "Title", menu.transform, "Головоломки", 32f, DarkGreen,
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetTopLeft(title.rectTransform, 30f, 140f, 330f, 44f);
+
+            Button hidden = CreateButton(
+                "HiddenGameButton", menu.transform, "Бюро находок",
+                Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold);
+            SetTopLeft(hidden.GetComponent<RectTransform>(), 30f, 240f, 330f, 66f);
+
+            Button match = CreateButton(
+                "Match3Button", menu.transform, "Витрина",
+                Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold);
+            SetTopLeft(match.GetComponent<RectTransform>(), 30f, 326f, 330f, 66f);
+
+            Button word = CreateButton(
+                "WordButton", menu.transform, "Шифр бюро",
+                Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold);
+            SetTopLeft(word.GetComponent<RectTransform>(), 30f, 412f, 330f, 66f);
+
+            Button back = CreateLinkButton(
+                "BackButton", menu.transform, "Назад", 16f, DarkGreen, regular);
+            SetTopLeft(back.GetComponent<RectTransform>(), 30f, 500f, 330f, 28f);
+
+            // Панель игры: сохраняет пропорции 1080×1920 внутри экрана
+            GameObject panelGo = NewUI("GamePanel", root.transform);
+            Stretch(panelGo.GetComponent<RectTransform>());
+
+            AspectRatioFitter fit = panelGo.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = 1080f / 1920f;
+
+            MiniGamesPanel gamePanel = panelGo.AddComponent<MiniGamesPanel>();
+            panelGo.SetActive(false);
+
+            var so = new SerializedObject(hub);
+            so.FindProperty("openButton").objectReferenceValue = openButton;
+            so.FindProperty("root").objectReferenceValue = root;
+            so.FindProperty("menuRoot").objectReferenceValue = menu;
+            so.FindProperty("gamePanel").objectReferenceValue = gamePanel;
+            so.FindProperty("hiddenButton").objectReferenceValue = hidden;
+            so.FindProperty("matchButton").objectReferenceValue = match;
+            so.FindProperty("wordButton").objectReferenceValue = word;
+            so.FindProperty("backButton").objectReferenceValue = back;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Button CreateTile(

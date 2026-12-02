@@ -15,8 +15,6 @@ namespace DeloUlybki.UI.Screens
         [Header("Fields")]
         [SerializeField] private TMP_InputField nameInput;
         [SerializeField] private TMP_InputField phoneInput;
-        [SerializeField] private TMP_InputField passwordInput;
-        [SerializeField] private TMP_InputField repeatPasswordInput;
         [SerializeField] private Toggle agreeToggle;
 
         [Header("Buttons")]
@@ -29,7 +27,6 @@ namespace DeloUlybki.UI.Screens
         [SerializeField] private string mainScreenId = "Main";
         [SerializeField] private string loginScreenId = "Login";
         [SerializeField] private string welcomeScreenId = "Welcome";
-        [SerializeField] private int minPasswordLength = 6;
 
         private void Awake()
         {
