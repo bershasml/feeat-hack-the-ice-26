@@ -8,24 +8,34 @@ namespace Ulybograd.Core.Services
     // Сервис локального сохранения и загрузки прогресса игрока
     public static class SaveService
     {
+        private static readonly object SaveGate = new object();
+
         private static string SavePath =>
             Path.Combine(Application.persistentDataPath, "save.json");
 
         // Сохраняет текущее состояние игрока в json
-        public static void Save(PlayerData data)
+        public static void Save(PlayerData data) => TrySave(data);
+
+        public static bool TrySave(PlayerData data)
         {
-            try
+            lock (SaveGate)
             {
-                // Сериализуем объект PlayerData в json
-                string json = JsonUtility.ToJson(data, true);
-
-                File.WriteAllText(SavePath, json);
-
-                Debug.Log("Game saved: " + SavePath);
-            }
-            catch (Exception e)
-            {
-                Debug.LogError("Save error: " + e.Message);
+                string pending = SavePath + ".tmp";
+                try
+                {
+                    string json = JsonUtility.ToJson(data, true);
+                    File.WriteAllText(pending, json);
+                    if (File.Exists(SavePath))
+                        File.Replace(pending, SavePath, null);
+                    else
+                        File.Move(pending, SavePath);
+                    return true;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError("Save error: " + e.Message);
+                    return false;
+                }
             }
         }
 
@@ -65,9 +75,10 @@ namespace Ulybograd.Core.Services
 
         public static void DeleteSave()
         {
-            if (File.Exists(SavePath))
+            lock (SaveGate)
             {
                 File.Delete(SavePath);
+                File.Delete(SavePath + ".tmp");
                 Debug.Log("Save deleted.");
             }
         }

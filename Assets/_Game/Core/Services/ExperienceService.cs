@@ -58,7 +58,9 @@ namespace Ulybograd.Core.Services
 
             save(data);
 
-            OnXpChanged?.Invoke(TotalXp);
+            PublishXp();
         }
+
+        internal void PublishXp() => OnXpChanged?.Invoke(TotalXp);
     }
 }

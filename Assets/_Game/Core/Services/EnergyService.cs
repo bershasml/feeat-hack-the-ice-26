@@ -65,7 +65,9 @@ namespace Ulybograd.Core.Services
         {
             save(data);
 
-            OnEnergyChanged?.Invoke(Remaining);
+            PublishEnergy();
         }
+
+        internal void PublishEnergy() => OnEnergyChanged?.Invoke(Remaining);
     }
 }

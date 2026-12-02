@@ -58,7 +58,9 @@ namespace Ulybograd.Core.Services
         {
             save(data);
 
-            OnBalanceChanged?.Invoke(Balance);
+            PublishBalance();
         }
+
+        internal void PublishBalance() => OnBalanceChanged?.Invoke(Balance);
     }
 }
