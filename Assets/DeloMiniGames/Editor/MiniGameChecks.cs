@@ -50,18 +50,32 @@ namespace DeloMiniGames
             }
             Check(word.Ended && !word.Won && !word.Submit(), "Six-attempt limit");
 
+            var limited = new Match3Game(1, coffeeGoal: 100, bagGoal: 100, moveLimit: 1);
+            int[] opening = (int[])limited.Board.Clone();
+            limited.Exchange(0, 1);
+            Check(limited.LastMove != null && !limited.LastMove.Accepted && limited.Board.SequenceEqual(opening),
+                "Invalid swap reverts board");
+            Check(limited.MovesLeft == 1 && limited.Score == 0, "Invalid swap is free");
+            limited.Exchange(2, 8);
+            Check(limited.LastMove.Accepted && limited.LastMove.Cascades.Count > 0 &&
+                limited.LastMove.Cascades[0].Falls.Any(f => f.SourceRow < 0), "Valid swap produces an animation trace");
+            Check(limited.Lost && !limited.Won && limited.MovesLeft == 0, "Valid final move can exhaust the order");
+            limited.Reset();
+            Check(limited.Board.SequenceEqual(opening) && !limited.Lost && limited.Moves == 0 &&
+                limited.Score == 0 && limited.LastMove == null, "Restart clears the match state");
+
             for (int seed = 0; seed < 50; seed++)
             {
                 var game = new Match3Game(seed);
-                Check(Match3Game.Matches(game.Board).Count == 0, "Opening board has matches");
+                Check(Match3Game.Matches(game.Board).Count == 0 && game.Hint().Length > 0, "Opening board is stable and playable");
                 game.Select(2); game.Select(8);
                 Check(game.Board.Contains(Match3Game.Smile) || game.Won, "Four-match booster");
-                for (int turn = 0; turn < 200 && !game.Won; turn++)
+                for (int turn = 0; turn < 18 && !game.Won && !game.Lost; turn++)
                 {
                     var move = game.Hint();
                     Check(move.Length > 0, "Dead board");
                     foreach (int cell in move) game.Select(cell);
-                    Check(game.Board.All(t => t >= 0 && t <= Match3Game.Smile), "Invalid tile");
+                    Check(game.Board.All(t => t >= 0 && t <= Match3Game.CrossSmile), "Invalid tile");
                     Check(Match3Game.Matches(game.Board).Count == 0, "Unresolved cascade");
                 }
                 Check(game.Won, "Hint-driven game did not finish, seed " + seed);

@@ -41,7 +41,6 @@ namespace DeloMiniGames
         private HiddenGame hidden;
         private Match3Game match;
         private WordGame word;
-        private int[] highlighted = new int[0];
         private string status = "";
         private bool reported;
         private string wordDay;
@@ -92,7 +91,6 @@ namespace DeloMiniGames
                 }
                 word.Open(word.DailyIndex);
             }
-            highlighted = new int[0];
             Draw();
             if (kind == MiniGameKind.Word && word.Won && !string.IsNullOrEmpty(taskId))
                 Report(word.Current.id);
@@ -204,7 +202,7 @@ namespace DeloMiniGames
             button.onClick.AddListener(() => action());
             return rect;
         }
-        private void ButtonAt(string value, float x, float y, float w, float h, Action action, bool primary = true)
+        private Button ButtonAt(string value, float x, float y, float w, float h, Action action, bool primary = true)
         {
             RectTransform button = Click(root, value, x, y, w, h, primary ? green : pale, action);
             if (buttonShape != null)
@@ -214,14 +212,17 @@ namespace DeloMiniGames
                 image.type = Image.Type.Sliced;
             }
             Label(button, value, .035f, .03f, .93f, .94f, 33, primary ? Color.white : ink);
+            return button.GetComponent<Button>();
         }
         private void ClearRoot()
         {
+            StopMatchView();
             if (root == null) return;
             root.gameObject.SetActive(false); Destroy(root.gameObject); root = null;
         }
         private void OnDestroy()
         {
+            DestroyMatchSounds();
             foreach (Sprite sprite in sprites.Values) if (sprite != null) Destroy(sprite);
         }
         private void Draw()
@@ -290,49 +291,6 @@ namespace DeloMiniGames
                 else { HiddenItem item = hidden.Hint(); status = item.tip; }
                 Draw();
             });
-        }
-
-        private void DrawMatch()
-        {
-            Label(root, "Витрина", .04f, .08f, .92f, .06f, 56);
-            Picture(Box(root, "Cafe", .04f, .145f, .29f, .16f), "cafe");
-            string message = shopOrder
-                ? (match.Won ? "Заказ для витрины собран. Спасибо за помощь!" : "Соберите кофе и пакеты для витрины магазина.")
-                : (match.Won ? "Кафе открыто! Спасибо за помощь. На поддерживающей кассе можно платить улыбкой, если сервис подключён."
-                    : "Скоро открываемся! Соберите кофе и пакеты для гостей.");
-            Label(root, message, .36f, .15f, .60f, .15f, 34);
-            Picture(Box(root, "Coffee", .13f, .315f, .09f, .055f), "tile_coffee");
-            Label(root, match.Coffee == 0 ? "+" : match.Coffee.ToString(), .23f, .315f, .15f, .055f, 42);
-            Picture(Box(root, "Bag", .57f, .315f, .09f, .055f), "tile_bag");
-            Label(root, match.Bags == 0 ? "+" : match.Bags.ToString(), .67f, .315f, .15f, .055f, 42);
-            RectTransform grid = Box(root, "Board", .04f, .378f, .92f, .5175f);
-            Fill(grid, green);
-            string[] names = { "card", "wallet", "receipt", "coffee", "bag", "smile" };
-            for (int i = 0; i < match.Board.Length; i++)
-            {
-                int cell = i;
-                Color color = highlighted.Contains(cell) ? new Color32(210, 173, 89, 255) :
-                    match.Selected == cell ? new Color32(130, 168, 83, 255) : boardGreen;
-                RectTransform tile = Click(grid, "Tile " + i, (i % 6) / 6f + .004f,
-                    (i / 6) / 6f + .004f, 1f / 6 - .008f, 1f / 6 - .008f, color, () =>
-                    {
-                        if (match.Won) return;
-                        highlighted = new int[0]; status = match.Select(cell);
-                        Draw();
-                        if (match.Won) Report(shopOrder ? "match_shop" : "match_cafe");
-                    });
-                Picture(Box(tile, "Icon", .03f, .03f, .94f, .94f), "tile_" + names[match.Board[i]]);
-            }
-            Label(root, status.Length == 0 ? "Соберите три. Четыре создают «Улыбку»." : status,
-                .04f, .897f, .92f, .04f, 29);
-            ButtonAt("Подсказка", .04f, .94f, .43f, .047f, () =>
-            {
-                if (match.Won) return;
-                highlighted = match.Hint(); status = highlighted.Length == 1 ?
-                    "Нажмите на «Улыбку», чтобы собрать ряд." : "Поменяйте выделенные фишки."; Draw();
-            }, false);
-            ButtonAt("Новая игра", .53f, .94f, .43f, .047f, () =>
-            { match.Reset(); reported = false; highlighted = new int[0]; status = ""; Draw(); });
         }
 
         private Color MarkColor(LetterMark mark)
