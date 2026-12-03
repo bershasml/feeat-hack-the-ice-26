@@ -87,7 +87,7 @@ namespace Ulybograd.Features.MiniGames.Words
 
             string answer = puzzles[currentIndex].Answer;
 
-            LetterState[] states = Evaluate(word, answer);
+            LetterState[] states = Grade(word, answer);
 
             history.Add(new WordGuess(word, states));
 
@@ -114,8 +114,11 @@ namespace Ulybograd.Features.MiniGames.Words
             return true;
         }
 
-        private LetterState[] Evaluate(string word, string answer)
+        public static LetterState[] Grade(string word, string answer)
         {
+            if (word.Length != answer.Length)
+                throw new ArgumentException("Word lengths must match.");
+
             LetterState[] states = new LetterState[word.Length];
 
             Dictionary<char, int> remaining =

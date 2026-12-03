@@ -12,14 +12,12 @@ namespace DeloUlybki.City
     /// </summary>
     public sealed partial class UIManager
     {
-        private const int DailyCaseTarget = 3;
         private const int CharacterCount = 6;
 
         private static readonly Color HeroFill = new Color32(0xDD, 0xEE, 0xDF, 255);
         private static readonly Color SoftGreen = new Color32(0xE3, 0xEE, 0xDE, 255);
         private static readonly Color GoldFill = new Color32(0xFF, 0xF1, 0xCF, 255);
         private static readonly Color Gold = new Color32(0xD9, 0x99, 0x2B, 255); // янтарный контур звезды
-        private static readonly Color Flame = new Color32(0xF0, 0x7A, 0x2E, 255);
         private static readonly Color BodyText = new Color32(0x5B, 0x6B, 0x62, 255);
         private static readonly Color[] Pastels =
         {
@@ -156,102 +154,6 @@ namespace DeloUlybki.City
             }
         }
 
-        private int FoundToday()
-        {
-            int found = 0;
-            foreach (var info in CityLocations.All)
-                if (quests.IsDone(info.Id)) found++;
-            return found;
-        }
-
-        // ------------------------------------------------------------------
-        // Главная
-        // ------------------------------------------------------------------
-
-        private float DrawHome()
-        {
-            int streak = quests.Streak;
-            int found = Mathf.Min(DailyCaseTarget, FoundToday());
-
-            // Шапка: логотип слева, колокольчик справа
-            var header = Slot(page, "Header", 6, 44);
-            // Логотип: лупа с улыбкой и подпись светлым капсом
-            IconAt(header, "logo_mark", Color.white, 0, 0, 46);
-            var brand = SayAt(header, 56, 0, 150, 46, "БЮРО\nУЛЫБОК", 17, false, kit.Ink);
-            brand.characterSpacing = 3f;
-            brand.lineSpacing = -12f;
-            brand.alignment = TextAlignmentOptions.MidlineLeft;
-
-            // Колокольчик: открывает «Команду»; зелёная точка, если есть что забрать
-            var bell = AtRight(header, "Bell", 0, 0, 44, 44);
-            Tappable(bell, kit.Box(bell, Color.white, true), () => Navigate(ScreenView.Challenges));
-            IconCenter(bell, "hud_bell", kit.Ink, 22);
-            if (quests.CanClaimGift || quests.CanClaimChallenge || quests.CanClaimCashback)
-                Disc(AtRight(bell, "Dot", 9, 8, 10, 10), kit.Accent);
-
-            Say(page, 62, 36, "Привет, Детектив!", 26, true, kit.Ink);
-            Say(page, 98, 20, "Сегодня тебя ждёт новое расследование", 13, false, kit.Muted);
-
-            // Полоса: серия / опыт / улики
-            var strip = Panel(page, "Stats", 130, 48, Color.white, true);
-            int clues = quests.CompletedQuests;
-            Stat(strip, 0, "stat_flame", Color.white, streak + " " + Days(streak) + " подряд");
-            Stat(strip, 1, "stat_star", Color.white, game.XP + " XP");
-            Stat(strip, 2, "stat_clue", Color.white, clues + " " + Plural(clues, "улика", "улики", "улик"));
-
-            // «Дело дня»
-            var hero = Panel(page, "DailyCase", 192, 196, HeroFill, false);
-            SayAt(hero, 16, 14, 220, 16, "ДЕЛО ДНЯ  ·  +" + DailyCaseTarget * QuestSystem.QuestXp + " XP", 10, true, kit.Accent);
-            SayAt(hero, 16, 34, 190, 66, "Пропавшая\nулыбка", 26, true, kit.Ink);
-            bool solved = found >= DailyCaseTarget;
-            string description = solved ? "Дело раскрыто! Новое будет завтра"
-                : found == 0 ? "Найди " + DailyCaseTarget + " улики и раскрой тайну"
-                : "Найдено " + found + " из " + DailyCaseTarget + " улик";
-            SayAt(hero, 16, 102, 190, 32, description, 12, false, BodyText);
-            Sprite folder = CityIcons.Art("case_folder");
-            if (folder != null) Pic(AtRight(hero, "Art", 12, 14, 124, 124), folder, Color.white);
-            var go = Slot(hero, "Go", 142, 44, 16, 16);
-            kit.Button(go, found == 0 ? "Начать расследование" : "Продолжить расследование",
-                () => OpenBuilding(NextLocation()), true, 15);
-            Pic(AtRight(go, "Arrow", 16, 14, 16, 16), CityIcons.Get("icon_chevron"), Color.white);
-
-            // Уровень
-            var level = Panel(page, "Level", 404, 84, Color.white, true);
-            var star = At(level, "StarBox", 14, 16, 52, 52);
-            kit.Box(star, GoldFill);
-            IconCenter(star, "star_solid", Gold, 28);
-            SayAt(level, 80, 14, 200, 22, "Уровень " + quests.Level + " · " + game.Experience.Rank, 16, true, kit.Ink);
-            int toNext = 100 - quests.LevelProgress;
-            SayAt(level, 80, 36, 220, 16, "Ещё " + toNext + " XP до уровня " + (quests.Level + 1), 11, false, kit.Muted);
-            Bar(level, 62, 8, 80, 96, quests.LevelProgress / 100f, kit.Accent);
-            var xp = AtRight(level, "Xp", 14, 56, 76, 20);
-            Write(xp, quests.LevelProgress + " / 100 XP", 10, false, kit.Muted, TextAlignmentOptions.Right);
-
-            // Твоё бюро
-            Say(page, 506, 26, "Твоё бюро", 19, true, kit.Ink);
-            var tiles = Slot(page, "Tiles", 540, 80);
-            Tile(tiles, 0, "Мои дела", "nav_cases", new Color32(0xD6, 0xF0, 0xE3, 255), kit.Accent, () => Navigate(ScreenView.Tasks));
-            Tile(tiles, 1, "Город", "nav_map", new Color32(0xE6, 0xE1, 0xF9, 255), new Color32(0x8E, 0x6B, 0xD9, 255), () => Navigate(ScreenView.Map));
-            Tile(tiles, 2, "Награды", "icon_gift", new Color32(0xFD, 0xEB, 0xD0, 255), new Color32(0xF0, 0x95, 0x3A, 255), ShowAchievements);
-            Tile(tiles, 3, "Персонажи", "nav_team", new Color32(0xC9, 0xE6, 0xFA, 255), new Color32(0x0C, 0x8C, 0xE9, 255),
-                () => { showAchievements = false; Navigate(ScreenView.Profile); });
-
-            // Достижения
-            Say(page, 640, 26, "Достижения", 19, true, kit.Ink);
-            SeeAll(page, 20, 640, ShowAchievements);
-            var cards = Slot(page, "Cards", 674, 66);
-            QuestSystem.Achievement shown = null;
-            foreach (var item in QuestSystem.Achievements)
-                if (quests.IsUnlocked(item)) { shown = item; break; }
-            if (shown == null) shown = QuestSystem.Achievements[0];
-            bool unlocked = quests.IsUnlocked(shown);
-            HomeBadge(cards, 0, "star_solid", Gold, GoldFill, false, shown.Title,
-                unlocked ? "Получено" : quests.AchievementProgress(shown) + " из " + shown.Target);
-            HomeBadge(cards, 1, "stat_flame", Color.white, Color.white, true, "Серия " + streak + " " + Days(streak),
-                Mathf.Min(streak, 7) + " из 7 · так держать!");
-            return 764;
-        }
-
         private void Stat(RectTransform strip, int index, string icon, Color tint, string text)
         {
             var cell = CityUiKit.Rect("Stat" + index, strip);
@@ -292,25 +194,6 @@ namespace DeloUlybki.City
             Write(label, title, 11, true, kit.Ink, TextAlignmentOptions.Center);
         }
 
-        private void HomeBadge(RectTransform row, int index, string icon, Color tint, Color fill, bool border,
-            string title, string subtitle)
-        {
-            var card = CityUiKit.Rect("Badge" + index, row);
-            CityUiKit.RowFraction(card, index * .5f, (index + 1) * .5f, 4);
-            kit.Box(card, fill, border);
-            IconAt(card, icon, tint, 12, 19, 28);
-            var name = CityUiKit.Rect("Title", card);
-            CityUiKit.TopRow(name, 12, 22, 48, 6);
-            Write(name, title, 13, true, kit.Ink);
-            var detail = CityUiKit.Rect("Detail", card);
-            CityUiKit.TopRow(detail, 34, 20, 48, 6);
-            Write(detail, subtitle, 10, false, kit.Muted);
-        }
-
-        // ------------------------------------------------------------------
-        // Профиль
-        // ------------------------------------------------------------------
-
         private float DrawProfile()
         {
             if (showAchievements) return DrawAchievementsPage();
@@ -335,9 +218,9 @@ namespace DeloUlybki.City
             // Статистика
             Say(page, 244, 28, "Статистика", 20, true, kit.Ink);
             var stats = Slot(page, "Stats", 280, 92);
-            StatTile(stats, 0, quests.CasesSolved, "Раскрыто\nдел");
-            StatTile(stats, 1, quests.CompletedQuests, "Решено\nзадач");
-            StatTile(stats, 2, quests.RewardsClaimed, "Наград\nполучено");
+            StatTile(stats, 0, quests.CasesSolved + (firstCase.MissionsCompleted == 2 ? 1 : 0), "Раскрыто\nдел");
+            StatTile(stats, 1, quests.CompletedQuests + firstCase.MissionsCompleted, "Решено\nзадач");
+            StatTile(stats, 2, quests.RewardsClaimed + (firstCase.Stage == Ulybograd.Features.Case.CaseStage.Completed ? 1 : 0), "Наград\nполучено");
 
             // Достижения
             var ach = Panel(page, "Achievements", 392, 138, Color.white, true);

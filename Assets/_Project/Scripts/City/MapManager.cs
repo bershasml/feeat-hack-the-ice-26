@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TMPro;
+using Ulybograd.Features.Case;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -16,6 +17,7 @@ namespace DeloUlybki.City
             public RectTransform Marker;
             public Vector2 MarkerOffset;
             public RectTransform Badge;
+            public RectTransform Resident;
             public Image BadgeImage;
             public TMP_Text StateText;
         }
@@ -65,6 +67,15 @@ namespace DeloUlybki.City
                 var art = specs[i].art;
                 view.Marker = CityUiKit.Rect(view.Info.Name, world);
                 view.Marker.anchoredPosition = view.Target.anchoredPosition + art.markerOffset;
+                string portrait = CityPeople.Portrait(view.Info.Id);
+                if (portrait != null)
+                {
+                    view.Resident = CityUiKit.Rect("Resident", view.Marker);
+                    view.Resident.sizeDelta = new Vector2(36, 36);
+                    view.Resident.anchoredPosition = artwork.bakedLabels ? new Vector2(-27, -11) : new Vector2(0, -33);
+                    CityUiKit.Image(view.Resident, Color.white, CityIcons.Circle);
+                    CityUiKit.SpriteIcon(view.Resident, CityIcons.Art(portrait), 2);
+                }
 
                 if (artwork.bakedLabels)
                 {
@@ -112,12 +123,36 @@ namespace DeloUlybki.City
         public Vector2 PositionOf(CityLocation location) =>
             buildings.Find(view => view.Info.Id == location).Target.anchoredPosition;
 
-        public void Refresh(QuestSystem quests)
+        public void Refresh(QuestSystem quests, BureauCaseService firstCase)
         {
             foreach (BuildingView view in buildings)
             {
-                bool done = quests.IsDone(view.Info.Id);
-                // Выполнено — зелёный круг с галочкой, иначе оранжевый с «!»
+                bool done;
+                bool active;
+                switch (view.Info.Id)
+                {
+                    case CityLocation.Bureau:
+                        done = firstCase.Stage == CaseStage.Completed;
+                        active = !done;
+                        break;
+                    case CityLocation.Cafe:
+                        done = firstCase.MissionsCompleted >= 1;
+                        active = firstCase.Stage == CaseStage.Intro || firstCase.Stage == CaseStage.FirstMission;
+                        break;
+                    case CityLocation.Shop:
+                        done = firstCase.OwnsItem(BureauCaseService.PartnerItem.Id);
+                        active = !done && firstCase.PartnerProgress >= BureauCaseService.PartnerTarget;
+                        break;
+                    case CityLocation.EcoPark:
+                        done = firstCase.MissionsCompleted >= 2;
+                        active = firstCase.Stage == CaseStage.SecondMission;
+                        break;
+                    default:
+                        done = quests.IsDone(view.Info.Id);
+                        active = !done;
+                        break;
+                }
+                view.Badge.gameObject.SetActive(done || active);
                 view.BadgeImage.sprite = done ? CityIcons.Get("hud_check") : CityIcons.Circle;
                 view.BadgeImage.color = done ? CityIcons.TintOf(CityLocation.Bureau) : Orange;
                 view.StateText.text = done ? "" : "!";
@@ -164,11 +199,34 @@ namespace DeloUlybki.City
         {
             float scale = Mathf.Max(.01f, view.Marker.localScale.x);
             Vector2 local = (point - view.Marker.anchoredPosition) / scale;
-            return view.Marker.rect.Contains(local) || view.Badge.rect.Contains(local - view.Badge.anchoredPosition);
+            return view.Marker.rect.Contains(local) ||
+                (view.Badge.gameObject.activeSelf && view.Badge.rect.Contains(local - view.Badge.anchoredPosition)) ||
+                (view.Resident != null && view.Resident.rect.Contains(local - view.Resident.anchoredPosition));
         }
 
         private static bool Contains(RectTransform target, Vector2 point) =>
             target.rect.Contains(point - target.anchoredPosition);
 
+    }
+
+    internal static class CityPeople
+    {
+        public static string Portrait(CityLocation location) => location switch
+        {
+            CityLocation.Bureau => "avatar_detective",
+            CityLocation.Cafe => "char_4",
+            CityLocation.Shop => "char_5",
+            CityLocation.EcoPark => "char_6",
+            _ => null
+        };
+
+        public static string Role(CityLocation location) => location switch
+        {
+            CityLocation.Bureau => "Детектив",
+            CityLocation.Cafe => "Бариста",
+            CityLocation.Shop => "Продавец",
+            CityLocation.EcoPark => "Смотритель",
+            _ => ""
+        };
     }
 }

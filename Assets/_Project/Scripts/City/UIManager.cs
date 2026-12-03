@@ -2,6 +2,7 @@ using System;
 using DeloMiniGames;
 using DeloUlybki.UI.HUD;
 using DeloUlybki.UI.MiniGames;
+using Smiles.Mobile;
 using TMPro;
 using Ulybograd.Core;
 using UnityEngine;
@@ -12,7 +13,7 @@ namespace DeloUlybki.City
     [DisallowMultipleComponent]
     public sealed partial class UIManager : MonoBehaviour
     {
-        private enum ScreenView { Home, Map, Tasks, Profile, Challenges, Building, Settings }
+        private enum ScreenView { Home, Map, Tasks, Profile, Challenges, Building, Settings, Benefit, Collection, Puzzles, Tutorial }
         private enum BuildingTab { Quests, Bonuses }
 
         private const string MotionKey = "delo_ulybki.reduce_motion";
@@ -51,13 +52,6 @@ namespace DeloUlybki.City
         private CityLocation location;
         private BuildingTab buildingTab;
         private bool showAchievements;
-        private TMP_Text levelText;
-        private TMP_Text streakText;
-        private TMP_Text bonusText;
-        private TMP_Text xpText;
-        private TMP_Text challengeStatusText;
-        private RectTransform xpFill;
-        private RectTransform challengeFill;
         private bool initialized;
         private string status = "";
         private string renderedDay;
@@ -65,12 +59,15 @@ namespace DeloUlybki.City
         private float toastEnds;
         private float safeBottom = -1;
 
-        public void SetUp(CityMapArtwork cityArtwork, Button settings, Action logout)
+        public void SetUp(CityMapArtwork cityArtwork, Button settings, Action logout,
+            Func<BureauDestination> takePendingDestination)
         {
             this.logout = logout;
+            this.takePendingDestination = takePendingDestination;
             root = (RectTransform)transform;
             game = GameManager.Instance;
             quests = game.Quests;
+            firstCase = game.FirstCase;
             miniGames = GetComponent<MiniGamesHub>();
             artwork = cityArtwork != null ? cityArtwork : Resources.Load<CityMapArtwork>("CityMapArtwork");
             if (artwork == null)
@@ -99,13 +96,12 @@ namespace DeloUlybki.City
             BuildHud(settings);
             BuildNav();
             BuildToast();
-            BindGamification();
             transitions = gameObject.AddComponent<SceneTransitionManager>();
             transitions.SetUp(root, kit.Cream);
             transitions.Settled += RefreshMapInput;
             ApplyMotionSetting();
 
-            continueButton.onClick.AddListener(() => OpenBuilding(NextLocation()));
+            continueButton.onClick.AddListener(AdvanceCase);
             Find<Button>("CasesTile").onClick.AddListener(() => Navigate(ScreenView.Tasks));
             Find<Button>("RewardsTile").onClick.AddListener(ShowAchievements);
             Find<Button>("ChallengeCard").onClick.AddListener(() => Navigate(ScreenView.Challenges));
@@ -115,14 +111,10 @@ namespace DeloUlybki.City
 
             initialized = true;
             SetView(ScreenView.Home);
+            Subscribe();
         }
 
         private void OnEnable()
-        {
-            if (initialized && quests != null) Subscribe();
-        }
-
-        private void Start()
         {
             if (initialized && quests != null) Subscribe();
         }
@@ -132,6 +124,8 @@ namespace DeloUlybki.City
             if (quests == null) return;
             quests.Changed -= Refresh;
             quests.Changed += Refresh;
+            firstCase.Changed -= Refresh;
+            firstCase.Changed += Refresh;
             Refresh();
             RefreshMapInput();
         }
@@ -140,6 +134,9 @@ namespace DeloUlybki.City
         {
             if (!initialized || quests == null) return;
             quests.Changed -= Refresh;
+            firstCase.Changed -= Refresh;
+            caseGame?.Dismiss();
+            caseGame = null;
             quests.End(attempt);
             attempt = null;
             unsavedResult = null;
@@ -158,6 +155,7 @@ namespace DeloUlybki.City
             if (!initialized || quests == null) return;
             float time = Time.unscaledTime;
             UpdateSafeArea();
+            CheckMobileDestination();
             if (time >= dayCheck)
             {
                 dayCheck = time + 1f;
@@ -182,8 +180,11 @@ namespace DeloUlybki.City
         private void OnBack()
         {
             if (transitions.Busy) return;
+            if (caseGame != null && caseGame.IsOpen) { caseGame.Close(); return; }
             if (miniGames.IsOpen) { miniGames.Close(); return; }
             if (view == ScreenView.Settings) { SetView(beforeSettings); return; }
+            if (view == ScreenView.Tutorial) { FinishTutorial(); return; }
+            if (view == ScreenView.Collection) { OpenBuilding(CityLocation.Shop); return; }
             if (view == ScreenView.Building) { Navigate(ScreenView.Map); return; }
             if (view != ScreenView.Home) Navigate(ScreenView.Home);
         }
@@ -346,64 +347,7 @@ namespace DeloUlybki.City
             toast.gameObject.SetActive(false);
         }
 
-        private void BindGamification()
-        {
-            levelText = FindText("HeroCard/LevelText");
-            streakText = FindText("HeroCard/StreakPill/StreakText");
-            bonusText = FindText("HeroCard/BonusText");
-            xpText = FindText("HeroCard/XpText");
-            challengeStatusText = FindText("ChallengeCard/Status");
-            xpFill = root.Find("HeroCard/XpBar/XpFill") as RectTransform;
-            challengeFill = root.Find("ChallengeCard/Progress/Fill") as RectTransform;
-        }
-
-        private TMP_Text FindText(string path)
-        {
-            Transform found = root.Find(path);
-            return found != null ? found.GetComponent<TMP_Text>() : null;
-        }
-
-        private void RefreshGamification()
-        {
-            if (levelText == null || quests == null) return;
-            int xp = game != null ? game.XP : 0;
-            int into = Mathf.Max(0, xp) % 100;
-            int level = 1 + Mathf.Max(0, xp) / 100;
-            levelText.text = "УРОВЕНЬ " + level;
-            streakText.text = "СТРИК " + quests.Streak + " " + Days(quests.Streak);
-            bonusText.text = "+" + quests.SmileBonus + " ₽";
-            xpText.text = into + " / 100 XP";
-            if (xpFill != null) xpFill.anchorMax = new Vector2(Mathf.Clamp01(into / 100f), 1f);
-
-            int progress = Mathf.Min(QuestSystem.ChallengeTarget, quests.WeeklyChallengeProgress);
-            if (challengeStatusText != null)
-                challengeStatusText.text = progress + " / " + QuestSystem.ChallengeTarget + " оплат улыбкой";
-            if (challengeFill != null)
-                challengeFill.anchorMax = new Vector2(progress / (float)QuestSystem.ChallengeTarget, 1f);
-        }
-
-        private static string Days(int count)
-        {
-            int tail = count % 100;
-            if (tail >= 11 && tail <= 14) return "дней";
-            switch (count % 10)
-            {
-                case 1: return "день";
-                case 2:
-                case 3:
-                case 4: return "дня";
-                default: return "дней";
-            }
-        }
-
-        private CityLocation NextLocation()
-        {
-            foreach (var item in CityLocations.All)
-                if (!quests.IsDone(item.Id)) return item.Id;
-            return CityLocation.Bureau;
-        }
-
-        private bool CanNavigate => !transitions.Busy && !miniGames.IsOpen;
+        private bool CanNavigate => !transitions.Busy && !miniGames.IsOpen && (caseGame == null || !caseGame.IsOpen);
 
         private void Navigate(ScreenView target)
         {
@@ -435,6 +379,7 @@ namespace DeloUlybki.City
             unsavedResult = null;
             location = target;
             status = "";
+            roomDialogueHidden = false;
             buildingTab = BuildingTab.Quests;
             SetView(ScreenView.Map);
             returnView = map.Camera.Current;
@@ -481,9 +426,9 @@ namespace DeloUlybki.City
         private void Refresh()
         {
             renderedDay = quests.Day;
-            map.Refresh(quests);
-            RefreshGamification();
-            int selected = view == ScreenView.Home ? 0 : view == ScreenView.Tasks ? 1 :
+            map.Refresh(quests, firstCase);
+            int selected = view == ScreenView.Home || view == ScreenView.Tutorial ? 0 :
+                view == ScreenView.Tasks || view == ScreenView.Benefit || view == ScreenView.Puzzles ? 1 :
                 view == ScreenView.Map || view == ScreenView.Building ? 2 :
                 view == ScreenView.Challenges ? 3 : view == ScreenView.Profile ? 4 : -1;
             for (int i = 0; i < navLabels.Length; i++)
@@ -515,6 +460,10 @@ namespace DeloUlybki.City
                 case ScreenView.Profile: height = DrawProfile(); break;
                 case ScreenView.Challenges: height = DrawChallenges(); break;
                 case ScreenView.Building: height = DrawBuilding(); break;
+                case ScreenView.Benefit: height = DrawBenefit(); break;
+                case ScreenView.Collection: height = DrawCollection(); break;
+                case ScreenView.Puzzles: height = DrawPuzzles(); break;
+                case ScreenView.Tutorial: height = DrawTutorial(); break;
                 default: height = DrawSettings(); break;
             }
             page.sizeDelta = new Vector2(0, height);
@@ -524,17 +473,12 @@ namespace DeloUlybki.City
 
         private float DrawTasks()
         {
-            Heading("Задания");
-            float y = 60f;
-            foreach (var info in CityLocations.All)
-            {
-                var row = Row(info.Id.ToString(), y, 62);
-                bool done = quests.IsDone(info.Id);
-                kit.Button(row, $"{info.Name} / {info.Quest}\n{(done ? "Выполнено" : "20 монет + 10 XP")}",
-                    () => OpenBuilding(info.Id), false, 15);
-                y += 70f;
-            }
-            return y + 8;
+            Heading("Дела бюро");
+            Say(page, 52, 30, "Дело о пропавших улыбках", 18, true, kit.Ink);
+            float y = DrawCaseCard(94);
+            kit.Button(Row("ClueBoard", y, 50), "К доске улик", () => OpenBuilding(CityLocation.Bureau));
+            kit.Button(Row("FreePuzzles", y + 60, 50), "Бесплатные мини-игры", () => Navigate(ScreenView.Puzzles));
+            return y + 124;
         }
 
         private float DrawAchievements(float startY)
@@ -574,44 +518,11 @@ namespace DeloUlybki.City
 
         private float DrawChallenges()
         {
-            Heading("Команда");
-            float y = 66f;
-
-            var card = Row("Weekly", y, 176);
-            kit.Box(card, Color.white, true);
-            LabelIn(card, "Челлендж недели", 10, 22, 17, true, kit.Ink, TextAlignmentOptions.Left);
-            LabelIn(card, QuestSystem.ChallengeTarget + " оплат улыбкой", 34, 28, 22, true, kit.Accent, TextAlignmentOptions.Left);
-            int progress = Mathf.Min(QuestSystem.ChallengeTarget, quests.WeeklyChallengeProgress);
-            LabelIn(card, progress + " / " + QuestSystem.ChallengeTarget + " уже закрыто",
-                64, 18, 12, false, kit.Muted, TextAlignmentOptions.Left);
-            Bar(card, "Progress", 88, 12, progress / (float)QuestSystem.ChallengeTarget, kit.Accent);
-            LabelIn(card, "Награда: " + QuestSystem.ChallengeCoins + " монет + " + QuestSystem.ChallengeXp + " XP",
-                108, 18, 12, false, kit.Muted, TextAlignmentOptions.Left);
-            var claim = CityUiKit.Rect("Claim", card);
-            CityUiKit.TopRow(claim, 132, 34, 14, 14);
-            kit.Button(claim, quests.CanClaimChallenge ? "Забрать награду" : "Ещё " + (QuestSystem.ChallengeTarget - progress) + " оплат",
-                () => ShowOutcome(quests.ClaimChallenge()), quests.CanClaimChallenge, 14).interactable = quests.CanClaimChallenge;
-            y += 190f;
-
-            var cash = Row("CashbackCard", y, 112);
-            kit.Box(cash, Color.white, true);
-            LabelIn(cash, "Персональный кэшбэк", 10, 22, 17, true, kit.Ink, TextAlignmentOptions.Left);
-            LabelIn(cash, "5% за оплату улыбкой", 34, 20, 13, false, kit.Muted, TextAlignmentOptions.Left);
-            LabelIn(cash, "+" + QuestSystem.CashbackCoins + " монет сегодня", 56, 22, 18, true, kit.Accent, TextAlignmentOptions.Left);
-            var cashButton = CityUiKit.Rect("Claim", cash);
-            CityUiKit.TopRow(cashButton, 76, 30, 14, 14);
-            kit.Button(cashButton, quests.CanClaimCashback ? "Забрать кэшбэк" : "Получено сегодня",
-                () => ShowOutcome(quests.ClaimCashback()), quests.CanClaimCashback, 13).interactable = quests.CanClaimCashback;
-            y += 126f;
-
-            Label("Рейтинг друзей", y, 26, 17, true);
-            y += 32;
-            y = DrawFriendRows(y);
-            y += 10;
-            Label("Рейтинг городов", y, 26, 17, true);
-            y += 32;
-            y = DrawCityRows(y);
-            return y + 8;
+            Heading("???????");
+            Say(page, 58, 30, "???????? ?????? ???????? ? ????????", 15, false, kit.Muted);
+            kit.Button(Row("GoToPark", 94, 50), "? ????? ??????????", () => OpenBuilding(CityLocation.EcoPark), true);
+            Say(page, 152, 34, "???????? ??????????", 13, false, kit.Muted);
+            return DrawRating(186);
         }
 
         private float DrawFriendRows(float y)
@@ -666,34 +577,15 @@ namespace DeloUlybki.City
             switch (index)
             {
                 case 0: return 12;
-                case 1: return quests.WeeklyChallengeProgress;
+                case 1: return firstCase.PaymentCount;
                 case 2: return 5;
                 default: return 3;
             }
         }
 
-        private void LabelIn(RectTransform parent, string text, float y, float height, float size,
-            bool bold, Color color, TextAlignmentOptions alignment)
-        {
-            var rect = CityUiKit.Rect("Label", parent);
-            CityUiKit.TopRow(rect, y, height, 14, 14);
-            kit.Text(rect, text, size, bold, color, alignment);
-        }
-
-        private void Bar(RectTransform parent, string name, float y, float height, float progress, Color color)
-        {
-            var back = CityUiKit.Rect(name, parent);
-            CityUiKit.TopRow(back, y, height, 14, 14);
-            kit.Box(back, new Color32(0xE8, 0xF3, 0xEC, 255), false);
-            var fill = CityUiKit.Rect("Fill", back);
-            CityUiKit.Stretch(fill);
-            fill.anchorMax = new Vector2(Mathf.Clamp01(progress), 1f);
-            var image = CityUiKit.Image(fill, color, kit.Card);
-            if (kit.Card != null && kit.Card.border != Vector4.zero) image.type = Image.Type.Sliced;
-        }
-
         private float DrawBuilding()
         {
+            if (location != CityLocation.Academy) return DrawCaseRoom();
             CityLocationInfo info = CityLocations.Get(location);
             Heading(info.Name);
             var back = Row("MapBack", 58, 38);
@@ -741,15 +633,21 @@ namespace DeloUlybki.City
                 ApplyMotionSetting();
                 RenderPage();
             });
-            kit.Button(Row("CloseSettings", 130, 48), "Назад", () => SetView(beforeSettings), true);
-            kit.Button(Row("Logout", 190, 48), "Выйти из аккаунта", () =>
+            float y = 130;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            kit.Button(Row("Notifications", y, 48), "Разрешить уведомления", BureauMobile.RequestNotificationPermission);
+            kit.Button(Row("Widget", y + 60, 48), "Добавить виджет на экран", PinCaseWidget);
+            y += 120;
+#endif
+            kit.Button(Row("CloseSettings", y, 48), "Назад", () => SetView(beforeSettings), true);
+            kit.Button(Row("Logout", y + 60, 48), "Выйти на экран входа", () =>
             {
                 if (beforeSettings == ScreenView.Building) map.Camera.SetView(returnView);
                 DropUnsavedAttempt();
                 SetView(ScreenView.Home);
                 logout();
             });
-            return 256;
+            return DrawCaseStatus(y + 126);
         }
 
         private void SelectBuildingTab(BuildingTab tab)

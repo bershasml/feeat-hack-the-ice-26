@@ -1,0 +1,17 @@
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'ru.bureausmiles.mobile'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion = getProperty('unity.buildToolsVersion')
+
+    compileOptions {
+        sourceCompatibility JavaVersion.valueOf(getProperty('unity.javaCompatibilityVersion'))
+        targetCompatibility JavaVersion.valueOf(getProperty('unity.javaCompatibilityVersion'))
+    }
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+}

@@ -17,6 +17,8 @@ namespace DeloUlybki.City
         /// <summary>Картинки макета (логотип, персонажи) из Resources/UiArt. Нет файла — вернёт null.</summary>
         public static Sprite Art(string name) => Load("UiArt/" + name, false);
 
+        public static Sprite MiniGameArt(string name) => Load("DeloMiniGames/" + name, false);
+
         private static Sprite Load(string path, bool warn)
         {
             if (Cache.TryGetValue(path, out Sprite cached) && cached != null) return cached;

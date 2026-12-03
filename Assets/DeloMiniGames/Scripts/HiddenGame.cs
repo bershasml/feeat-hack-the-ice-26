@@ -53,8 +53,15 @@ namespace DeloMiniGames
         }
         public void Next()
         {
-            Index = (Index + 1) % Content.cases.Length;
-            Found.Clear(); Returned = false; HintCount = 0;
+            Open((Index + 1) % Content.cases.Length);
+        }
+        public void Open(int index)
+        {
+            if (index < 0 || index >= Content.cases.Length) throw new ArgumentOutOfRangeException(nameof(index));
+            Index = index;
+            Found.Clear();
+            Returned = false;
+            HintCount = 0;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Ulybograd.Core.Data;
 
@@ -30,7 +31,15 @@ namespace Ulybograd.Core.Services
         {
             string day = date.ToString(
                 "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (!TryRecordDay(data, day)) return false;
+            save(data);
+            OnPaymentRegistered?.Invoke(day);
+            return true;
+        }
 
+        internal static bool TryRecordDay(PlayerData data, string day)
+        {
+            if (data.paymentDays == null) data.paymentDays = new List<string>();
             if (data.paymentDays.Contains(day))
             {
                 return false;
@@ -40,20 +49,17 @@ namespace Ulybograd.Core.Services
 
             // Поиск активного расследования
             InvestigationData investigation =
-                data.investigations.Find(
-                    x => x.id == data.activeInvestigationId);
+                data.investigations?.Find(
+                    x => x != null && x.id == data.activeInvestigationId);
 
             if (investigation != null &&
                 !investigation.isCompleted &&
                 !string.IsNullOrEmpty(investigation.startedOn) &&
                 string.CompareOrdinal(day, investigation.startedOn) >= 0)
             {
+                if (investigation.paymentDays == null) investigation.paymentDays = new List<string>();
                 investigation.paymentDays.Add(day);
             }
-
-            save(data);
-
-            OnPaymentRegistered?.Invoke(day);
 
             return true;
         }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bureau_widget_name">Бюро улыбок</string>
+    <string name="bureau_widget_start_title">Бюро улыбок</string>
+    <string name="bureau_widget_start_detail">Детектив ждёт вас в городе</string>
+    <string name="bureau_channel_case">Сообщения детектива</string>
+    <string name="bureau_channel_week">Недельный стрик</string>
+    <string name="bureau_reminder_title">Неделя подходит к концу</string>
+    <string name="bureau_reminder_detail">Оплатите улыбкой, чтобы продолжить недельный стрик.</string>
+</resources>

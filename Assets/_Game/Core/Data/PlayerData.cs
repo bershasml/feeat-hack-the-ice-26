@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DeloUlybki.City;
+using Ulybograd.Features.Case;
 
 namespace Ulybograd.Core.Data
 {
@@ -25,11 +26,28 @@ namespace Ulybograd.Core.Data
 
         // Город и декорации
         public CityProgress cityProgress = new CityProgress();
+        public BureauCaseData firstCase = new BureauCaseData();
 
         internal PlayerData CopyForCityUpdate()
         {
             var copy = (PlayerData)MemberwiseClone();
             copy.cityProgress = cityProgress.Copy();
+            return copy;
+        }
+
+        internal PlayerData CopyForCaseUpdate(bool copyPaymentHistory = false)
+        {
+            var copy = (PlayerData)MemberwiseClone();
+            copy.firstCase = firstCase.Copy();
+            if (copyPaymentHistory)
+            {
+                copy.paymentDays = paymentDays == null ? new List<string>() : new List<string>(paymentDays);
+                copy.investigations = investigations == null
+                    ? new List<InvestigationData>()
+                    : new List<InvestigationData>(investigations);
+                int activeIndex = copy.investigations.FindIndex(entry => entry != null && entry.id == activeInvestigationId);
+                if (activeIndex >= 0) copy.investigations[activeIndex] = copy.investigations[activeIndex].CopyForPaymentUpdate();
+            }
             return copy;
         }
 
@@ -61,5 +79,12 @@ namespace Ulybograd.Core.Data
 
         public List<string> paymentDays =
             new List<string>();
+
+        internal InvestigationData CopyForPaymentUpdate()
+        {
+            var copy = (InvestigationData)MemberwiseClone();
+            copy.paymentDays = paymentDays == null ? new List<string>() : new List<string>(paymentDays);
+            return copy;
+        }
     }
 }
