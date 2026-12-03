@@ -53,6 +53,24 @@ namespace Ulybograd.Core.Services
             return true;
         }
 
+        internal bool TrySpendCoins(int amount, Func<PlayerData, bool> persist)
+        {
+            if (!CanAfford(amount))
+            {
+                return false;
+            }
+
+            data.coins -= amount;
+            if (!persist(data))
+            {
+                data.coins += amount;
+                return false;
+            }
+
+            PublishBalance();
+            return true;
+        }
+
         // Обновления изменения баланса
         private void BalanceChanged()
         {

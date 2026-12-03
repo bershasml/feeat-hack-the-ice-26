@@ -227,10 +227,14 @@ namespace DeloUlybki.City
             Tile(tiles, 3, "Игры", "nav_puzzles", new Color32(0xC9, 0xE6, 0xFA, 255), new Color32(0x0C, 0x8C, 0xE9, 255),
                 () => Navigate(ScreenView.Puzzles));
 
+            var shortcuts = Slot(page, "DecorationShortcuts", 630 + guideOffset, 46);
+            Tab(shortcuts, "Магазин", 0f, false, OpenShop);
+            Tab(shortcuts, "Кабинет", .5f, false, OpenCabinet);
+
             // Достижения
-            Say(page, 640 + guideOffset, 26, "Достижения", 19, true, kit.Ink);
-            SeeAll(page, 20, 640 + guideOffset, ShowAchievements);
-            var cards = Slot(page, "Cards", 674 + guideOffset, 66);
+            Say(page, 694 + guideOffset, 26, "Достижения", 19, true, kit.Ink);
+            SeeAll(page, 20, 694 + guideOffset, ShowAchievements);
+            var cards = Slot(page, "Cards", 728 + guideOffset, 66);
             QuestSystem.Achievement shown = null;
             foreach (var item in QuestSystem.Achievements)
                 if (quests.IsUnlocked(item)) { shown = item; break; }
@@ -240,7 +244,7 @@ namespace DeloUlybki.City
                 unlocked ? "Получено" : quests.AchievementProgress(shown) + " из " + shown.Target);
             HomeBadge(cards, 1, "stat_flame", Color.white, Color.white, true, "Серия " + streak + " " + Days(streak),
                 Mathf.Min(streak, 7) + " из 7 · так держать!");
-            return 764 + guideOffset;
+            return 818 + guideOffset;
         }
 
         private void Stat(RectTransform strip, int index, string icon, Color tint, string text)

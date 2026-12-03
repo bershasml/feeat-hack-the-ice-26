@@ -32,6 +32,7 @@ namespace Ulybograd.Core
         public PaymentEmulator Emulator { get; private set; }
         public DialogueService Dialogue { get; private set; }
         public CityService City { get; private set; }
+        public DecorationService Decorations { get; private set; }
         public QuestSystem Quests { get; private set; }
 
         public bool HasSeenOnboarding => data.onboardingSeen;
@@ -104,6 +105,8 @@ namespace Ulybograd.Core
             data = SaveService.Load();
 
             Wallet = new WalletService(data);
+            Decorations = new DecorationService(data, Wallet,
+                Resources.Load<DecorationCatalog>("DecorationCatalog"), SaveService.TrySave);
             Payments = new PaymentService(data);
             Emulator = new PaymentEmulator(Payments, data);
 

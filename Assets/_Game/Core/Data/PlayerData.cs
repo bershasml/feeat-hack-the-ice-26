@@ -40,8 +40,9 @@ namespace Ulybograd.Core.Data
         public List<BuildingData> buildings =
             new List<BuildingData>();
 
-        public List<string> unlockedDecorations =
-            new List<string>();
+        public List<string> unlockedDecorations = new List<string>();
+        public List<string> installedDecorations = new List<string>();
+        public bool decorationPlaced;
     }
 
     [Serializable]

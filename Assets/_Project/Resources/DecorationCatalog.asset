@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d2d71f9f428461fa7a75064b638cc54, type: 3}
+  m_Name: DecorationCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::Ulybograd.Features.City.DecorationCatalog
+  items:
+  - id: lamp
+    title: "\u041D\u0430\u0441\u0442\u043E\u043B\u044C\u043D\u0430\u044F \u043B\u0430\u043C\u043F\u0430"
+    price: 60
+    icon: {fileID: 21300000, guid: d5eaa81c78ff48da83b16c43c14893cf, type: 3}
+    cabinetPosition: {x: 0.19, y: 0.79}
+  - id: plant
+    title: "\u041A\u043E\u043C\u043D\u0430\u0442\u043D\u043E\u0435 \u0440\u0430\u0441\u0442\u0435\u043D\u0438\u0435"
+    price: 40
+    icon: {fileID: 21300000, guid: 425f599ee1ea40e8822f261cd0d0d6d2, type: 3}
+    cabinetPosition: {x: 0.79, y: 0.79}
+  - id: magnifier
+    title: "\u0414\u0435\u0442\u0435\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u043B\u0443\u043F\u0430"
+    price: 80
+    icon: {fileID: 21300000, guid: 637c0934e7bb4dbc97b057a4f9437193, type: 3}
+    cabinetPosition: {x: 0.22, y: 0.33}
+  - id: typewriter
+    title: "\u041F\u0435\u0447\u0430\u0442\u043D\u0430\u044F \u043C\u0430\u0448\u0438\u043D\u043A\u0430"
+    price: 120
+    icon: {fileID: 21300000, guid: 0f84305fe9b94fabb12f0f0907ab6e00, type: 3}
+    cabinetPosition: {x: 0.5, y: 0.33}
+  - id: globe
+    title: "\u041A\u043E\u043B\u043B\u0435\u043A\u0446\u0438\u043E\u043D\u043D\u044B\u0439 \u0433\u043B\u043E\u0431\u0443\u0441"
+    price: 150
+    icon: {fileID: 21300000, guid: 5641262a26344b0bb223b7ee1d6b7b74, type: 3}
+    cabinetPosition: {x: 0.8, y: 0.33}

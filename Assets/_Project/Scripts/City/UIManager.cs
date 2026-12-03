@@ -13,7 +13,7 @@ namespace DeloUlybki.City
     public sealed partial class UIManager : MonoBehaviour
     {
         private enum ScreenView { Home, Map, Tasks, Profile, Challenges, Building, Settings, Onboarding, Benefit, Puzzles }
-        private enum BuildingTab { Quests, Bonuses }
+        private enum BuildingTab { Quests, Bonuses, Decorations }
 
         private const string MotionKey = "delo_ulybki.reduce_motion";
         private static readonly string[] HomeObjects =
@@ -93,7 +93,7 @@ namespace DeloUlybki.City
             CityUiKit.Stretch(mapRect);
             map = mapRect.gameObject.AddComponent<MapManager>();
             map.Build(kit, artwork);
-            map.Selected += OpenBuilding;
+            map.Selected += target => OpenBuilding(target);
             BuildScrollView();
             BuildHud(settings);
             BuildNav();
@@ -409,12 +409,22 @@ namespace DeloUlybki.City
             SetView(target);
         }
 
-        private void OpenBuilding(CityLocation target)
+        private void OpenBuilding(CityLocation target, BuildingTab tab = BuildingTab.Quests)
         {
             if (!CanNavigate) return;
             if (view == ScreenView.Building || (view == ScreenView.Settings && beforeSettings == ScreenView.Building))
             {
-                if (location == target) { SetView(ScreenView.Building); return; }
+                if (location == target)
+                {
+                    if (buildingTab != tab)
+                    {
+                        buildingTab = tab;
+                        status = "";
+                        page.anchoredPosition = Vector2.zero;
+                    }
+                    SetView(ScreenView.Building);
+                    return;
+                }
                 map.Camera.SetView(returnView);
             }
 
@@ -423,7 +433,7 @@ namespace DeloUlybki.City
             unsavedResult = null;
             location = target;
             status = "";
-            buildingTab = BuildingTab.Quests;
+            buildingTab = tab;
             SetView(ScreenView.Map);
             returnView = map.Camera.Current;
             map.Camera.SetInputEnabled(false);
@@ -689,8 +699,21 @@ namespace DeloUlybki.City
             var back = Row("MapBack", 58, 38);
             kit.Button(back, "К карте", () => Navigate(ScreenView.Map));
             var tabs = Row("BuildingTabs", 105, 46);
-            Tab(tabs, "Доска квестов", 0, buildingTab == BuildingTab.Quests, () => SelectBuildingTab(BuildingTab.Quests));
-            Tab(tabs, quests.CanClaimGift || (quests.IsDone(location) && !quests.IsChestClaimed(location)) ? "Бонусы !" : "Бонусы", .5f, buildingTab == BuildingTab.Bonuses, () => SelectBuildingTab(BuildingTab.Bonuses));
+            bool hasDecorations = location == CityLocation.Shop || location == CityLocation.Bureau;
+            float tabWidth = hasDecorations ? 1f / 3f : .5f;
+            Tab(tabs, "Задания", 0, buildingTab == BuildingTab.Quests, () => SelectBuildingTab(BuildingTab.Quests), tabWidth);
+            Tab(tabs, quests.CanClaimGift || (quests.IsDone(location) && !quests.IsChestClaimed(location)) ? "Бонусы !" : "Бонусы",
+                tabWidth, buildingTab == BuildingTab.Bonuses, () => SelectBuildingTab(BuildingTab.Bonuses), tabWidth);
+            if (hasDecorations)
+            {
+                Tab(tabs, location == CityLocation.Shop ? "Каталог" : "Кабинет", tabWidth * 2,
+                    buildingTab == BuildingTab.Decorations, () => SelectBuildingTab(BuildingTab.Decorations), tabWidth);
+            }
+
+            if (buildingTab == BuildingTab.Decorations)
+            {
+                return location == CityLocation.Shop ? DrawShop() : DrawCabinet();
+            }
 
             if (buildingTab == BuildingTab.Bonuses)
             {
@@ -729,7 +752,7 @@ namespace DeloUlybki.City
                 }
                 else if (current.collectedClues.Count == 1 && current.collectedClues.Contains(info.ClueId))
                 {
-                    y = DrawLupikTip(y, "Первая улика в деле! Монеты копятся в кошельке, энергия расходуется на награды за игры, а XP повышает уровень.");
+                    y = DrawLupikTip(y, "Первая улика в деле! За монеты можно купить вещи для кабинета. Энергия нужна для наград за игры, а XP повышает уровень.");
                 }
                 if (current.collectedClues.Contains(info.ClueId))
                 {
@@ -771,6 +794,7 @@ namespace DeloUlybki.City
         {
             buildingTab = tab;
             status = "";
+            page.anchoredPosition = Vector2.zero;
             RenderPage();
         }
 
