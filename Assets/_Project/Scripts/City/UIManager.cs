@@ -648,7 +648,7 @@ namespace DeloUlybki.City
         }
 
         private static readonly string[] FriendNames = { "Аня", "Ты", "Максим", "Ира" };
-        private static readonly string[] CityNames = { "Улыбоград", "Смехоград", "Бюрократов", "Тихий" };
+        private static readonly string[] CityNames = { "Бюро улыбок", "Смехоград", "Бюрократов", "Тихий" };
         private static readonly int[] CityScores = { 128, 96, 74, 51 };
 
         private int FriendScore(int index)
@@ -719,6 +719,25 @@ namespace DeloUlybki.City
             }
 
             Label(status, 398, 43, 14, true);
+            var current = game.Investigations.ActiveInvestigation;
+            if (buildingTab == BuildingTab.Quests && current?.id == CaseId && info.ClueId != null)
+            {
+                float y = 450;
+                if (current.collectedClues.Count == 0)
+                {
+                    y = DrawLupikTip(y, "Победа принесёт улику. Если есть энергия, за победу также начисляются монеты и XP.");
+                }
+                else if (current.collectedClues.Count == 1 && current.collectedClues.Contains(info.ClueId))
+                {
+                    y = DrawLupikTip(y, "Первая улика в деле! Монеты копятся в кошельке, энергия расходуется на награды за игры, а XP повышает уровень.");
+                }
+                if (current.collectedClues.Contains(info.ClueId))
+                {
+                    kit.Button(Row("ReturnToCase", y, 48), "К расследованию", OpenCase, true);
+                    y += 56;
+                }
+                return y;
+            }
             return 450;
         }
 
@@ -740,6 +759,11 @@ namespace DeloUlybki.City
                 SetView(ScreenView.Home);
                 logout();
             });
+            if (GuideEnabled)
+            {
+                kit.Button(Row("SkipGuide", 252, 48), "Отключить подсказки Лупика", DismissGuide);
+                return 308;
+            }
             return 256;
         }
 

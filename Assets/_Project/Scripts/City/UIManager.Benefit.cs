@@ -24,6 +24,10 @@ namespace DeloUlybki.City
                 Refresh();
                 return;
             }
+            if (!openCase)
+            {
+                SkipGuide();
+            }
             connectionMessage = "";
             SetView(ScreenView.Home);
             if (openCase)

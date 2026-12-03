@@ -643,7 +643,7 @@ namespace DeloUlybki.Editor
             SetTopLeft(titleText.rectTransform, 30f, 128f, 330f, 44f);
 
             TextMeshProUGUI subtitleText = CreateText(
-                "Subtitle", panel.transform, "Создавай свой мир\nв Улыбограде", 18f, DarkGreen,
+                "Subtitle", panel.transform, "Начни расследование\nв Бюро улыбок", 18f, DarkGreen,
                 TextAlignmentOptions.TopLeft, regular);
             subtitleText.lineSpacing = 6f;
             SetTopLeft(subtitleText.rectTransform, 30f, 184f, 330f, 60f);

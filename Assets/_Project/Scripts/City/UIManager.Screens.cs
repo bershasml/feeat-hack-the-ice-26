@@ -196,13 +196,18 @@ namespace DeloUlybki.City
             SayAt(hero, 16, 102, 190, 32, description, 12, false, BodyText);
             Sprite folder = CityIcons.Art("case_folder");
             if (folder != null) Pic(AtRight(hero, "Art", 12, 14, 124, 124), folder, Color.white);
+            var next = GetHomeAction(investigation);
             var go = Slot(hero, "Go", 142, 44, 16, 16);
-            kit.Button(go, investigation == null ? "Начать расследование" : investigation.isCompleted ? "Награды за дело" : "Продолжить расследование",
-                OpenCase, true, 15);
+            kit.Button(go, next.Label, next.Open, true, 15);
             Pic(AtRight(go, "Arrow", 16, 14, 16, 16), CityIcons.Get("icon_chevron"), Color.white);
 
             // Уровень
-            var level = Panel(page, "Level", 404, 84, Color.white, true);
+            int guideOffset = GuideEnabled && next.Hint.Length > 0 ? 101 : 0;
+            if (guideOffset > 0)
+            {
+                DrawLupikTip(400, next.Hint);
+            }
+            var level = Panel(page, "Level", 404 + guideOffset, 84, Color.white, true);
             var star = At(level, "StarBox", 14, 16, 52, 52);
             kit.Box(star, GoldFill);
             IconCenter(star, "star_solid", Color.white, 28);
@@ -214,8 +219,8 @@ namespace DeloUlybki.City
             Write(xp, quests.LevelProgress + " / 100 XP", 10, false, kit.Muted, TextAlignmentOptions.Right);
 
             // Твоё бюро
-            Say(page, 506, 26, "Твоё бюро", 19, true, kit.Ink);
-            var tiles = Slot(page, "Tiles", 540, 80);
+            Say(page, 506 + guideOffset, 26, "Твоё бюро", 19, true, kit.Ink);
+            var tiles = Slot(page, "Tiles", 540 + guideOffset, 80);
             Tile(tiles, 0, "Мои дела", "nav_cases", new Color32(0xD6, 0xF0, 0xE3, 255), kit.Accent, () => Navigate(ScreenView.Tasks));
             Tile(tiles, 1, "Город", "nav_map", new Color32(0xE6, 0xE1, 0xF9, 255), new Color32(0x8E, 0x6B, 0xD9, 255), () => Navigate(ScreenView.Map));
             Tile(tiles, 2, "Награды", "icon_gift", new Color32(0xFD, 0xEB, 0xD0, 255), new Color32(0xF0, 0x95, 0x3A, 255), ShowAchievements);
@@ -223,9 +228,9 @@ namespace DeloUlybki.City
                 () => Navigate(ScreenView.Puzzles));
 
             // Достижения
-            Say(page, 640, 26, "Достижения", 19, true, kit.Ink);
-            SeeAll(page, 20, 640, ShowAchievements);
-            var cards = Slot(page, "Cards", 674, 66);
+            Say(page, 640 + guideOffset, 26, "Достижения", 19, true, kit.Ink);
+            SeeAll(page, 20, 640 + guideOffset, ShowAchievements);
+            var cards = Slot(page, "Cards", 674 + guideOffset, 66);
             QuestSystem.Achievement shown = null;
             foreach (var item in QuestSystem.Achievements)
                 if (quests.IsUnlocked(item)) { shown = item; break; }
@@ -235,7 +240,7 @@ namespace DeloUlybki.City
                 unlocked ? "Получено" : quests.AchievementProgress(shown) + " из " + shown.Target);
             HomeBadge(cards, 1, "stat_flame", Color.white, Color.white, true, "Серия " + streak + " " + Days(streak),
                 Mathf.Min(streak, 7) + " из 7 · так держать!");
-            return 764;
+            return 764 + guideOffset;
         }
 
         private void Stat(RectTransform strip, int index, string icon, Color tint, string text)

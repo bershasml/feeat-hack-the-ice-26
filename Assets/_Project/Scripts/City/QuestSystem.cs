@@ -67,7 +67,7 @@ namespace DeloUlybki.City
         {
             new Achievement("first_case", "Первое дело", "Выполнить задание", 1, p => p.completedQuests),
             new Achievement("first_payment", "Первая оплата", "Оплатить улыбкой", 1, p => p.bestStreak),
-            new Achievement("all_districts", "Весь Улыбоград", "Выполнить задание в каждом здании", 5, p => p.completedLocations.Count),
+            new Achievement("all_districts", "Все локации Бюро", "Выполнить задание в каждом здании", 5, p => p.completedLocations.Count),
             new Achievement("ten_cases", "Опытный детектив", "Выполнить десять заданий", 10, p => p.completedQuests),
             new Achievement("three_gifts", "Частый гость", "Забрать бонус в три разных дня", 3, p => p.gifts),
             new Achievement("streak_3", "Три дня подряд", "Оплачивать улыбкой 3 дня подряд", 3, p => p.bestStreak),

@@ -72,6 +72,11 @@ namespace DeloUlybki.City
                 Label(progress.isCompleted ? "Дело раскрыто" : $"Собрано улик: {progress.collectedClues.Count} из 3",
                     y, 34, 17, true);
                 y += 38;
+                var firstMissing = progress.isCompleted ? null : NextClue(progress);
+                if (firstMissing != null && progress.collectedClues.Count == 0)
+                {
+                    y = DrawLupikTip(y, "Зайди в кафе и выиграй в «Витрине», чтобы получить первую улику.");
+                }
                 foreach (var info in CityLocations.All)
                 {
                     if (info.ClueId == null)
@@ -81,9 +86,9 @@ namespace DeloUlybki.City
                     bool found = progress.collectedClues.Contains(info.ClueId);
                     string title = info.Game == MiniGameKind.Match3 ? "Чек из кафе"
                         : info.Game == MiniGameKind.Word ? "Зашифрованное письмо" : "Отметка Академии";
-                    kit.Button(Row(info.ClueId, y, 42), found ? title + " · Найдено" : title + " · " + info.Name,
-                        () => OpenBuilding(info.Id), false, 15);
-                    y += 48;
+                    kit.Button(Row(info.ClueId, y, 46), found ? title + " · Найдено" : title + " · " + info.Name,
+                        () => OpenBuilding(info.Id), GuideEnabled && !found && firstMissing == info, 15);
+                    y += 52;
                 }
                 Label($"Дней с оплатой по делу: {progress.paymentDays.Count} из {config.requiredPaymentDays}", y, 32, 16, true);
                 y += 36;
@@ -141,12 +146,17 @@ namespace DeloUlybki.City
 
         private float DrawPaymentControls(float y)
         {
-            var payment = Row("PaymentDemo", y, 106);
+            var progress = game.Investigations.GetProgress(CaseId);
+            if (progress != null && !progress.isCompleted && progress.paymentDays.Count == 0 && progress.collectedClues.Count > 0)
+            {
+                y = DrawLupikTip(y, "Нажми «Оплата улыбкой» для первой демоотметки. Для новой отметки перейди на следующий день.");
+            }
+            var payment = Row("PaymentDemo", y, 112);
             kit.Box(payment, Color.white, true);
             LabelIn(payment, $"Демо · {game.Emulator.CurrentDate:dd.MM.yyyy}", 4, 23, 15, true, kit.Accent, TextAlignmentOptions.Left);
             LabelIn(payment, "Банковские операции эмулируются", 27, 20, 13, false, kit.Ink, TextAlignmentOptions.Left);
             var actions = CityUiKit.Rect("Actions", payment);
-            CityUiKit.TopRow(actions, 54, 43, 6, 6);
+            CityUiKit.TopRow(actions, 52, 48, 6, 6);
             var pay = CityUiKit.Rect("Pay", actions);
             CityUiKit.RowFraction(pay, 0, .54f);
             bool paid = game.Emulator.HasPaidCurrentDay();
@@ -161,13 +171,13 @@ namespace DeloUlybki.City
             {
                 caseMessage = game.Emulator.NextDay() ? "" : "Не удалось сохранить дату";
                 Refresh();
-            }, false, 14);
+            }, paid, 14);
             if (view == ScreenView.Benefit && caseMessage.Length > 0)
             {
                 Label(caseMessage, y + 108, 30, 14);
                 return y + 142;
             }
-            return y + 114;
+            return y + 120;
         }
     }
 }

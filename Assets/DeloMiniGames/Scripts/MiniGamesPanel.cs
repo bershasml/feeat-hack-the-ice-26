@@ -74,8 +74,20 @@ namespace DeloMiniGames
                     string saved = PlayerPrefs.GetString(WordKey(i), "");
                     if (saved.Length > 0)
                     {
-                        try { word.Restore(i, JsonUtility.FromJson<WordState>(saved)); }
-                        catch (Exception e) { Debug.LogWarning(e.Message); }
+                        try
+                        {
+                            var restored = JsonUtility.FromJson<WordState>(saved);
+                            bool cleaned = StripOldBonusTestInput(word.Content.cases[i], restored);
+                            word.Restore(i, restored);
+                            if (cleaned && ReferenceEquals(word.State, restored))
+                            {
+                                SaveWord();
+                            }
+                        }
+                        catch (ArgumentException)
+                        {
+                            Debug.LogWarning("Не удалось восстановить партию словесной игры");
+                        }
                     }
                 }
                 word.Open(word.DailyIndex);
@@ -103,6 +115,24 @@ namespace DeloMiniGames
             if (reported) return;
             reported = true;
             Completed?.Invoke(new MiniGameResult(kind, taskId, caseId));
+        }
+
+        private static bool StripOldBonusTestInput(WordCase puzzle, WordState state)
+        {
+            // Убираем известную тестовую попытку из старых сохранений письма «БОНУС»
+            if (puzzle.id != "word_3" || puzzle.word != "БОНУС" || state == null)
+            {
+                return false;
+            }
+
+            const string testInput = "\u0413\u041E\u0412\u041D\u041E";
+            bool changed = state.guesses?.RemoveAll(guess => guess == testInput) > 0;
+            if (state.input == testInput)
+            {
+                state.input = "";
+                changed = true;
+            }
+            return changed;
         }
 
         private string WordKey(int index) =>
@@ -333,15 +363,15 @@ namespace DeloMiniGames
         {
             var c = word.Current;
             Label(root, "Шифр бюро · " + (word.Index == word.DailyIndex ? "Дело дня" : "Письмо"), .04f, .078f, .92f, .044f, 40);
-            Picture(Box(root, "Desk", .04f, .13f, .22f, .14f), "desk");
+            Picture(Box(root, "Desk", .04f, .13f, .22f, .115f), "desk");
             Label(root, c.title, .28f, .125f, .68f, .045f, 34, ink, TextAnchor.MiddleLeft);
             Label(root, word.Ended ? (word.Won ? "Дело раскрыто! " : "Ответ: " + c.word + ". ") + c.end :
-                c.letter, .28f, .17f, .68f, .145f, 31, ink, TextAnchor.MiddleLeft);
-            ButtonAt(word.State.hint ? "Скрыть" : "Подсказка", .04f, .283f, .22f, .043f, () =>
+                c.letter, .28f, .167f, .68f, .112f, 31, ink, TextAnchor.MiddleLeft);
+            ButtonAt(word.State.hint ? "Скрыть" : "Подсказка", .04f, .246f, .22f, .045f, () =>
             { word.State.hint = !word.State.hint; SaveWord(); Draw(); }, false);
-            Label(root, status.Length > 0 ? status : word.State.hint ? c.hint : c.word.Length + " букв · 6 попыток", .04f, .33f, .92f, .05f, 28);
+            Label(root, status.Length > 0 ? status : word.State.hint ? c.hint : c.word.Length + " букв · 6 попыток", .04f, .304f, .92f, .038f, 28);
             int len = c.word.Length;
-            float cellW = .135f, cellH = .076f, startX = (1f - len * cellW) / 2f;
+            float cellW = .128f, cellH = .054f, startX = (1f - len * cellW) / 2f;
             var known = new Dictionary<char, LetterMark>();
             for (int row = 0; row < 6; row++)
             {
@@ -352,7 +382,7 @@ namespace DeloMiniGames
                 {
                     LetterMark mark = marks[col];
                     string letter = col < text.Length ? text[col].ToString() : "";
-                    RectTransform tile = Box(root, "Letter", startX + col * cellW, .385f + row * cellH,
+                    RectTransform tile = Box(root, "Letter", startX + col * cellW, .35f + row * cellH,
                         cellW - .008f, cellH - .004f);
                     Fill(tile, MarkColor(mark));
                     Label(tile, letter, 0, 0, 1, 1, 48, mark == LetterMark.Correct || mark == LetterMark.Absent ? Color.white : ink);
@@ -363,11 +393,12 @@ namespace DeloMiniGames
                     }
                 }
             }
-            // Three compact rows of on-screen Russian keys, each with its own semantic color.
-            string[][] keys = {
-                "Й Ц У К Е Н Г Ш Щ З Х Ъ".Split(' '),
-                "Ф Ы В А П Р О Л Д Ж Э".Split(' '),
-                "ВВОД Я Ч С М И Т Ь Б Ю Ё СТЕР".Split(' ')
+            string[][] keys =
+            {
+                "Й Ц У К Е Н Г Ш Щ".Split(' '),
+                "З Х Ъ Ф Ы В А П".Split(' '),
+                "Р О Л Д Ж Э Я Ч".Split(' '),
+                "С М И Т Ь Б Ю Ё".Split(' ')
             };
             for (int r = 0; r < keys.Length; r++)
             {
@@ -376,18 +407,19 @@ namespace DeloMiniGames
                 {
                     string k = keys[r][i], normalized = WordGame.Normalize(k);
                     LetterMark mark = normalized.Length == 1 && known.TryGetValue(normalized[0], out LetterMark km) ? km : LetterMark.Unused;
-                    RectTransform key = Click(root, "Key " + k, .02f + i * width, .846f + r * .033f, width - .003f, .031f, MarkColor(mark), () => Key(k));
+                    RectTransform key = Click(root, "Key " + k, .02f + i * width, .681f + r * .053f, width - .003f, .05f, MarkColor(mark), () => Key(k));
                     TMP_Text keyLabel = Label(key, k, 0, 0, 1, 1, k.Length > 1 ? 21 : 28,
                         mark == LetterMark.Correct || mark == LetterMark.Absent ? Color.white : ink);
                     keyLabel.textWrappingMode = TextWrappingModes.NoWrap;
                     keyLabel.fontSizeMin = 9;
                 }
             }
-            // A single lower navigation row. Additional state and keyboard guidance are above the board.
-            ButtonAt("Другое письмо", .025f, .951f, .40f, .043f, () => OpenWord(word.Index + 1));
-            ButtonAt("Дело дня", .44f, .951f, .29f, .043f, () => OpenWord(word.DailyIndex), false);
-            ButtonAt("Заново", .745f, .951f, .23f, .043f, () =>
-            { word.Reset(); SaveWord(); reported = false; status = ""; Draw(); }, false);
+            ButtonAt("Ввод", .02f, .891f, .45f, .055f, () => Key("ВВОД"));
+            ButtonAt("Стереть", .53f, .891f, .45f, .055f, () => Key("СТЕР"), false);
+            ButtonAt("Другое письмо", .025f, .95f, .40f, .047f, () => OpenWord(word.Index + 1));
+            ButtonAt("Дело дня", .44f, .95f, .29f, .047f, () => OpenWord(word.DailyIndex), false);
+            ButtonAt("Новая партия", .745f, .95f, .23f, .047f, () =>
+            { word.Reset(); PlayerPrefs.DeleteKey(WordKey(word.Index)); PlayerPrefs.Save(); reported = false; status = ""; Draw(); }, false);
         }
     }
 }
