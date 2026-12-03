@@ -17,6 +17,15 @@ namespace DeloUlybki.City
         public const int GiftCoins = 30;
         public const int ChestCoins = 15;
 
+        // Геймификация: серии, челленджи и персональные награды.
+        public const int ChallengeTarget = 5;
+        public const int ChallengeCoins = 100;
+        public const int ChallengeXp = 25;
+        public const int CashbackCoins = 50;
+        public const int SmileBonusBase = 100;
+        public const int SmileBonusPerStreak = 25;
+        public const int SmileBonusMax = 300;
+
         public sealed class Attempt
         {
             public CityLocation Location { get; }
@@ -57,9 +66,15 @@ namespace DeloUlybki.City
         public static IReadOnlyList<Achievement> Achievements { get; } = Array.AsReadOnly(new[]
         {
             new Achievement("first_case", "Первое дело", "Выполнить задание", 1, p => p.completedQuests),
+            new Achievement("first_payment", "Первая оплата", "Оплатить улыбкой", 1, p => p.completedQuests),
             new Achievement("all_districts", "Весь Улыбоград", "Выполнить задание в каждом здании", 5, p => p.completedLocations.Count),
             new Achievement("ten_cases", "Опытный детектив", "Выполнить десять заданий", 10, p => p.completedQuests),
-            new Achievement("three_gifts", "Частый гость", "Забрать бонус в три разных дня", 3, p => p.gifts)
+            new Achievement("three_gifts", "Частый гость", "Забрать бонус в три разных дня", 3, p => p.gifts),
+            new Achievement("streak_3", "Три дня подряд", "Оплачивать улыбкой 3 дня подряд", 3, p => p.streak),
+            new Achievement("streak_7", "Неделя улыбок", "Оплачивать улыбкой 7 дней подряд", 7, p => p.streak),
+            new Achievement("level_4", "Уровень 4", "Достичь четвёртого уровня", 4, p => p.level),
+            new Achievement("cashback_1", "Первый кэшбэк", "Забрать персональный кэшбэк", 1, p => p.cashbacks),
+            new Achievement("challenge_1", "Победитель челленджа", "Закрыть недельный челлендж", 1, p => p.challengesWon)
         });
 
         private readonly PlayerData player;
@@ -75,6 +90,15 @@ namespace DeloUlybki.City
         public bool CanClaimGift => string.CompareOrdinal(Progress.lastGiftDay, TodayKey) < 0;
         public Achievement PendingAchievement => Achievements.FirstOrDefault(a => Progress.pendingToasts.Contains(a.Id));
 
+        public int Streak => Progress.streak;
+        public int BestStreak => Math.Max(Progress.bestStreak, Progress.streak);
+        public int Level => 1 + Math.Max(0, player.xp) / 100;
+        public int LevelProgress => Math.Max(0, player.xp) % 100;
+        public int SmileBonus => Math.Min(SmileBonusMax, SmileBonusBase + Progress.streak * SmileBonusPerStreak);
+        public int WeeklyChallengeProgress => Progress.weekStart == WeekKey ? Progress.weekPayments : 0;
+        public bool CanClaimChallenge => WeeklyChallengeProgress >= ChallengeTarget && Progress.challengeClaimedWeek != WeekKey;
+        public bool CanClaimCashback => Progress.lastCashbackDay != TodayKey;
+
         private CityProgress Progress => player.cityProgress;
         private string TodayKey
         {
@@ -85,6 +109,15 @@ namespace DeloUlybki.City
             }
         }
         private bool HasEnergyForDay => string.CompareOrdinal(TodayKey, player.lastEnergyResetDay) <= 0;
+        private string WeekKey
+        {
+            get
+            {
+                DateTime date = today().Date;
+                int offset = ((int)date.DayOfWeek + 6) % 7;
+                return date.AddDays(-offset).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+        }
 
         public QuestSystem(PlayerData player, Func<PlayerData, bool> save, Func<DateTime> today = null)
         {
@@ -126,6 +159,8 @@ namespace DeloUlybki.City
             if (Energy <= 0) return QuestOutcome.NoEnergy;
 
             var next = CopyForToday();
+            TouchStreak(next);
+            TouchWeek(next);
             string location = attempt.Location.ToString();
             next.cityProgress.winsToday.Add(location);
             if (!next.cityProgress.completedLocations.Contains(location)) next.cityProgress.completedLocations.Add(location);
@@ -158,6 +193,55 @@ namespace DeloUlybki.City
             return Commit(next);
         }
 
+        /// <summary>Награда за недельный челлендж: 5 оплат улыбкой за неделю.</summary>
+        public QuestOutcome ClaimChallenge()
+        {
+            if (!CanClaimChallenge) return QuestOutcome.AlreadyDone;
+            var next = CopyForToday();
+            next.cityProgress.challengeClaimedWeek = WeekKey;
+            next.cityProgress.challengesWon++;
+            next.coins += ChallengeCoins;
+            next.xp += ChallengeXp;
+            return Commit(next);
+        }
+
+        /// <summary>Персональный кэшбэк: доступен раз в день.</summary>
+        public QuestOutcome ClaimCashback()
+        {
+            if (!CanClaimCashback) return QuestOutcome.AlreadyDone;
+            var next = CopyForToday();
+            next.cityProgress.lastCashbackDay = TodayKey;
+            next.cityProgress.cashbacks++;
+            next.coins += CashbackCoins;
+            return Commit(next);
+        }
+
+        private void TouchStreak(PlayerData next)
+        {
+            string key = TodayKey;
+            if (next.cityProgress.lastStreakDay == key) return;
+
+            bool continues = false;
+            if (DateTime.TryParseExact(next.cityProgress.lastStreakDay, "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime last))
+                continues = last.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) == key;
+
+            next.cityProgress.streak = continues ? next.cityProgress.streak + 1 : 1;
+            next.cityProgress.lastStreakDay = key;
+            next.cityProgress.bestStreak = Math.Max(next.cityProgress.bestStreak, next.cityProgress.streak);
+        }
+
+        private void TouchWeek(PlayerData next)
+        {
+            string week = WeekKey;
+            if (next.cityProgress.weekStart != week)
+            {
+                next.cityProgress.weekStart = week;
+                next.cityProgress.weekPayments = 0;
+            }
+            next.cityProgress.weekPayments++;
+        }
+
         public void MarkToastShown(Achievement achievement)
         {
             if (achievement == null || !Progress.pendingToasts.Contains(achievement.Id)) return;
@@ -186,6 +270,7 @@ namespace DeloUlybki.City
 
         private QuestOutcome Commit(PlayerData next)
         {
+            next.cityProgress.level = 1 + Math.Max(0, next.xp) / 100;
             foreach (Achievement achievement in Achievements)
             {
                 if (next.cityProgress.achievements.Contains(achievement.Id) ||

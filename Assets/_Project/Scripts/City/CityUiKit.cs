@@ -113,11 +113,13 @@ namespace DeloUlybki.City
             rect.offsetMax = new Vector2(-gap, 0);
         }
 
-        public static void SpriteIcon(RectTransform parent, Sprite sprite)
+        public static Image SpriteIcon(RectTransform parent, Sprite sprite, float inset = 7f)
         {
             var rect = Rect("Icon", parent);
-            Stretch(rect, 7, 7, 7, 7);
-            Image(rect, Color.white, sprite).preserveAspect = true;
+            Stretch(rect, inset, inset, inset, inset);
+            var image = Image(rect, Color.white, sprite);
+            image.preserveAspect = true;
+            return image;
         }
     }
 }

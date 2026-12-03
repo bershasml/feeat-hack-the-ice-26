@@ -10,6 +10,18 @@ namespace DeloUlybki.City
         public string lastGiftDay = "";
         public int gifts;
         public int completedQuests;
+
+        // Геймификация: серия оплат, недельный челлендж и персональные награды.
+        public int streak;
+        public int bestStreak;
+        public string lastStreakDay = "";
+        public string weekStart = "";
+        public int weekPayments;
+        public string challengeClaimedWeek = "";
+        public string lastCashbackDay = "";
+        public int cashbacks;
+        public int challengesWon;
+        public int level = 1;
         public List<string> winsToday = new List<string>();
         public List<string> chestsToday = new List<string>();
         public List<string> completedLocations = new List<string>();

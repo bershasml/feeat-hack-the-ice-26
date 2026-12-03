@@ -12,7 +12,7 @@ namespace DeloUlybki.City
     [DisallowMultipleComponent]
     public sealed class UIManager : MonoBehaviour
     {
-        private enum ScreenView { Home, Map, Tasks, Profile, Building, Settings }
+        private enum ScreenView { Home, Map, Tasks, Profile, Challenges, Building, Settings }
         private enum BuildingTab { Quests, Bonuses }
 
         private const string MotionKey = "delo_ulybki.reduce_motion";
@@ -20,6 +20,8 @@ namespace DeloUlybki.City
             { "Title", "Subtitle", "HeroCard", "CasesTile", "PuzzlesTile", "RewardsTile", "CharactersTile" };
 
         private readonly TMP_Text[] navLabels = new TMP_Text[5];
+        private readonly Image[] navIcons = new Image[5];
+        private readonly Image[] navLines = new Image[5];
         private GameObject[] home;
         private CityUiKit kit;
         private CityMapArtwork artwork;
@@ -37,8 +39,6 @@ namespace DeloUlybki.City
         private RectTransform nav;
         private ScrollRect scroll;
         private RectTransform page;
-        private RectTransform achievementFill;
-        private TMP_Text achievementCount;
         private RectTransform toast;
         private TMP_Text toastText;
         private QuestSystem.Achievement showingToast;
@@ -50,6 +50,14 @@ namespace DeloUlybki.City
         private CityLocation location;
         private BuildingTab buildingTab;
         private bool showAchievements;
+        private bool showRating;
+        private TMP_Text levelText;
+        private TMP_Text streakText;
+        private TMP_Text bonusText;
+        private TMP_Text xpText;
+        private TMP_Text challengeStatusText;
+        private RectTransform xpFill;
+        private RectTransform challengeFill;
         private bool initialized;
         private string status = "";
         private string renderedDay;
@@ -91,6 +99,7 @@ namespace DeloUlybki.City
             BuildHud(settings);
             BuildNav();
             BuildToast();
+            BindGamification();
             transitions = gameObject.AddComponent<SceneTransitionManager>();
             transitions.SetUp(root, kit.Cream);
             transitions.Settled += RefreshMapInput;
@@ -99,6 +108,7 @@ namespace DeloUlybki.City
             continueButton.onClick.AddListener(() => OpenBuilding(NextLocation()));
             Find<Button>("CasesTile").onClick.AddListener(() => Navigate(ScreenView.Tasks));
             Find<Button>("RewardsTile").onClick.AddListener(ShowAchievements);
+            Find<Button>("ChallengeCard").onClick.AddListener(() => Navigate(ScreenView.Challenges));
             miniGames.CityCompleted += CompleteMiniGame;
             miniGames.CityCloseRequested += CloseMiniGame;
             miniGames.PanelRoot.SetAsLastSibling();
@@ -109,16 +119,17 @@ namespace DeloUlybki.City
 
         private void OnEnable()
         {
-            if (initialized) Subscribe();
+            if (initialized && quests != null) Subscribe();
         }
 
         private void Start()
         {
-            if (initialized) Subscribe();
+            if (initialized && quests != null) Subscribe();
         }
 
         private void Subscribe()
         {
+            if (quests == null) return;
             quests.Changed -= Refresh;
             quests.Changed += Refresh;
             Refresh();
@@ -127,7 +138,7 @@ namespace DeloUlybki.City
 
         private void OnDisable()
         {
-            if (!initialized) return;
+            if (!initialized || quests == null) return;
             quests.Changed -= Refresh;
             quests.End(attempt);
             attempt = null;
@@ -144,7 +155,7 @@ namespace DeloUlybki.City
 
         private void Update()
         {
-            if (!initialized) return;
+            if (!initialized || quests == null) return;
             float time = Time.unscaledTime;
             UpdateSafeArea();
             if (time >= dayCheck)
@@ -190,44 +201,48 @@ namespace DeloUlybki.City
 
         private void BuildHud(Button settings)
         {
-            var row = CityUiKit.Rect("HudDetails", root);
-            CityUiKit.TopRow(row, 56, 40, 141, 71);
-            TMP_Text energy = AddHudChip(row, "Energy", 0, .28f);
-            TMP_Text xp = AddHudChip(row, "XP", .28f, .62f);
-            GetComponent<MainHudView>().BindCityLabels(energy, xp);
-
-            var medal = CityUiKit.Rect("AchievementsHUD", row);
-            CityUiKit.RowFraction(medal, .62f, 1f);
-            kit.Button(medal, "", ShowAchievements);
-            var caption = CityUiKit.Rect("AchievementCount", medal);
-            CityUiKit.TopRow(caption, 0, 29, artwork.achievementIcon != null ? 16 : 0);
-            achievementCount = kit.Text(caption, "", 12, true);
-            if (artwork.achievementIcon != null)
+            // Плашка с монетами уже есть в сцене (CoinsPill) — добавляем ей иконку
+            var coins = root.Find("CoinsPill") as RectTransform;
+            if (coins != null)
             {
-                var icon = CityUiKit.Rect("AchievementIcon", medal);
-                CityUiKit.TopRow(icon, 2, 24);
-                icon.anchorMax = new Vector2(.42f, 1);
-                var graphic = CityUiKit.Image(icon, Color.white, artwork.achievementIcon);
-                graphic.preserveAspect = true;
+                var coinIcon = CityUiKit.Rect("CoinIcon", coins);
+                coinIcon.anchorMin = coinIcon.anchorMax = new Vector2(0, .5f);
+                coinIcon.pivot = new Vector2(0, .5f);
+                coinIcon.anchoredPosition = new Vector2(9, 0);
+                coinIcon.sizeDelta = new Vector2(24, 24);
+                CityUiKit.Image(coinIcon, new Color32(0xE0, 0xA5, 0x2E, 255), CityIcons.Get("hud_coin")).preserveAspect = true;
+                var coinsLabel = coins.Find("CoinsText") as RectTransform;
+                if (coinsLabel != null) coinsLabel.offsetMin = new Vector2(32, coinsLabel.offsetMin.y);
             }
 
-            var track = CityUiKit.Rect("Progress", medal);
-            CityUiKit.TopRow(track, 28, 4, 6, 6);
-            CityUiKit.Image(track, kit.Outline);
-            achievementFill = CityUiKit.Rect("Fill", track);
-            CityUiKit.Stretch(achievementFill);
-            CityUiKit.Image(achievementFill, kit.Accent);
-            if (artwork.settingsIcon != null) CityUiKit.SpriteIcon((RectTransform)settings.transform, artwork.settingsIcon);
-            else kit.Text((RectTransform)settings.transform, "Опции", 11, true);
+            // Энергия и опыт — две плашки между монетами и шестерёнкой
+            var row = CityUiKit.Rect("HudDetails", root);
+            CityUiKit.TopRow(row, 56, 40, 141, 71);
+            TMP_Text energy = AddHudChip(row, "Energy", 0, .5f, "hud_energy", new Color32(0xF5, 0xA6, 0x23, 255));
+            TMP_Text xp = AddHudChip(row, "XP", .5f, 1f, "hud_xp", new Color32(0xFE, 0xCA, 0x50, 255));
+            GetComponent<MainHudView>().BindCityLabels(energy, xp);
+
+            var gear = (RectTransform)settings.transform;
+            Sprite gearIcon = CityIcons.Get("hud_settings") ?? artwork.settingsIcon;
+            if (gearIcon != null) CityUiKit.SpriteIcon(gear, gearIcon, 9f).color = kit.Ink;
+            else kit.Text(gear, "Опции", 11, true);
             settings.onClick.AddListener(ShowSettings);
         }
 
-        private TMP_Text AddHudChip(RectTransform row, string name, float start, float end)
+        private TMP_Text AddHudChip(RectTransform row, string name, float start, float end, string iconName, Color tint)
         {
             var chip = CityUiKit.Rect(name, row);
             CityUiKit.RowFraction(chip, start, end);
             kit.Box(chip, Color.white, true);
-            return kit.Text(chip, "", 13, true);
+            var icon = CityUiKit.Rect("Icon", chip);
+            icon.anchorMin = icon.anchorMax = new Vector2(0, .5f);
+            icon.pivot = new Vector2(0, .5f);
+            icon.anchoredPosition = new Vector2(9, 0);
+            icon.sizeDelta = new Vector2(22, 22);
+            CityUiKit.Image(icon, tint, CityIcons.Get(iconName)).preserveAspect = true;
+            var text = kit.Text(chip, "", 15, true);
+            text.rectTransform.offsetMin = new Vector2(32, 0);
+            return text;
         }
 
         private void BuildNav()
@@ -239,33 +254,57 @@ namespace DeloUlybki.City
             nav.sizeDelta = new Vector2(0, 76);
             nav.anchoredPosition = Vector2.zero;
             nav.SetAsLastSibling();
-            WireTab(0, "Главная", () => Navigate(ScreenView.Home));
-            WireTab(1, "Карта", () => Navigate(ScreenView.Map));
-            WireTab(3, "Задания", () => Navigate(ScreenView.Tasks));
-            WireTab(4, "Профиль", () =>
+            // Четыре вкладки поровну на всю ширину. В сцене их пять (Tab_0..Tab_4), Tab_2 прячем.
+            WireTab(0, 0, "Главная", "nav_home", () => Navigate(ScreenView.Home));
+            WireTab(1, 1, "Карта", "nav_map", () => Navigate(ScreenView.Map));
+            WireTab(3, 2, "Задания", "nav_tasks", () => Navigate(ScreenView.Tasks));
+            WireTab(4, 3, "Профиль", "nav_profile", () =>
             {
                 if (view != ScreenView.Profile) showAchievements = false;
                 Navigate(ScreenView.Profile);
             });
             nav.Find("Tab_2").gameObject.SetActive(false);
-            var bureau = CityUiKit.Rect("BureauShortcut", nav);
-            bureau.anchorMin = bureau.anchorMax = new Vector2(.5f, 0);
-            bureau.sizeDelta = new Vector2(66f, 60f);
-            bureau.anchoredPosition = new Vector2(0f, 49f);
-            kit.Button(bureau, "Бюро", () => OpenBuilding(CityLocation.Bureau), true, 16);
         }
 
-        private void WireTab(int index, string title, Action click)
+        private void WireTab(int index, int slot, string title, string iconName, Action click)
         {
             var button = nav.Find("Tab_" + index).GetComponent<Button>();
             var rect = (RectTransform)button.transform;
-            rect.anchorMin = new Vector2(index * .2f, 0);
-            rect.anchorMax = new Vector2((index + 1) * .2f, 0);
-            rect.offsetMin = new Vector2(2, 12);
-            rect.offsetMax = new Vector2(-2, 60);
+            rect.anchorMin = new Vector2(slot * .25f, 0);
+            rect.anchorMax = new Vector2((slot + 1) * .25f, 0);
+            rect.offsetMin = new Vector2(2, 8);
+            rect.offsetMax = new Vector2(-2, 66);
+
+            // Подпись внизу вкладки
             var label = button.GetComponentInChildren<TMP_Text>();
             label.text = title;
+            label.fontSize = 11;
+            label.fontStyle = FontStyles.Bold;
+            var labelRect = label.rectTransform;
+            labelRect.anchorMin = new Vector2(0, 0);
+            labelRect.anchorMax = new Vector2(1, 0);
+            labelRect.pivot = new Vector2(.5f, 0);
+            labelRect.offsetMin = new Vector2(0, 6);
+            labelRect.offsetMax = new Vector2(0, 24);
             navLabels[index] = label;
+
+            // Иконка сверху
+            var icon = CityUiKit.Rect("Icon", rect);
+            icon.anchorMin = icon.anchorMax = new Vector2(.5f, 1);
+            icon.pivot = new Vector2(.5f, 1);
+            icon.anchoredPosition = new Vector2(0, -4);
+            icon.sizeDelta = new Vector2(26, 26);
+            navIcons[index] = CityUiKit.Image(icon, kit.Muted, CityIcons.Get(iconName));
+            navIcons[index].preserveAspect = true;
+
+            // Зелёная черта под активной вкладкой
+            var line = CityUiKit.Rect("Underline", rect);
+            line.anchorMin = line.anchorMax = new Vector2(.5f, 0);
+            line.pivot = new Vector2(.5f, 0);
+            line.anchoredPosition = new Vector2(0, -3);
+            line.sizeDelta = new Vector2(30, 3);
+            navLines[index] = CityUiKit.Image(line, kit.Accent, CityIcons.Circle);
+
             button.onClick.AddListener(() => click());
         }
 
@@ -296,6 +335,56 @@ namespace DeloUlybki.City
             kit.Box(toast, Color.white, true);
             toastText = kit.Text(toast, "", 14, true);
             toast.gameObject.SetActive(false);
+        }
+
+        private void BindGamification()
+        {
+            levelText = FindText("HeroCard/LevelText");
+            streakText = FindText("HeroCard/StreakPill/StreakText");
+            bonusText = FindText("HeroCard/BonusText");
+            xpText = FindText("HeroCard/XpText");
+            challengeStatusText = FindText("ChallengeCard/Status");
+            xpFill = root.Find("HeroCard/XpBar/XpFill") as RectTransform;
+            challengeFill = root.Find("ChallengeCard/Progress/Fill") as RectTransform;
+        }
+
+        private TMP_Text FindText(string path)
+        {
+            Transform found = root.Find(path);
+            return found != null ? found.GetComponent<TMP_Text>() : null;
+        }
+
+        private void RefreshGamification()
+        {
+            if (levelText == null || quests == null) return;
+            int xp = game != null ? game.XP : 0;
+            int into = Mathf.Max(0, xp) % 100;
+            int level = 1 + Mathf.Max(0, xp) / 100;
+            levelText.text = "УРОВЕНЬ " + level;
+            streakText.text = "СТРИК " + quests.Streak + " " + Days(quests.Streak);
+            bonusText.text = "+" + quests.SmileBonus + " ₽";
+            xpText.text = into + " / 100 XP";
+            if (xpFill != null) xpFill.anchorMax = new Vector2(Mathf.Clamp01(into / 100f), 1f);
+
+            int progress = Mathf.Min(QuestSystem.ChallengeTarget, quests.WeeklyChallengeProgress);
+            if (challengeStatusText != null)
+                challengeStatusText.text = progress + " / " + QuestSystem.ChallengeTarget + " оплат улыбкой";
+            if (challengeFill != null)
+                challengeFill.anchorMax = new Vector2(progress / (float)QuestSystem.ChallengeTarget, 1f);
+        }
+
+        private static string Days(int count)
+        {
+            int tail = count % 100;
+            if (tail >= 11 && tail <= 14) return "дней";
+            switch (count % 10)
+            {
+                case 1: return "день";
+                case 2:
+                case 3:
+                case 4: return "дня";
+                default: return "дней";
+            }
         }
 
         private CityLocation NextLocation()
@@ -374,20 +463,24 @@ namespace DeloUlybki.City
             RefreshMapInput();
         }
 
-        private void RefreshMapInput() => map.Camera.SetInputEnabled(view == ScreenView.Map && CanNavigate);
+        private void RefreshMapInput() =>
+            map.Camera.SetInputEnabled(view == ScreenView.Map && CanNavigate);
 
         private void Refresh()
         {
             renderedDay = quests.Day;
             map.Refresh(quests);
-            int total = QuestSystem.Achievements.Count;
-            int earned = quests.CompletedCount;
-            achievementCount.text = artwork.achievementIcon != null ? $"{earned}/{total}" : $"Нагр. {earned}/{total}";
-            achievementFill.anchorMax = new Vector2((float)earned / total, 1);
+            RefreshGamification();
             int selected = view == ScreenView.Home ? 0 : view == ScreenView.Map || view == ScreenView.Building ? 1 :
-                view == ScreenView.Tasks ? 3 : view == ScreenView.Profile ? 4 : -1;
+                view == ScreenView.Tasks || view == ScreenView.Challenges ? 3 : view == ScreenView.Profile ? 4 : -1;
             for (int i = 0; i < navLabels.Length; i++)
-                if (navLabels[i] != null) navLabels[i].color = i == selected ? kit.Accent : kit.Muted;
+            {
+                if (navLabels[i] == null) continue;
+                Color tint = i == selected ? kit.Accent : kit.Muted;
+                navLabels[i].color = tint;
+                if (navIcons[i] != null) navIcons[i].color = tint;
+                if (navLines[i] != null) navLines[i].enabled = i == selected;
+            }
             if (scroll.gameObject.activeSelf) RenderPage();
         }
 
@@ -406,6 +499,7 @@ namespace DeloUlybki.City
             {
                 case ScreenView.Tasks: height = DrawTasks(); break;
                 case ScreenView.Profile: height = DrawProfile(); break;
+                case ScreenView.Challenges: height = DrawChallenges(); break;
                 case ScreenView.Building: height = DrawBuilding(); break;
                 default: height = DrawSettings(); break;
             }
@@ -433,30 +527,189 @@ namespace DeloUlybki.City
         {
             Heading("Профиль");
             var tabs = Row("ProfileTabs", 62, 42);
-            Tab(tabs, "Игрок", 0, !showAchievements, () => { showAchievements = false; RenderPage(); });
-            Tab(tabs, "Достижения", .5f, showAchievements, () => { showAchievements = true; RenderPage(); });
-            if (!showAchievements)
-            {
-                Label("Ранг / " + game.Experience.Rank, 120, 45, 17, true);
-                Label("Опыт / " + game.XP + " XP", 167, 40);
-                return 224;
-            }
+            Tab(tabs, "Игрок", 0, !showAchievements && !showRating,
+                () => { showAchievements = false; showRating = false; RenderPage(); }, 1f / 3f);
+            Tab(tabs, "Достижения", 1f / 3f, showAchievements,
+                () => { showAchievements = true; showRating = false; RenderPage(); }, 1f / 3f);
+            Tab(tabs, "Рейтинг", 2f / 3f, showRating,
+                () => { showRating = true; showAchievements = false; RenderPage(); }, 1f / 3f);
 
-            float y = 118;
+            if (showRating) return DrawRating(118f);
+            if (showAchievements) return DrawAchievements(118f);
+
+            var card = Row("PlayerCard", 118, 160);
+            kit.Box(card, Color.white, true);
+            LabelIn(card, "УРОВЕНЬ " + quests.Level + " • " + game.Experience.Rank,
+                12, 22, 18, true, kit.Ink, TextAlignmentOptions.Left);
+            LabelIn(card, "Опыт " + game.XP + " XP", 40, 18, 12, false, kit.Muted, TextAlignmentOptions.Left);
+            Bar(card, "XpBar", 64, 10, (game.XP % 100) / 100f, kit.Accent);
+            LabelIn(card, "До следующего уровня " + (100 - game.XP % 100) + " XP",
+                78, 16, 11, false, kit.Muted, TextAlignmentOptions.Left);
+            LabelIn(card, "Стрик " + quests.Streak + " " + Days(quests.Streak) + " • лучший " + quests.BestStreak,
+                102, 20, 14, true, kit.Accent, TextAlignmentOptions.Left);
+            LabelIn(card, "Бейджи " + quests.CompletedCount + " / " + QuestSystem.Achievements.Count,
+                126, 18, 12, false, kit.Muted, TextAlignmentOptions.Left);
+
+            var cashback = Row("Cashback", 292, 60);
+            kit.Button(cashback,
+                quests.CanClaimCashback ? "Кэшбэк 5% • забрать +50 монет" : "Кэшбэк 5% • получен сегодня",
+                () => ShowOutcome(quests.ClaimCashback()), quests.CanClaimCashback).interactable = quests.CanClaimCashback;
+            return 368;
+        }
+
+        private float DrawAchievements(float startY)
+        {
+            float y = startY;
             foreach (QuestSystem.Achievement achievement in QuestSystem.Achievements)
             {
-                var card = Row(achievement.Id, y, 75);
-                kit.Box(card, Color.white, true);
+                bool unlocked = quests.IsUnlocked(achievement);
+                var card = Row(achievement.Id, y, 78);
+                kit.Box(card, unlocked ? new Color32(0xEC, 0xF8, 0xF0, 255) : Color.white, true);
                 var name = CityUiKit.Rect("Name", card);
-                CityUiKit.TopRow(name, 6, 28, 8, 8);
-                kit.Text(name, achievement.Title, 17f, true);
+                CityUiKit.TopRow(name, 6, 24, 12, 12);
+                kit.Text(name, (unlocked ? "✓ " : "• ") + achievement.Title, 16f, true,
+                    unlocked ? kit.Accent : kit.Ink, TextAlignmentOptions.Left);
                 var details = CityUiKit.Rect("Progress", card);
-                CityUiKit.TopRow(details, 34, 32, 8, 8);
+                CityUiKit.TopRow(details, 32, 36, 12, 12);
                 int progress = quests.AchievementProgress(achievement);
-                kit.Text(details, achievement.Description + $" / {progress}/{achievement.Target}", 13);
-                y += 82;
+                kit.Text(details, unlocked ? "Получено" : achievement.Description + $" • {progress}/{achievement.Target}",
+                    12f, false, kit.Muted, TextAlignmentOptions.Left);
+                y += 86;
             }
             return y + 8;
+        }
+
+        private float DrawRating(float startY)
+        {
+            float y = startY;
+            Label("Рейтинг друзей", y, 26, 17, true);
+            y += 32;
+            y = DrawFriendRows(y);
+            y += 10;
+            Label("Рейтинг городов", y, 26, 17, true);
+            y += 32;
+            y = DrawCityRows(y);
+            return y + 8;
+        }
+
+        private float DrawChallenges()
+        {
+            Heading("Челленджи");
+            float y = 66f;
+
+            var card = Row("Weekly", y, 176);
+            kit.Box(card, Color.white, true);
+            LabelIn(card, "Челлендж недели", 10, 22, 17, true, kit.Ink, TextAlignmentOptions.Left);
+            LabelIn(card, QuestSystem.ChallengeTarget + " оплат улыбкой", 34, 28, 22, true, kit.Accent, TextAlignmentOptions.Left);
+            int progress = Mathf.Min(QuestSystem.ChallengeTarget, quests.WeeklyChallengeProgress);
+            LabelIn(card, progress + " / " + QuestSystem.ChallengeTarget + " уже закрыто",
+                64, 18, 12, false, kit.Muted, TextAlignmentOptions.Left);
+            Bar(card, "Progress", 88, 12, progress / (float)QuestSystem.ChallengeTarget, kit.Accent);
+            LabelIn(card, "Награда: " + QuestSystem.ChallengeCoins + " монет + " + QuestSystem.ChallengeXp + " XP",
+                108, 18, 12, false, kit.Muted, TextAlignmentOptions.Left);
+            var claim = CityUiKit.Rect("Claim", card);
+            CityUiKit.TopRow(claim, 132, 34, 14, 14);
+            kit.Button(claim, quests.CanClaimChallenge ? "Забрать награду" : "Ещё " + (QuestSystem.ChallengeTarget - progress) + " оплат",
+                () => ShowOutcome(quests.ClaimChallenge()), quests.CanClaimChallenge, 14).interactable = quests.CanClaimChallenge;
+            y += 190f;
+
+            var cash = Row("CashbackCard", y, 112);
+            kit.Box(cash, Color.white, true);
+            LabelIn(cash, "Персональный кэшбэк", 10, 22, 17, true, kit.Ink, TextAlignmentOptions.Left);
+            LabelIn(cash, "5% за оплату улыбкой", 34, 20, 13, false, kit.Muted, TextAlignmentOptions.Left);
+            LabelIn(cash, "+" + QuestSystem.CashbackCoins + " монет сегодня", 56, 22, 18, true, kit.Accent, TextAlignmentOptions.Left);
+            var cashButton = CityUiKit.Rect("Claim", cash);
+            CityUiKit.TopRow(cashButton, 76, 30, 14, 14);
+            kit.Button(cashButton, quests.CanClaimCashback ? "Забрать кэшбэк" : "Получено сегодня",
+                () => ShowOutcome(quests.ClaimCashback()), quests.CanClaimCashback, 13).interactable = quests.CanClaimCashback;
+            y += 126f;
+
+            Label("Рейтинг друзей", y, 26, 17, true);
+            y += 32;
+            y = DrawFriendRows(y);
+            y += 10;
+            Label("Рейтинг городов", y, 26, 17, true);
+            y += 32;
+            y = DrawCityRows(y);
+            return y + 8;
+        }
+
+        private float DrawFriendRows(float y)
+        {
+            int[] order = { 0, 1, 2, 3 };
+            Array.Sort(order, (a, b) => FriendScore(b).CompareTo(FriendScore(a)));
+            for (int rank = 0; rank < order.Length; rank++)
+            {
+                int index = order[rank];
+                bool me = index == 1;
+                var row = Row("Friend" + index, y, 42);
+                kit.Box(row, me ? new Color32(0xE8, 0xF6, 0xEC, 255) : Color.white, me);
+                var name = CityUiKit.Rect("Name", row);
+                CityUiKit.Stretch(name, left: 12, right: 92);
+                kit.Text(name, (rank + 1) + ". " + FriendNames[index], 14f, me,
+                    me ? kit.Accent : kit.Ink, TextAlignmentOptions.Left);
+                var score = CityUiKit.Rect("Score", row);
+                CityUiKit.Stretch(score, left: 100, right: 12);
+                kit.Text(score, FriendScore(index) + " оплат", 13f, false,
+                    me ? kit.Accent : kit.Muted, TextAlignmentOptions.Right);
+                y += 48;
+            }
+            return y;
+        }
+
+        private float DrawCityRows(float y)
+        {
+            for (int i = 0; i < CityNames.Length; i++)
+            {
+                bool me = i == 0;
+                var row = Row("City" + i, y, 42);
+                kit.Box(row, me ? new Color32(0xE8, 0xF6, 0xEC, 255) : Color.white, me);
+                var name = CityUiKit.Rect("Name", row);
+                CityUiKit.Stretch(name, left: 12, right: 92);
+                kit.Text(name, (i + 1) + ". " + CityNames[i], 14f, me,
+                    me ? kit.Accent : kit.Ink, TextAlignmentOptions.Left);
+                var score = CityUiKit.Rect("Score", row);
+                CityUiKit.Stretch(score, left: 100, right: 12);
+                kit.Text(score, CityScores[i] + " оплат", 13f, false,
+                    me ? kit.Accent : kit.Muted, TextAlignmentOptions.Right);
+                y += 48;
+            }
+            return y;
+        }
+
+        private static readonly string[] FriendNames = { "Аня", "Ты", "Максим", "Ира" };
+        private static readonly string[] CityNames = { "Улыбоград", "Смехоград", "Бюрократов", "Тихий" };
+        private static readonly int[] CityScores = { 128, 96, 74, 51 };
+
+        private int FriendScore(int index)
+        {
+            switch (index)
+            {
+                case 0: return 12;
+                case 1: return quests.WeeklyChallengeProgress;
+                case 2: return 5;
+                default: return 3;
+            }
+        }
+
+        private void LabelIn(RectTransform parent, string text, float y, float height, float size,
+            bool bold, Color color, TextAlignmentOptions alignment)
+        {
+            var rect = CityUiKit.Rect("Label", parent);
+            CityUiKit.TopRow(rect, y, height, 14, 14);
+            kit.Text(rect, text, size, bold, color, alignment);
+        }
+
+        private void Bar(RectTransform parent, string name, float y, float height, float progress, Color color)
+        {
+            var back = CityUiKit.Rect(name, parent);
+            CityUiKit.TopRow(back, y, height, 14, 14);
+            kit.Box(back, new Color32(0xE8, 0xF3, 0xEC, 255), false);
+            var fill = CityUiKit.Rect("Fill", back);
+            CityUiKit.Stretch(fill);
+            fill.anchorMax = new Vector2(Mathf.Clamp01(progress), 1f);
+            var image = CityUiKit.Image(fill, color, kit.Card);
+            if (kit.Card != null && kit.Card.border != Vector4.zero) image.type = Image.Type.Sliced;
         }
 
         private float DrawBuilding()
@@ -526,10 +779,10 @@ namespace DeloUlybki.City
             RenderPage();
         }
 
-        private void Tab(RectTransform parent, string label, float start, bool active, Action click)
+        private void Tab(RectTransform parent, string label, float start, bool active, Action click, float width = .5f)
         {
             var tab = CityUiKit.Rect(label, parent);
-            CityUiKit.RowFraction(tab, start, start + .5f);
+            CityUiKit.RowFraction(tab, start, start + width);
             kit.Button(tab, label, click, active);
         }
 

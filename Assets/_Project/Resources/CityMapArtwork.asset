@@ -12,44 +12,45 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 303e7b11130b5daa962f7e50f730b7c1, type: 3}
   m_Name: CityMapArtwork
   m_EditorClassIdentifier: Assembly-CSharp::DeloUlybki.City.CityMapArtwork
-  city: {fileID: 21300000, guid: 77befdcf698e5d9ea5e610380d2ef640, type: 3}
-  size: {x: 1380, y: 920}
+  city: {fileID: 21300000, guid: 00b8c756667044ab95061538d050752f, type: 3}
+  size: {x: 770, y: 820}
+  bakedLabels: 1
   buildings:
   - location: 0
-    position: {x: 0.468, y: 0.62}
-    size: {x: 320, y: 220}
-    markerOffset: {x: 0, y: 136}
+    position: {x: 0.273, y: 0.768}
+    size: {x: 220, y: 200}
+    markerOffset: {x: 70, y: 45}
     sprite: {fileID: 0}
     floatingIcon: {fileID: 9112073745397296764, guid: 771c60fbccf2dd44e9e03d5718fd64e7, type: 3}
-    showName: 1
+    showName: 0
   - location: 1
-    position: {x: 0.751, y: 0.751}
-    size: {x: 240, y: 160}
-    markerOffset: {x: 0, y: 108}
+    position: {x: 0.74, y: 0.695}
+    size: {x: 190, y: 180}
+    markerOffset: {x: 60, y: 45}
     sprite: {fileID: 0}
     floatingIcon: {fileID: -7153920644049958861, guid: 93915b253659f254f813ba7cd181cbe8, type: 3}
-    showName: 1
+    showName: 0
   - location: 2
-    position: {x: 0.204, y: 0.502}
-    size: {x: 245, y: 200}
-    markerOffset: {x: 0, y: 130}
+    position: {x: 0.247, y: 0.415}
+    size: {x: 190, y: 180}
+    markerOffset: {x: 65, y: 45}
     sprite: {fileID: 0}
     floatingIcon: {fileID: 21300000, guid: 31bc3faa7923571e9d89ba979390be28, type: 3}
-    showName: 1
+    showName: 0
   - location: 3
-    position: {x: 0.815, y: 0.445}
-    size: {x: 320, y: 232}
-    markerOffset: {x: 0, y: 133}
+    position: {x: 0.766, y: 0.39}
+    size: {x: 210, y: 190}
+    markerOffset: {x: 70, y: 45}
     sprite: {fileID: 0}
     floatingIcon: {fileID: 21300000, guid: eaec706725c15963a01e104f044f81a0, type: 3}
-    showName: 1
+    showName: 0
   - location: 4
-    position: {x: 0.47, y: 0.231}
-    size: {x: 392, y: 180}
-    markerOffset: {x: -28, y: 103}
+    position: {x: 0.506, y: 0.146}
+    size: {x: 260, y: 220}
+    markerOffset: {x: 0, y: 55}
     sprite: {fileID: 0}
     floatingIcon: {fileID: 21300000, guid: 499ad7161d125d519832fd69aae0d5cc, type: 3}
-    showName: 1
+    showName: 0
   settingsIcon: {fileID: 21300000, guid: 230f8ce1fbc35ac497be62735b7a405f, type: 3}
   achievementIcon: {fileID: 21300000, guid: da3632d5927a5af6bf5fd3f6c2364342, type: 3}
   questBadge: {fileID: 21300000, guid: ac669a3279e25ee79148ed31b2d6e318, type: 3}

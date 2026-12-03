@@ -16,11 +16,13 @@ namespace DeloUlybki.City
             public RectTransform Marker;
             public Vector2 MarkerOffset;
             public RectTransform Badge;
-            public RectTransform FloatingIcon;
+            public Image BadgeImage;
             public TMP_Text StateText;
-            public Image QuestIcon;
-            public Image CompleteIcon;
         }
+
+        // Размер таблички здания (в единицах мира) и границы масштаба таблички при зуме карты
+        private static readonly Vector2 MarkerSize = new Vector2(134, 36);
+        private static readonly Color Orange = new Color32(0xF0, 0x95, 0x3A, 255);
 
         private readonly List<BuildingView> buildings = new List<BuildingView>();
         private CameraController cameraController;
@@ -63,45 +65,48 @@ namespace DeloUlybki.City
                 var art = specs[i].art;
                 view.Marker = CityUiKit.Rect(view.Info.Name, world);
                 view.Marker.anchoredPosition = view.Target.anchoredPosition + art.markerOffset;
-                view.Marker.sizeDelta = new Vector2(106, 34);
-                if (art.showName || (art.sprite == null && artwork.city == null))
+
+                if (artwork.bakedLabels)
                 {
-                    kit.Box(view.Marker, Color.white, true);
-                    kit.Text(view.Marker, view.Info.Name, 14, true);
+                    // Названия уже есть на арте: оставляем только компактный значок состояния.
+                    view.Marker.sizeDelta = new Vector2(26, 26);
+                    view.Badge = CityUiKit.Rect("QuestState", view.Marker);
+                    CityUiKit.Stretch(view.Badge);
+                    view.BadgeImage = CityUiKit.Image(view.Badge, Orange, CityIcons.Circle);
+                    view.StateText = kit.Text(view.Badge, "!", 14, true, Color.white);
+                    continue;
                 }
 
-                if (art.floatingIcon != null)
-                {
-                    var icon = CityUiKit.Rect("FloatingIcon", view.Marker);
-                    icon.anchoredPosition = new Vector2(0, 41);
-                    icon.sizeDelta = new Vector2(52, 52);
-                    CityUiKit.SpriteIcon(icon, art.floatingIcon);
-                    view.FloatingIcon = icon;
-                }
+                view.Marker.sizeDelta = MarkerSize;
 
+                // Белая «табличка» с названием
+                kit.Box(view.Marker, Color.white, true);
+
+                // Цветной круг со значком слева
+                var glyph = CityUiKit.Rect("Glyph", view.Marker);
+                glyph.anchorMin = glyph.anchorMax = new Vector2(0, .5f);
+                glyph.pivot = new Vector2(0, .5f);
+                glyph.anchoredPosition = new Vector2(4, 0);
+                glyph.sizeDelta = new Vector2(28, 28);
+                CityUiKit.Image(glyph, CityIcons.TintOf(view.Info.Id), CityIcons.Circle);
+                CityUiKit.SpriteIcon(glyph, CityIcons.Get(CityIcons.GlyphOf(view.Info.Id)), 6f);
+
+                // Название справа от круга
+                var nameText = kit.Text(view.Marker, view.Info.Name, 13, true, null, TextAlignmentOptions.Left);
+                nameText.rectTransform.offsetMin = new Vector2(38, 0);
+
+                // Значок состояния в правом верхнем углу: «!» — есть задание, галочка — выполнено
                 view.Badge = CityUiKit.Rect("QuestState", view.Marker);
-                view.Badge.anchoredPosition = new Vector2(46, 22);
-                view.Badge.sizeDelta = new Vector2(48, 25);
-                if (artwork.questBadge != null)
-                    view.QuestIcon = CreateBadgeIcon(view.Badge, artwork.questBadge);
-                if (artwork.completeBadge != null)
-                    view.CompleteIcon = CreateBadgeIcon(view.Badge, artwork.completeBadge);
-                view.StateText = kit.Text(view.Badge, "", 12, true);
+                view.Badge.anchoredPosition = new Vector2(MarkerSize.x * .5f - 6, MarkerSize.y * .5f);
+                view.Badge.sizeDelta = new Vector2(22, 22);
+                view.BadgeImage = CityUiKit.Image(view.Badge, Orange, CityIcons.Circle);
+                view.StateText = kit.Text(view.Badge, "!", 14, true, Color.white);
             }
 
             cameraController = gameObject.AddComponent<CameraController>();
             cameraController.SetUp(viewport, world);
-            cameraController.SetView(cameraController.ResetTo(PositionOf(CityLocation.Bureau)));
+            cameraController.SetView(cameraController.Overview());
             cameraController.Tapped += OnTap;
-        }
-
-        private static Image CreateBadgeIcon(RectTransform parent, Sprite sprite)
-        {
-            RectTransform icon = CityUiKit.Rect("BadgeIcon", parent);
-            CityUiKit.Stretch(icon);
-            var image = CityUiKit.Image(icon, Color.white, sprite);
-            image.preserveAspect = true;
-            return image;
         }
 
         public Vector2 PositionOf(CityLocation location) =>
@@ -112,22 +117,24 @@ namespace DeloUlybki.City
             foreach (BuildingView view in buildings)
             {
                 bool done = quests.IsDone(view.Info.Id);
-                if (view.QuestIcon != null) view.QuestIcon.enabled = !done;
-                if (view.CompleteIcon != null) view.CompleteIcon.enabled = done;
-                view.StateText.text = done
-                    ? (view.CompleteIcon == null ? "Готово" : "")
-                    : (view.QuestIcon == null ? "!" : "");
+                // Выполнено — зелёный круг с галочкой, иначе оранжевый с «!»
+                view.BadgeImage.sprite = done ? CityIcons.Get("hud_check") : CityIcons.Circle;
+                view.BadgeImage.color = done ? CityIcons.TintOf(CityLocation.Bureau) : Orange;
+                view.StateText.text = done ? "" : "!";
             }
         }
 
         private void Update()
         {
             float time = Time.unscaledTime;
+            // Таблички держат примерно постоянный размер на экране при зуме карты
+            float scale = Mathf.Clamp(1f / Mathf.Max(.01f, cameraController.Current.Zoom), .8f, 1.4f);
             for (int i = 0; i < buildings.Count; i++)
             {
                 BuildingView view = buildings[i];
                 float bob = reduceMotion ? 0f : Mathf.Sin(time * 2.4f + i * .8f) * 3f;
                 view.Marker.anchoredPosition = view.Target.anchoredPosition + view.MarkerOffset + Vector2.up * bob;
+                view.Marker.localScale = new Vector3(scale, scale, 1f);
             }
         }
 
@@ -136,8 +143,7 @@ namespace DeloUlybki.City
             for (int i = buildings.Count - 1; i >= 0; i--)
             {
                 BuildingView view = buildings[i];
-                bool hitIcon = view.FloatingIcon != null && ContainsRelative(view.FloatingIcon, view.Marker, point);
-                if (Contains(view.Marker, point) || hitIcon || ContainsRelative(view.Badge, view.Marker, point))
+                if (HitMarker(view, point))
                 {
                     Selected?.Invoke(view.Info.Id);
                     return;
@@ -153,10 +159,16 @@ namespace DeloUlybki.City
             }
         }
 
+        // Попадание по табличке с учётом её масштаба (и по значку состояния в углу)
+        private static bool HitMarker(BuildingView view, Vector2 point)
+        {
+            float scale = Mathf.Max(.01f, view.Marker.localScale.x);
+            Vector2 local = (point - view.Marker.anchoredPosition) / scale;
+            return view.Marker.rect.Contains(local) || view.Badge.rect.Contains(local - view.Badge.anchoredPosition);
+        }
+
         private static bool Contains(RectTransform target, Vector2 point) =>
             target.rect.Contains(point - target.anchoredPosition);
 
-        private static bool ContainsRelative(RectTransform target, RectTransform parent, Vector2 point) =>
-            target.rect.Contains(point - target.anchoredPosition - parent.anchoredPosition);
     }
 }
