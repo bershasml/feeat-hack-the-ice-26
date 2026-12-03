@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/App.unity
+    guid: f59f231e2156c464fa9de4995332ce96
+  - enabled: 1
     path: Assets/_Game/Scenes/Bootstrap.unity
     guid: 86349d2abf7964543a48e430345978e7
   - enabled: 1
@@ -20,5 +23,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Quiz.unity
     guid: 2ce880c626eb63e42a9174010f6240ed
+  - enabled: 1
+    path: Assets/_Game/Scenes/Memory.unity
+    guid: 4c208fb67c88649488ad7803c3ea0c22
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

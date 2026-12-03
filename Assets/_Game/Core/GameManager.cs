@@ -1,4 +1,5 @@
 using System;
+using DeloUlybki.City;
 using Ulybograd.Core.Data;
 using Ulybograd.Core.Services;
 using Ulybograd.Features.Investigations;
@@ -28,6 +29,7 @@ namespace Ulybograd.Core
         public PaymentEmulator Emulator { get; private set; }
         public DialogueService Dialogue { get; private set; }
         public CityService City { get; private set; }
+        public QuestSystem Quests { get; private set; }
 
         public int XP => Experience.TotalXp;
         public int Energy => EnergySystem.Remaining;
@@ -67,6 +69,8 @@ namespace Ulybograd.Core
             Experience = new ExperienceService(data);
 
             EnergySystem.RefreshDailyEnergy();
+            Quests = new QuestSystem(data, SaveService.TrySave);
+            Quests.EconomyChanged += PublishCityEconomy;
 
             Dialogue = new DialogueService();
 
@@ -92,6 +96,7 @@ namespace Ulybograd.Core
                 {
                     Dialogue.OnDialogueCompleted -= HandleDialogueCompleted;
                 }
+                if (Quests != null) Quests.EconomyChanged -= PublishCityEconomy;
                 Instance = null;
             }
         }
@@ -102,6 +107,13 @@ namespace Ulybograd.Core
             {
                 EnergySystem?.RefreshDailyEnergy();
             }
+        }
+
+        private void PublishCityEconomy()
+        {
+            Wallet.PublishBalance();
+            Experience.PublishXp();
+            EnergySystem.PublishEnergy();
         }
 
         public bool TryRewardMiniGame()

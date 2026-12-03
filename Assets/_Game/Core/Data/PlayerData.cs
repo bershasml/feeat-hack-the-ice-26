@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DeloUlybki.City;
 
 namespace Ulybograd.Core.Data
 {
@@ -23,6 +24,15 @@ namespace Ulybograd.Core.Data
             new List<InvestigationData>();
 
         // Город и декорации
+        public CityProgress cityProgress = new CityProgress();
+
+        internal PlayerData CopyForCityUpdate()
+        {
+            var copy = (PlayerData)MemberwiseClone();
+            copy.cityProgress = cityProgress.Copy();
+            return copy;
+        }
+
         public List<BuildingData> buildings =
             new List<BuildingData>();
 
