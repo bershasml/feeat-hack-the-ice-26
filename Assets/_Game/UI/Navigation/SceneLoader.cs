@@ -35,5 +35,10 @@ namespace Ulybograd.UI.Navigation
         {
             LoadScene("Quiz");
         }
+
+        public void LoadMemory()
+        {
+            LoadScene("Memory");
+        }
     }
 }
