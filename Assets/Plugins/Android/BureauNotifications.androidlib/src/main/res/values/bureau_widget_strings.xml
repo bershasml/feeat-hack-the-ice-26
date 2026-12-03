@@ -1,0 +1,8 @@
+<resources>
+    <string name="bureau_widget_name">Бюро улыбок · Лупик</string>
+    <string name="bureau_widget_description">Улики, демооплаты и следующий шаг расследования</string>
+    <string name="bureau_widget_title_default">Лупик: Бюро ждёт тебя</string>
+    <string name="bureau_widget_progress_default">Детектив, у нас новое дело</string>
+    <string name="bureau_widget_action_default">Начать расследование</string>
+    <string name="bureau_widget_lupik">Лупик</string>
+</resources>

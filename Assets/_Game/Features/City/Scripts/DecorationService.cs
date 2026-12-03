@@ -15,6 +15,9 @@ namespace Ulybograd.Features.City
         private readonly Func<PlayerData, bool> save;
 
         public IReadOnlyList<DecorationItem> Items { get; }
+        public int OwnedCount => Items.Count(item => Owns(item.Id));
+        public int InstalledCount => Items.Count(item => IsInstalled(item.Id));
+        public event Action Changed;
         public bool NeedsPlacementTip => !player.decorationPlaced && Items.Any(item => Owns(item.Id));
 
         public DecorationService(PlayerData player, WalletService wallet, DecorationCatalog catalog,
@@ -57,6 +60,7 @@ namespace Ulybograd.Features.City
                 player.unlockedDecorations.Remove(id);
                 return DecorationResult.SaveFailed;
             }
+            Changed?.Invoke();
             return DecorationResult.Saved;
         }
 
@@ -80,6 +84,7 @@ namespace Ulybograd.Features.City
 
             if (save(player))
             {
+                Changed?.Invoke();
                 return DecorationResult.Saved;
             }
 

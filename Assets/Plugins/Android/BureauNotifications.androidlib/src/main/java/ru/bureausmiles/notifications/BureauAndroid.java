@@ -5,6 +5,8 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -17,6 +19,7 @@ import org.json.JSONObject;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.concurrent.TimeUnit;
+import java.util.UUID;
 
 public final class BureauAndroid {
     private static final String STORE = "bureau_native_v1";
@@ -103,6 +106,7 @@ public final class BureauAndroid {
                 return;
             }
 
+            BureauWidgetProvider.refresh(context, json, state.getLong("lastActivity", 0), now);
             if (!enabled || !canPost(context)) {
                 cancelReminders(context);
             } else {
@@ -121,8 +125,29 @@ public final class BureauAndroid {
         return prefs(context).getString("snapshot", "");
     }
 
+    static long lastActivity(Context context) {
+        return prefs(context).getLong("lastActivity", 0);
+    }
+
+    public static boolean requestPinWidget(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (manager == null || !manager.isRequestPinAppWidgetSupported()) {
+            return false;
+        }
+        try {
+            return manager.requestPinAppWidget(new ComponentName(context, BureauWidgetProvider.class), null, null);
+        } catch (IllegalStateException | SecurityException unavailable) {
+            return false;
+        }
+    }
+
     public static synchronized void disable(Context context) {
-        prefs(context).edit().putBoolean("enabled", false).remove("pendingRoute").commit();
+        SharedPreferences state = prefs(context);
+        SharedPreferences.Editor editor = state.edit().putBoolean("enabled", false);
+        if (!state.getBoolean("pendingFromWidget", false)) {
+            editor.remove("pendingRoute");
+        }
+        editor.commit();
         cancelReminders(context);
         NotificationManager manager = notifications(context);
         for (StatusBarNotification item : manager.getActiveNotifications()) {
@@ -139,23 +164,27 @@ public final class BureauAndroid {
         notifications(context).cancel(IDLE, 1);
     }
 
-    public static boolean validRoute(String route) {
+    private static boolean notificationRoute(String route) {
         return "home".equals(route) || "case".equals(route) || "benefit".equals(route);
     }
 
-    static synchronized void setRoute(Context context, String route) {
-        if (validRoute(route) && prefs(context).getBoolean("enabled", false)) {
-            prefs(context).edit().putString("pendingRoute", route).commit();
-        }
+    static synchronized boolean setRoute(Context context, String route, boolean fromWidget) {
+        boolean valid = fromWidget ? BureauWidgetState.validRoute(route) : notificationRoute(route);
+        SharedPreferences state = prefs(context);
+        return valid && (fromWidget || state.getBoolean("enabled", false))
+            && state.edit().putString("pendingRoute", route + "|" + UUID.randomUUID())
+                .putBoolean("pendingFromWidget", fromWidget).commit();
     }
 
-    public static synchronized String consumeRoute(Context context) {
+    public static synchronized String peekRoute(Context context) {
+        return prefs(context).getString("pendingRoute", "");
+    }
+
+    public static synchronized void acknowledgeRoute(Context context, String ticket) {
         SharedPreferences state = prefs(context);
-        String route = state.getString("pendingRoute", "");
-        if (!route.isEmpty()) {
-            state.edit().remove("pendingRoute").commit();
+        if (ticket.equals(state.getString("pendingRoute", ""))) {
+            state.edit().remove("pendingRoute").remove("pendingFromWidget").commit();
         }
-        return validRoute(route) ? route : "";
     }
 
     public static synchronized boolean post(Context context, String key, String body, String route) {
@@ -177,7 +206,7 @@ public final class BureauAndroid {
     }
 
     private static boolean show(Context context, String tag, String body, String route) {
-        if (!prefs(context).getBoolean("enabled", false) || !canPost(context) || !validRoute(route)) {
+        if (!prefs(context).getBoolean("enabled", false) || !canPost(context) || !notificationRoute(route)) {
             return false;
         }
         ensureChannel(context);

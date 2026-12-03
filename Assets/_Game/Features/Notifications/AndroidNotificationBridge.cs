@@ -11,7 +11,9 @@ namespace Ulybograd.Features.Notifications
         void Disable();
         bool Post(string key, string text, string route);
         bool Test();
-        string ConsumeRoute();
+        string PeekRoute();
+        void AcknowledgeRoute(string ticket);
+        bool RequestPinWidget();
         void OpenSystemSettings();
     }
 
@@ -28,7 +30,9 @@ namespace Ulybograd.Features.Notifications
         public void Disable() => Call("disable");
         public bool Post(string key, string text, string route) => Call<bool>("post", true, key, text, route);
         public bool Test() => Call<bool>("testNotification", true);
-        public string ConsumeRoute() => Call<string>("consumeRoute", true);
+        public string PeekRoute() => Call<string>("peekRoute", true);
+        public void AcknowledgeRoute(string ticket) => Call("acknowledgeRoute", ticket);
+        public bool RequestPinWidget() => Call<bool>("requestPinWidget", true);
         public void OpenSystemSettings() => Call("openSystemSettings");
 
         private static T Call<T>(string method, bool withContext, params object[] values)
@@ -67,7 +71,9 @@ namespace Ulybograd.Features.Notifications
         public void Disable() {}
         public bool Post(string key, string text, string route) => false;
         public bool Test() => false;
-        public string ConsumeRoute() => "";
+        public string PeekRoute() => "";
+        public void AcknowledgeRoute(string ticket) {}
+        public bool RequestPinWidget() => false;
         public void OpenSystemSettings() {}
 #endif
     }

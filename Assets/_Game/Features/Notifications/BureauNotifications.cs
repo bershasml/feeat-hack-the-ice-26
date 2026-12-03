@@ -7,7 +7,7 @@ using Ulybograd.Core.Services;
 
 namespace Ulybograd.Features.Notifications
 {
-    public enum NotificationRoute { None, Home, Case, Benefit }
+    public enum NotificationRoute { None, Home, Case, Benefit, Puzzles, Cabinet }
 
     [Serializable]
     public sealed class NativeBureauState
@@ -19,6 +19,11 @@ namespace Ulybograd.Features.Notifications
         public int energy;
         public int xp;
         public int clues;
+        public int requiredClues;
+        public int requiredPaymentDays;
+        public int requiredPromoPaymentDays;
+        public int ownedDecorations;
+        public int installedDecorations;
         public int paymentDays;
         public int promoPaymentDays;
         public int promoDaysRemaining;
@@ -38,6 +43,7 @@ namespace Ulybograd.Features.Notifications
         private readonly INotificationBridge bridge;
         private string publishedJson;
         private bool publishedEnabled;
+        private string pendingTicket;
         public bool Available => bridge.Available;
         public bool Enabled => PlayerPrefs.GetInt(EnabledKey, 0) != 0;
         public bool Allowed => bridge.Allowed;
@@ -52,6 +58,7 @@ namespace Ulybograd.Features.Notifications
             game.Investigations.OnClueCollected += OnClue;
             game.Investigations.OnInvestigationChanged += OnInvestigationChanged;
             game.Rewards.OnRewardClaimed += Sync;
+            game.Decorations.Changed += Sync;
             game.Emulator.OnDateChanged += OnDay;
             game.Wallet.OnBalanceChanged += OnBalance;
             game.EnergySystem.OnEnergyChanged += OnBalance;
@@ -70,7 +77,7 @@ namespace Ulybograd.Features.Notifications
             if (!enabled)
             {
                 bridge.Disable();
-                PendingRoute = NotificationRoute.None;
+                PollRoute();
             }
             Publish();
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -97,6 +104,7 @@ namespace Ulybograd.Features.Notifications
 
         public bool SendTest() => Enabled && bridge.Test();
         public void OpenSystemSettings() => bridge.OpenSystemSettings();
+        public bool RequestPinWidget() => Available && bridge.RequestPinWidget();
 
         public void OnActivity()
         {
@@ -107,27 +115,33 @@ namespace Ulybograd.Features.Notifications
 
         public void PollRoute()
         {
-            if (!Available || !Enabled)
+            if (!Available)
             {
                 return;
             }
-            var route = bridge.ConsumeRoute() switch
+            pendingTicket = bridge.PeekRoute() ?? "";
+            int separator = pendingTicket.IndexOf('|');
+            string target = separator < 0 ? pendingTicket : pendingTicket.Substring(0, separator);
+            PendingRoute = target switch
             {
                 "home" => NotificationRoute.Home,
                 "case" => NotificationRoute.Case,
                 "benefit" => NotificationRoute.Benefit,
+                "puzzles" => NotificationRoute.Puzzles,
+                "cabinet" => NotificationRoute.Cabinet,
                 _ => NotificationRoute.None
             };
-            if (route != NotificationRoute.None)
-            {
-                PendingRoute = route;
-            }
         }
 
         public NotificationRoute TakeRoute()
         {
             var route = PendingRoute;
+            if (route != NotificationRoute.None)
+            {
+                bridge.AcknowledgeRoute(pendingTicket);
+            }
             PendingRoute = NotificationRoute.None;
+            pendingTicket = null;
             return route;
         }
 
@@ -135,6 +149,7 @@ namespace Ulybograd.Features.Notifications
         {
             string id = RewardService.DemoInvestigationId;
             InvestigationData investigation = game.Investigations.GetProgress(id);
+            var config = game.Investigations.GetConfig(id);
             DateTime virtualDay = game.Emulator.CurrentDate;
             int remaining = 0;
             if (DateTime.TryParseExact(investigation?.startedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture,
@@ -152,6 +167,11 @@ namespace Ulybograd.Features.Notifications
                 energy = game.Energy,
                 xp = game.XP,
                 clues = investigation?.collectedClues.Count ?? 0,
+                requiredClues = config?.requiredClueIds?.Length ?? 0,
+                requiredPaymentDays = config?.requiredPaymentDays ?? RewardService.DemoRequiredDays,
+                requiredPromoPaymentDays = RewardService.DemoRequiredDays,
+                ownedDecorations = game.Decorations.OwnedCount,
+                installedDecorations = game.Decorations.InstalledCount,
                 paymentDays = investigation?.paymentDays.Count ?? 0,
                 promoPaymentDays = promoPayments,
                 promoDaysRemaining = remaining,
@@ -234,6 +254,7 @@ namespace Ulybograd.Features.Notifications
             game.Investigations.OnClueCollected -= OnClue;
             game.Investigations.OnInvestigationChanged -= OnInvestigationChanged;
             game.Rewards.OnRewardClaimed -= Sync;
+            game.Decorations.Changed -= Sync;
             game.Emulator.OnDateChanged -= OnDay;
             game.Wallet.OnBalanceChanged -= OnBalance;
             game.EnergySystem.OnEnergyChanged -= OnBalance;

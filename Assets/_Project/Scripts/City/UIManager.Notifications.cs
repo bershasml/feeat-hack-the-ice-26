@@ -54,7 +54,14 @@ namespace DeloUlybki.City
                 Label(notificationMessage, y, 40, 14);
                 y += 46;
             }
-            return y;
+            kit.Button(Row("PinWidget", y, 50), "Добавить виджет", () =>
+            {
+                notificationMessage = notifications.RequestPinWidget()
+                    ? "Подтверди добавление виджета на домашнем экране."
+                    : "На домашнем экране удерживай пустое место. Выбери «Виджеты» → «Бюро улыбок».";
+                RenderPage();
+            });
+            return y + 56;
         }
 
         private void ApplyNotificationRoute()
@@ -76,6 +83,8 @@ namespace DeloUlybki.City
                 case NotificationRoute.Home: Navigate(ScreenView.Home); break;
                 case NotificationRoute.Case: Navigate(ScreenView.Tasks); break;
                 case NotificationRoute.Benefit: Navigate(ScreenView.Benefit); break;
+                case NotificationRoute.Puzzles: Navigate(ScreenView.Puzzles); break;
+                case NotificationRoute.Cabinet: OpenCabinet(); break;
             }
         }
     }
