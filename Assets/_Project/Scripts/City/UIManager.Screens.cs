@@ -176,7 +176,7 @@ namespace DeloUlybki.City
 
             // Колокольчик: открывает «Команду»; зелёная точка, если есть что забрать
             var bell = AtRight(header, "Bell", 0, 0, 44, 44);
-            Tappable(bell, kit.Box(bell, Color.white, true), () => Navigate(ScreenView.Challenges));
+            Tappable(bell, kit.Box(bell, Color.white, true), () => Navigate(ScreenView.Benefit));
             IconCenter(bell, "hud_bell", kit.Ink, 22);
             if (quests.CanClaimGift || quests.CanClaimChallenge || quests.CanClaimCashback)
                 Disc(AtRight(bell, "Dot", 9, 8, 10, 10), kit.Accent);
@@ -223,8 +223,8 @@ namespace DeloUlybki.City
             Tile(tiles, 0, "Мои дела", "nav_cases", new Color32(0xD6, 0xF0, 0xE3, 255), kit.Accent, () => Navigate(ScreenView.Tasks));
             Tile(tiles, 1, "Город", "nav_map", new Color32(0xE6, 0xE1, 0xF9, 255), new Color32(0x8E, 0x6B, 0xD9, 255), () => Navigate(ScreenView.Map));
             Tile(tiles, 2, "Награды", "icon_gift", new Color32(0xFD, 0xEB, 0xD0, 255), new Color32(0xF0, 0x95, 0x3A, 255), ShowAchievements);
-            Tile(tiles, 3, "Персонажи", "nav_team", new Color32(0xC9, 0xE6, 0xFA, 255), new Color32(0x0C, 0x8C, 0xE9, 255),
-                () => { showAchievements = false; Navigate(ScreenView.Profile); });
+            Tile(tiles, 3, "Игры", "map_bureau", new Color32(0xC9, 0xE6, 0xFA, 255), new Color32(0x0C, 0x8C, 0xE9, 255),
+                () => Navigate(ScreenView.Puzzles));
 
             // Достижения
             Say(page, 640, 26, "Достижения", 19, true, kit.Ink);

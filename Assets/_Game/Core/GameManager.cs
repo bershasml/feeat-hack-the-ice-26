@@ -34,6 +34,53 @@ namespace Ulybograd.Core
         public CityService City { get; private set; }
         public QuestSystem Quests { get; private set; }
 
+        public bool HasSeenOnboarding => data.onboardingSeen;
+        public bool IsSmilePayConnected => data.smilePayConnected || Payments.TotalPaymentDays > 0;
+        public bool ReturningFromArchive { get; private set; }
+
+        public bool FinishOnboarding()
+        {
+            if (data.onboardingSeen)
+            {
+                return true;
+            }
+            data.onboardingSeen = true;
+            if (SaveService.TrySave(data))
+            {
+                return true;
+            }
+            data.onboardingSeen = false;
+            return false;
+        }
+
+        public bool ConnectSmilePay()
+        {
+            if (IsSmilePayConnected)
+            {
+                return true;
+            }
+            data.smilePayConnected = true;
+            if (SaveService.TrySave(data))
+            {
+                return true;
+            }
+            data.smilePayConnected = false;
+            return false;
+        }
+
+        public void OpenArchive()
+        {
+            ReturningFromArchive = true;
+            SceneManager.LoadScene("Memory");
+        }
+
+        public bool ConsumeArchiveReturn()
+        {
+            bool returning = ReturningFromArchive;
+            ReturningFromArchive = false;
+            return returning;
+        }
+
         public int XP => Experience.TotalXp;
         public int Energy => EnergySystem.Remaining;
 

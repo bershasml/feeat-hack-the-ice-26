@@ -75,28 +75,15 @@ namespace DeloUlybki.City
                 y += 36;
             }
 
-            var payment = Row("PaymentDemo", y, 106);
-            kit.Box(payment, Color.white, true);
-            LabelIn(payment, $"Демо · {game.Emulator.CurrentDate:dd.MM.yyyy}", 4, 23, 15, true, kit.Accent, TextAlignmentOptions.Left);
-            LabelIn(payment, "Банковские операции эмулируются", 27, 20, 13, false, kit.Ink, TextAlignmentOptions.Left);
-            var actions = CityUiKit.Rect("Actions", payment);
-            CityUiKit.TopRow(actions, 54, 43, 6, 6);
-            var pay = CityUiKit.Rect("Pay", actions);
-            CityUiKit.RowFraction(pay, 0, .54f);
-            bool paid = game.Emulator.HasPaidCurrentDay();
-            kit.Button(pay, paid ? "Оплата учтена" : "Оплата улыбкой", () =>
+            if (!game.IsSmilePayConnected)
             {
-                caseMessage = game.Emulator.TryPay() ? "День оплаты зарегистрирован" : "Оплата не зарегистрирована";
-                Refresh();
-            }, !paid, 14).interactable = !paid;
-            var tomorrow = CityUiKit.Rect("NextDay", actions);
-            CityUiKit.RowFraction(tomorrow, .54f, 1);
-            kit.Button(tomorrow, "Следующий день", () =>
+                kit.Button(Row("ReviewOffer", y, 46), "Условия и демоподключение", () => Navigate(ScreenView.Benefit), true);
+                y += 54;
+            }
+            else
             {
-                caseMessage = game.Emulator.NextDay() ? "" : "Не удалось сохранить дату";
-                Refresh();
-            }, false, 14);
-            y += 114;
+                y = DrawPaymentControls(y);
+            }
 
             if (progress != null)
             {
@@ -136,6 +123,37 @@ namespace DeloUlybki.City
                 y += 36;
             }
             return y + 8;
+        }
+
+        private float DrawPaymentControls(float y)
+        {
+            var payment = Row("PaymentDemo", y, 106);
+            kit.Box(payment, Color.white, true);
+            LabelIn(payment, $"Демо · {game.Emulator.CurrentDate:dd.MM.yyyy}", 4, 23, 15, true, kit.Accent, TextAlignmentOptions.Left);
+            LabelIn(payment, "Банковские операции эмулируются", 27, 20, 13, false, kit.Ink, TextAlignmentOptions.Left);
+            var actions = CityUiKit.Rect("Actions", payment);
+            CityUiKit.TopRow(actions, 54, 43, 6, 6);
+            var pay = CityUiKit.Rect("Pay", actions);
+            CityUiKit.RowFraction(pay, 0, .54f);
+            bool paid = game.Emulator.HasPaidCurrentDay();
+            kit.Button(pay, paid ? "Оплата учтена" : "Оплата улыбкой", () =>
+            {
+                caseMessage = game.Emulator.TryPay() ? "День оплаты зарегистрирован" : "Оплата не зарегистрирована";
+                Refresh();
+            }, !paid, 14).interactable = !paid;
+            var tomorrow = CityUiKit.Rect("NextDay", actions);
+            CityUiKit.RowFraction(tomorrow, .54f, 1);
+            kit.Button(tomorrow, "Следующий день", () =>
+            {
+                caseMessage = game.Emulator.NextDay() ? "" : "Не удалось сохранить дату";
+                Refresh();
+            }, false, 14);
+            if (view == ScreenView.Benefit && caseMessage.Length > 0)
+            {
+                Label(caseMessage, y + 108, 30, 14);
+                return y + 142;
+            }
+            return y + 114;
         }
     }
 }

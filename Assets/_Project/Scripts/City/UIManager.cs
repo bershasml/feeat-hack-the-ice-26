@@ -12,7 +12,7 @@ namespace DeloUlybki.City
     [DisallowMultipleComponent]
     public sealed partial class UIManager : MonoBehaviour
     {
-        private enum ScreenView { Home, Map, Tasks, Profile, Challenges, Building, Settings }
+        private enum ScreenView { Home, Map, Tasks, Profile, Challenges, Building, Settings, Onboarding, Benefit, Puzzles }
         private enum BuildingTab { Quests, Bonuses }
 
         private const string MotionKey = "delo_ulybki.reduce_motion";
@@ -111,10 +111,13 @@ namespace DeloUlybki.City
             Find<Button>("ChallengeCard").onClick.AddListener(() => Navigate(ScreenView.Challenges));
             miniGames.CityCompleted += CompleteMiniGame;
             miniGames.CityCloseRequested += CloseMiniGame;
+            miniGames.OnFreeClosed += RefreshMapInput;
             miniGames.PanelRoot.SetAsLastSibling();
 
             initialized = true;
-            SetView(ScreenView.Home);
+            SetView(game.ConsumeArchiveReturn() ? ScreenView.Puzzles
+                : game.HasSeenOnboarding || game.Investigations.GetProgress(CaseId) != null || game.Payments.TotalPaymentDays > 0
+                    ? ScreenView.Home : ScreenView.Onboarding);
         }
 
         private void OnEnable()
@@ -182,6 +185,11 @@ namespace DeloUlybki.City
         private void OnBack()
         {
             if (transitions.Busy) return;
+            if (view == ScreenView.Onboarding)
+            {
+                EndOnboarding(false);
+                return;
+            }
             if (miniGames.IsOpen) { miniGames.Close(); return; }
             if (view == ScreenView.Settings) { SetView(beforeSettings); return; }
             if (view == ScreenView.Building) { Navigate(ScreenView.Map); return; }
@@ -204,7 +212,7 @@ namespace DeloUlybki.City
             (view == ScreenView.Settings && (beforeSettings == ScreenView.Map || beforeSettings == ScreenView.Building));
 
         private void ApplyInsets() =>
-            CityUiKit.Stretch(body, 0, 76 + Mathf.Max(0f, safeBottom), 0, HudVisible ? 108 : 48);
+            CityUiKit.Stretch(body, 0, (view == ScreenView.Onboarding ? 12 : 76) + Mathf.Max(0f, safeBottom), 0, HudVisible ? 108 : 48);
 
         private void BuildHud(Button settings)
         {
@@ -266,7 +274,7 @@ namespace DeloUlybki.City
             WireTab(0, "Главная", "nav_home", () => Navigate(ScreenView.Home));
             WireTab(1, "Дела", "nav_cases", () => Navigate(ScreenView.Tasks));
             WireTab(2, "Карта", "nav_map", () => Navigate(ScreenView.Map));
-            WireTab(3, "Команда", "nav_team", () => Navigate(ScreenView.Challenges));
+            WireTab(3, "Выгода", "icon_gift", () => Navigate(ScreenView.Benefit));
             WireTab(4, "Профиль", "nav_profile", () =>
             {
                 if (view != ScreenView.Profile) showAchievements = false;
@@ -396,7 +404,7 @@ namespace DeloUlybki.City
             }
         }
 
-        private bool CanNavigate => !transitions.Busy && !miniGames.IsOpen;
+        private bool CanNavigate => !transitions.Busy && !miniGames.IsOpen && view != ScreenView.Onboarding;
 
         private void Navigate(ScreenView target)
         {
@@ -460,6 +468,7 @@ namespace DeloUlybki.City
             view = next;
             // Старые объекты главной остаются в сцене скрытыми, главная теперь рисуется в коде (DrawHome)
             foreach (var item in home) item.SetActive(false);
+            nav.gameObject.SetActive(view != ScreenView.Onboarding);
             if (hud != null) foreach (var item in hud) item.SetActive(HudVisible);
             ApplyInsets();
             map.gameObject.SetActive(view == ScreenView.Map);
@@ -478,7 +487,7 @@ namespace DeloUlybki.City
             RefreshGamification();
             int selected = view == ScreenView.Home ? 0 : view == ScreenView.Tasks ? 1 :
                 view == ScreenView.Map || view == ScreenView.Building ? 2 :
-                view == ScreenView.Challenges ? 3 : view == ScreenView.Profile ? 4 : -1;
+                view == ScreenView.Challenges || view == ScreenView.Benefit ? 3 : view == ScreenView.Profile ? 4 : -1;
             for (int i = 0; i < navLabels.Length; i++)
             {
                 if (navLabels[i] == null) continue;
@@ -506,6 +515,9 @@ namespace DeloUlybki.City
                 case ScreenView.Home: height = DrawHome(); break;
                 case ScreenView.Tasks: height = DrawTasks(); break;
                 case ScreenView.Profile: height = DrawProfile(); break;
+                case ScreenView.Onboarding: height = DrawOnboarding(); break;
+                case ScreenView.Benefit: height = DrawBenefit(); break;
+                case ScreenView.Puzzles: height = DrawFreePuzzles(); break;
                 case ScreenView.Challenges: height = DrawChallenges(); break;
                 case ScreenView.Building: height = DrawBuilding(); break;
                 default: height = DrawSettings(); break;
@@ -569,7 +581,7 @@ namespace DeloUlybki.City
 
         private float DrawChallenges()
         {
-            Heading("Команда");
+            Heading("Игровые награды");
             float y = 66f;
 
             var card = Row("Weekly", y, 176);
@@ -599,13 +611,6 @@ namespace DeloUlybki.City
                 () => ShowOutcome(quests.ClaimCashback()), quests.CanClaimCashback, 13).interactable = quests.CanClaimCashback;
             y += 126f;
 
-            Label("Рейтинг друзей", y, 26, 17, true);
-            y += 32;
-            y = DrawFriendRows(y);
-            y += 10;
-            Label("Рейтинг городов", y, 26, 17, true);
-            y += 32;
-            y = DrawCityRows(y);
             return y + 8;
         }
 

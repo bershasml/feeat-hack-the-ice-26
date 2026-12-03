@@ -156,7 +156,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: -697}
-  m_SizeDelta: {x: 160, y: 30}
+  m_SizeDelta: {x: 370, y: 82}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &80290936
 MonoBehaviour:
@@ -287,7 +287,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 661}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 860, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &129792494
 MonoBehaviour:
@@ -309,17 +309,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Progress: '
+  m_text: Пары
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c06a136a6d19b594c999643552b3f982, type: 2}
-  m_sharedMaterial: {fileID: 1824730950636887957, guid: c06a136a6d19b594c999643552b3f982, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
+  m_sharedMaterial: {fileID: 7982660695736945744, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4281551391
+  m_fontColor: {r: 0.12, g: 0.29, b: 0.20, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -335,9 +335,9 @@ MonoBehaviour:
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 40
-  m_fontSizeBase: 40
+    rgba: 4281551391
+  m_fontSize: 46
+  m_fontSizeBase: 46
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 9
@@ -421,10 +421,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1533011661}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1080, y: 1920}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &382915006
 MonoBehaviour:
@@ -439,7 +439,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 1}
+  m_Color: {r: 0.98, g: 0.96, b: 0.88, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -591,7 +591,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 559}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 860, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &426549446
 MonoBehaviour:
@@ -613,17 +613,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Attempts: '
+  m_text: Попытки
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c06a136a6d19b594c999643552b3f982, type: 2}
-  m_sharedMaterial: {fileID: 1824730950636887957, guid: c06a136a6d19b594c999643552b3f982, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
+  m_sharedMaterial: {fileID: 7982660695736945744, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4281551391
+  m_fontColor: {r: 0.12, g: 0.29, b: 0.20, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -639,9 +639,9 @@ MonoBehaviour:
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 40
-  m_fontSizeBase: 40
+    rgba: 4281551391
+  m_fontSize: 46
+  m_fontSizeBase: 46
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 9
@@ -727,6 +727,14 @@ MonoBehaviour:
   progressText: {fileID: 129792494}
   attemptsText: {fileID: 426549446}
   resultText: {fileID: 1323521589}
+  itemSprites:
+  - {fileID: 21300000, guid: 74c58f66e16c497580bad927564052ca, type: 3}
+  - {fileID: 21300000, guid: 9efa2201bea1400184e66ad0d45bb787, type: 3}
+  - {fileID: 21300000, guid: 09401040b2114ae7a74c3b518179f395, type: 3}
+  - {fileID: 21300000, guid: 45d4e5c6792d40cba61ce9a6e279d860, type: 3}
+  - {fileID: 21300000, guid: 58392ea6113b4f11ba6d61067b5e8477, type: 3}
+  - {fileID: 21300000, guid: e7ddb3cfb35e42b5ae251bd39c4ade65, type: 3}
+  cardBack: {fileID: 21300000, guid: 0f3fb50d1c6eb0c43bf3869508134b7d, type: 3}
   closeDelay: 0.8
 --- !u!4 &694641648
 Transform:
@@ -800,10 +808,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Back
+  m_text: В город
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c06a136a6d19b594c999643552b3f982, type: 2}
-  m_sharedMaterial: {fileID: 1824730950636887957, guid: c06a136a6d19b594c999643552b3f982, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
+  m_sharedMaterial: {fileID: 7982660695736945744, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -826,9 +834,9 @@ MonoBehaviour:
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 24
-  m_fontSizeBase: 24
+    rgba: 4281551391
+  m_fontSize: 34
+  m_fontSizeBase: 34
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 9
@@ -936,7 +944,7 @@ MonoBehaviour:
   m_ChildAlignment: 4
   m_StartCorner: 0
   m_StartAxis: 0
-  m_CellSize: {x: 150, y: 300}
+  m_CellSize: {x: 199, y: 220}
   m_Spacing: {x: 15, y: 15}
   m_Constraint: 1
   m_ConstraintCount: 4
@@ -975,7 +983,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: -546}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 860, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1323521589
 MonoBehaviour:
@@ -997,17 +1005,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Result: '
+  m_text: ''
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c06a136a6d19b594c999643552b3f982, type: 2}
-  m_sharedMaterial: {fileID: 1824730950636887957, guid: c06a136a6d19b594c999643552b3f982, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
+  m_sharedMaterial: {fileID: 7982660695736945744, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4281551391
+  m_fontColor: {r: 0.12, g: 0.29, b: 0.20, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1023,9 +1031,9 @@ MonoBehaviour:
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 40
-  m_fontSizeBase: 40
+    rgba: 4281551391
+  m_fontSize: 46
+  m_fontSizeBase: 46
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 9
@@ -1112,7 +1120,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 778}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 860, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1396368872
 MonoBehaviour:
@@ -1134,17 +1142,17 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Memory
+  m_text: Архив улик
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c06a136a6d19b594c999643552b3f982, type: 2}
-  m_sharedMaterial: {fileID: 1824730950636887957, guid: c06a136a6d19b594c999643552b3f982, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
+  m_sharedMaterial: {fileID: 7982660695736945744, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4281551391
+  m_fontColor: {r: 0.12, g: 0.29, b: 0.20, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1160,9 +1168,9 @@ MonoBehaviour:
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 40
-  m_fontSizeBase: 40
+    rgba: 4281551391
+  m_fontSize: 46
+  m_fontSizeBase: 46
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 9
@@ -1271,10 +1279,10 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Restart
+  m_text: Новая партия
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: c06a136a6d19b594c999643552b3f982, type: 2}
-  m_sharedMaterial: {fileID: 1824730950636887957, guid: c06a136a6d19b594c999643552b3f982, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
+  m_sharedMaterial: {fileID: 7982660695736945744, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1297,9 +1305,9 @@ MonoBehaviour:
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontSize: 24
-  m_fontSizeBase: 24
+    rgba: 4281551391
+  m_fontSize: 34
+  m_fontSizeBase: 34
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 9
@@ -1620,8 +1628,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -787}
-  m_SizeDelta: {x: 160, y: 30}
+  m_AnchoredPosition: {x: 0, y: -808}
+  m_SizeDelta: {x: 370, y: 82}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2026170614
 MonoBehaviour:
@@ -1667,9 +1675,9 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 1898342615}
-        m_TargetAssemblyTypeName: Ulybograd.UI.Navigation.SceneLoader, Assembly-CSharp
-        m_MethodName: LoadMain
+      - m_Target: {fileID: 694641647}
+        m_TargetAssemblyTypeName: Ulybograd.Features.MiniGames.Memory.MemoryController, Assembly-CSharp
+        m_MethodName: ReturnToCity
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

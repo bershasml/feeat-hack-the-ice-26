@@ -25,7 +25,7 @@ namespace DeloUlybki.App
                 return;
             }
 
-            if (Auth.IsAuthenticated && navigator.HasScreen(mainScreenId))
+            if ((Auth.IsAuthenticated || Ulybograd.Core.GameManager.Instance?.ReturningFromArchive == true) && navigator.HasScreen(mainScreenId))
             {
                 navigator.Show(mainScreenId);
                 return;

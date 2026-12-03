@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using Ulybograd.Core;
+using UnityEngine.SceneManagement;
 
 namespace Ulybograd.Features.MiniGames.Memory
 {
@@ -21,19 +22,29 @@ namespace Ulybograd.Features.MiniGames.Memory
         private MemoryGame game;
         private Button[] buttons;
 
-        private readonly string[] symbols =
+        [SerializeField] private Sprite[] itemSprites;
+        [SerializeField] private Sprite cardBack;
+        private Image[] cardIcons;
+        private bool victoryHandled;
+
+        private static readonly Color ClosedColor = new Color32(31, 103, 75, 255);
+        private static readonly Color OpenColor = new Color32(255, 252, 240, 255);
+        private static readonly Color MatchedColor = new Color32(216, 240, 219, 255);
+
+        private void Update()
         {
-            "A", "B", "C", "D", "E", "F"
-        };
+#if ENABLE_INPUT_SYSTEM
+            if (UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            {
+                ReturnToCity();
+            }
+#endif
+        }
 
-        private readonly Color closedColor =
-            new Color32(37, 75, 86, 255);
-
-        private readonly Color openColor =
-            new Color32(230, 235, 240, 255);
-
-        private readonly Color matchedColor =
-            new Color32(22, 163, 74, 255);
+        public void ReturnToCity()
+        {
+            SceneManager.LoadScene(GameManager.Instance?.ReturningFromArchive == true ? "App" : "Main");
+        }
 
         private void Start()
         {
@@ -45,6 +56,7 @@ namespace Ulybograd.Features.MiniGames.Memory
             StopAllCoroutines();
 
             game = new MemoryGame(6);
+            victoryHandled = false;
 
             if (buttons == null)
             {
@@ -59,6 +71,7 @@ namespace Ulybograd.Features.MiniGames.Memory
         private void CreateBoard()
         {
             buttons = new Button[game.CardCount];
+            cardIcons = new Image[game.CardCount];
 
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -74,6 +87,15 @@ namespace Ulybograd.Features.MiniGames.Memory
                     () => SelectCard(index));
 
                 buttons[i] = button;
+                button.name = "Card " + index;
+                var icon = new GameObject("Item", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                icon.rectTransform.SetParent(button.transform, false);
+                icon.rectTransform.anchorMin = new Vector2(.14f, .14f);
+                icon.rectTransform.anchorMax = new Vector2(.86f, .86f);
+                icon.rectTransform.offsetMin = icon.rectTransform.offsetMax = Vector2.zero;
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+                cardIcons[i] = icon;
             }
         }
 
@@ -118,32 +140,33 @@ namespace Ulybograd.Features.MiniGames.Memory
                 bool open = game.IsOpen(i);
                 bool matched = game.IsMatched(i);
 
-                text.text = open
-                    ? symbols[game.GetCard(i)]
-                    : "?";
-
-                text.color = open && !matched
-                    ? Color.black
-                    : Color.white;
-
-                button.image.color = matched
-                    ? matchedColor
-                    : open ? openColor : closedColor;
+                Sprite sprite = open
+                    ? itemSprites != null && game.GetCard(i) < itemSprites.Length ? itemSprites[game.GetCard(i)] : null
+                    : cardBack;
+                cardIcons[i].sprite = sprite;
+                cardIcons[i].enabled = sprite != null;
+                text.text = sprite != null ? "" : open ? (game.GetCard(i) + 1).ToString() : "?";
+                text.color = open ? ClosedColor : Color.white;
+                button.image.color = matched ? MatchedColor : open ? OpenColor : ClosedColor;
 
                 button.interactable =
                     !open && !game.IsWaiting && !game.IsWon;
             }
 
             progressText.text =
-                $"{game.FoundPairs}/{game.PairCount}";
+                $"Пары  {game.FoundPairs}/{game.PairCount}";
 
-            attemptsText.text =
-                game.Attempts.ToString();
+            attemptsText.text = $"Попытки  {game.Attempts}";
         }
 
         private void HandleVictory()
         {
-            resultText.text = "Победа!";
+            if (victoryHandled)
+            {
+                return;
+            }
+            victoryHandled = true;
+            resultText.text = "Все пары найдены!";
 
             GameManager manager = GameManager.Instance;
 

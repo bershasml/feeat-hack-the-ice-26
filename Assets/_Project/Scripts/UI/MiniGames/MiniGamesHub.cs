@@ -21,6 +21,13 @@ namespace DeloUlybki.UI.MiniGames
         public RectTransform PanelRoot => (RectTransform)root.transform;
         public event Action<MiniGameResult> CityCompleted;
         public event Action CityCloseRequested;
+        public event Action OnFreeClosed;
+
+        public void PlayFree(MiniGameKind kind)
+        {
+            root.SetActive(true);
+            StartGame(kind);
+        }
 
         private void Awake()
         {
@@ -59,7 +66,11 @@ namespace DeloUlybki.UI.MiniGames
                 CityCloseRequested?.Invoke();
                 return;
             }
-            if (root != null) root.SetActive(false);
+            if (root != null)
+            {
+                root.SetActive(false);
+            }
+            OnFreeClosed?.Invoke();
         }
 
         public void BeginCityGame(MiniGameKind kind, string taskId, int variant, DateTime? day = null)
@@ -85,7 +96,11 @@ namespace DeloUlybki.UI.MiniGames
         private void HandleClose()
         {
             if (cityGame) CityCloseRequested?.Invoke();
-            else gamePanel.Close();
+            else
+            {
+                gamePanel.Close();
+                Close();
+            }
         }
 
         private void ShowMenu()
