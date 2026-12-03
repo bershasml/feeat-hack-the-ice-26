@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DeloUlybki.UI.Components;
 using UnityEngine;
 
 namespace DeloUlybki.City
@@ -12,10 +13,27 @@ namespace DeloUlybki.City
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
         private static Sprite circle;
 
-        public static Sprite Get(string name) => Load("CityIcons/" + name, true);
+        public static Sprite Get(string name)
+        {
+            string designIcon = name switch
+            {
+                "hud_bell" => "bell",
+                "stat_flame" => "streak",
+                "stat_star" => "experience",
+                "stat_clue" => "clues",
+                "icon_chevron" => "chevron",
+                "star_solid" => "level-star",
+                "nav_cases" => "cases",
+                "nav_map" => "map-tab",
+                "icon_gift" => "rewards",
+                "nav_puzzles" => "puzzles",
+                _ => null
+            };
+            return designIcon != null ? BureauStyle.Icon(designIcon) : Load("CityIcons/" + name, true);
+        }
 
         /// <summary>Картинки макета (логотип, персонажи) из Resources/UiArt. Нет файла — вернёт null.</summary>
-        public static Sprite Art(string name) => Load("UiArt/" + name, false);
+        public static Sprite Art(string name) => BureauStyle.Art(name) ?? Load("UiArt/" + name, false);
 
         private static Sprite Load(string path, bool warn)
         {

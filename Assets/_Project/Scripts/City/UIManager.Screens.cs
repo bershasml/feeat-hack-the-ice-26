@@ -12,7 +12,8 @@ namespace DeloUlybki.City
     /// </summary>
     public sealed partial class UIManager
     {
-        private const int CharacterCount = 6;
+        private static readonly string[] CharacterNames = { "Лупик", "Фрост", "Блик" };
+        private static readonly string[] CharacterArt = { "lupik-transparent-onboarding", "frost", "blik" };
 
         private static readonly Color HeroFill = new Color32(0xDD, 0xEE, 0xDF, 255);
         private static readonly Color SoftGreen = new Color32(0xE3, 0xEE, 0xDE, 255);
@@ -167,17 +168,12 @@ namespace DeloUlybki.City
 
             // Шапка: логотип слева, колокольчик справа
             var header = Slot(page, "Header", 6, 44);
-            // Логотип: лупа с улыбкой и подпись светлым капсом
-            IconAt(header, "logo_mark", Color.white, 0, 0, 46);
-            var brand = SayAt(header, 56, 0, 150, 46, "БЮРО\nУЛЫБОК", 17, false, kit.Ink);
-            brand.characterSpacing = 3f;
-            brand.lineSpacing = -12f;
-            brand.alignment = TextAlignmentOptions.MidlineLeft;
+            Pic(At(header, "Logo", 0, 0, 134, 44), CityIcons.Art("bureau-logo"), Color.white);
 
             // Колокольчик: открывает «Команду»; зелёная точка, если есть что забрать
             var bell = AtRight(header, "Bell", 0, 0, 44, 44);
             Tappable(bell, kit.Box(bell, Color.white, true), () => Navigate(ScreenView.Benefit));
-            IconCenter(bell, "hud_bell", kit.Ink, 22);
+            IconCenter(bell, "hud_bell", Color.white, 22);
             if (quests.CanClaimGift || quests.CanClaimChallenge || quests.CanClaimCashback)
                 Disc(AtRight(bell, "Dot", 9, 8, 10, 10), kit.Accent);
 
@@ -209,7 +205,7 @@ namespace DeloUlybki.City
             var level = Panel(page, "Level", 404, 84, Color.white, true);
             var star = At(level, "StarBox", 14, 16, 52, 52);
             kit.Box(star, GoldFill);
-            IconCenter(star, "star_solid", Gold, 28);
+            IconCenter(star, "star_solid", Color.white, 28);
             SayAt(level, 80, 14, 200, 22, "Уровень " + quests.Level + " · " + game.Experience.Rank, 16, true, kit.Ink);
             int toNext = 100 - quests.LevelProgress;
             SayAt(level, 80, 36, 220, 16, "Ещё " + toNext + " XP до уровня " + (quests.Level + 1), 11, false, kit.Muted);
@@ -223,7 +219,7 @@ namespace DeloUlybki.City
             Tile(tiles, 0, "Мои дела", "nav_cases", new Color32(0xD6, 0xF0, 0xE3, 255), kit.Accent, () => Navigate(ScreenView.Tasks));
             Tile(tiles, 1, "Город", "nav_map", new Color32(0xE6, 0xE1, 0xF9, 255), new Color32(0x8E, 0x6B, 0xD9, 255), () => Navigate(ScreenView.Map));
             Tile(tiles, 2, "Награды", "icon_gift", new Color32(0xFD, 0xEB, 0xD0, 255), new Color32(0xF0, 0x95, 0x3A, 255), ShowAchievements);
-            Tile(tiles, 3, "Игры", "map_bureau", new Color32(0xC9, 0xE6, 0xFA, 255), new Color32(0x0C, 0x8C, 0xE9, 255),
+            Tile(tiles, 3, "Игры", "nav_puzzles", new Color32(0xC9, 0xE6, 0xFA, 255), new Color32(0x0C, 0x8C, 0xE9, 255),
                 () => Navigate(ScreenView.Puzzles));
 
             // Достижения
@@ -311,7 +307,7 @@ namespace DeloUlybki.City
 
             // Карточка игрока
             var card = Panel(page, "Player", 64, 160, Color.white, true);
-            Sprite avatar = CityIcons.Art("avatar_detective");
+            Sprite avatar = CityIcons.Art("lupik-profile-avatar");
             var avatarRect = At(card, "Avatar", 16, 16, 84, 84);
             if (avatar != null) Pic(avatarRect, avatar, Color.white);
             else Disc(avatarRect, SoftGreen);
@@ -349,22 +345,16 @@ namespace DeloUlybki.City
             SayAt(ach, 16, 112, 280, 18, "Получено " + quests.CompletedCount + " из " + QuestSystem.Achievements.Count,
                 11, false, kit.Muted);
 
-            // Коллекция персонажей
-            var collection = Panel(page, "Collection", 546, 128, Color.white, true);
-            SayAt(collection, 16, 12, 240, 26, "Коллекция персонажей", 18, true, kit.Ink);
-            var counter = AtRight(collection, "Counter", 16, 12, 70, 26);
-            Write(counter, CharacterCount + " / " + CharacterCount, 14, true, kit.Accent, TextAlignmentOptions.Right);
-            var faces = Slot(collection, "Faces", 54, 56, 12, 12);
-            for (int i = 0; i < CharacterCount; i++)
+            var collection = Panel(page, "Collection", 546, 144, Color.white, true);
+            SayAt(collection, 16, 12, 240, 26, "Персонажи Бюро", 18, true, kit.Ink);
+            var faces = Slot(collection, "Faces", 44, 90, 12, 12);
+            for (int i = 0; i < CharacterNames.Length; i++)
             {
-                var cell = CityUiKit.Rect("Cell" + i, faces);
-                CityUiKit.RowFraction(cell, i / (float)CharacterCount, (i + 1) / (float)CharacterCount, 0);
-                var face = CityUiKit.Rect("Face", cell);
-                face.anchorMin = face.anchorMax = new Vector2(.5f, .5f);
-                face.sizeDelta = new Vector2(48, 48);
-                Sprite sprite = CityIcons.Art("char_" + (i + 1));
-                if (sprite != null) Pic(face, sprite, Color.white);
-                else Disc(face, Pastels[i % Pastels.Length]);
+                var cell = CityUiKit.Rect("Character" + i, faces);
+                CityUiKit.RowFraction(cell, i / (float)CharacterNames.Length, (i + 1) / (float)CharacterNames.Length, 4);
+                var face = Slot(cell, "Portrait", 0, 66, 5, 5);
+                Pic(face, CityIcons.Art(CharacterArt[i]), Color.white);
+                Write(Slot(cell, "Name", 68, 21), CharacterNames[i], 12, true, kit.Ink, TextAlignmentOptions.Center);
             }
             return 700;
         }

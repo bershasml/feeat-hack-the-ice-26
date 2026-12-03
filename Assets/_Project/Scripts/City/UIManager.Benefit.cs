@@ -45,13 +45,13 @@ namespace DeloUlybki.City
             {
                 case IntroStep.Invite:
                     Heading("Бюро улыбок");
-                    IntroArt("logo", 77);
+                    IntroArt("bureau-logo", 77);
                     Label("Улыбки исчезают. Городу нужен детектив!", 289, 76, 22, true);
                     kit.Button(Row("IntroNext", 384, 54), "Вступить в Бюро", () => AdvanceIntro(IntroStep.Detective), true);
                     return DrawSkip(456);
                 case IntroStep.Detective:
-                    Heading("Знакомство с детективом");
-                    IntroArt("avatar_detective", 77);
+                    Heading("Знакомься, Лупик");
+                    IntroArt("lupik-transparent-onboarding", 77);
                     Label("Ты — новый детектив Бюро. Начни с тренировки: найди одинаковые предметы в архиве.", 289, 76, 19);
                     kit.Button(Row("IntroNext", 384, 54), "Начать бесплатную игру", () =>
                     {
@@ -66,7 +66,7 @@ namespace DeloUlybki.City
                     return DrawSkip(DrawOffer(64, true));
                 default:
                     Heading("Демоподключение готово");
-                    IntroArt("case_folder", 77);
+                    IntroArt("blik", 77);
                     Label("Теперь можно отмечать дни с демооплатой. Начни расследование, чтобы получить тестовые бонусы.", 289, 84, 18);
                     kit.Button(Row("IntroCity", 392, 54), "В город и к расследованию", () => EndOnboarding(true), true);
                     return DrawSkip(462);
@@ -108,7 +108,7 @@ namespace DeloUlybki.City
                         RenderPage();
                     }
                 }, !open).interactable = !open && !practice.IsWaiting && !practice.IsWon;
-                string art = open ? (practice.GetCard(i) == 0 ? "case_folder" : "avatar_detective") : "logo";
+                string art = open ? (practice.GetCard(i) == 0 ? "case_folder" : "frost") : "welcome-mark";
                 CityUiKit.SpriteIcon(card, CityIcons.Art(art), 18);
             }
             if (practice.IsWaiting)
@@ -153,9 +153,9 @@ namespace DeloUlybki.City
             bool expired = days < required && progress != null &&
                 DateTime.TryParseExact(progress.startedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out DateTime start) && (game.Emulator.CurrentDate - start).Days >= window;
-            var card = Row("SmilePayOffer", y, 187);
-            kit.Box(card, Color.white, true);
-            LabelIn(card, $"{amount} тестовых бонусов Спасибо", 8, 43, 22, true, kit.Accent, TextAlignmentOptions.Left);
+            var card = Row("SmilePayOffer", y, 192);
+            kit.Box(card, DeloUlybki.UI.Components.BureauStyle.Mint, true);
+            LabelIn(card, $"{amount} тестовых бонусов Спасибо", 8, 43, 22, true, kit.Ink, TextAlignmentOptions.Left);
             LabelIn(card, $"Отметь {required} разных дня с оплатой улыбкой за первые {window} дней дела. Собери три улики и заверши расследование.",
                 53, 65, 16, false, kit.Ink, TextAlignmentOptions.Left);
             LabelIn(card, "После получения бонусы появятся здесь, в разделе «Выгода».",

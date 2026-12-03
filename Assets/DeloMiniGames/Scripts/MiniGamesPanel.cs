@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DeloUlybki.UI.Components;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,18 +21,20 @@ namespace DeloMiniGames
     // Attach to a RectTransform under the game's Canvas. No prefabs or third-party assets needed.
     public sealed partial class MiniGamesPanel : MonoBehaviour
     {
-        [SerializeField] private Font font;
+        [SerializeField] private TMP_FontAsset regularFont;
+        [SerializeField] private TMP_FontAsset boldFont;
+        [SerializeField] private Sprite buttonShape;
         [SerializeField] private string profileKey = "demo";
         public event Action<MiniGameResult> Completed;
         public event Action Closed;
         public event Action CloseRequested;
 
         private readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
-        private readonly Color ink = new Color32(28, 68, 54, 255);
-        private readonly Color cream = new Color32(253, 248, 230, 255);
-        private readonly Color green = new Color32(31, 103, 75, 255);
+        private readonly Color ink = BureauStyle.Ink;
+        private readonly Color cream = BureauStyle.Cream;
+        private readonly Color green = BureauStyle.Button;
         private readonly Color boardGreen = new Color32(52, 99, 82, 255);
-        private readonly Color pale = new Color32(226, 236, 214, 255);
+        private readonly Color pale = BureauStyle.Mint;
         private RectTransform root;
         private MiniGameKind kind;
         private string taskId;
@@ -124,14 +128,6 @@ namespace DeloMiniGames
             sprites.Add(name, sprite);
             return sprite;
         }
-        private Font GetFont()
-        {
-            if (font != null) return font;
-            try { font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); }
-            catch (ArgumentException) { font = Resources.GetBuiltinResource<Font>("Arial.ttf"); }
-            return font;
-        }
-
         // x/y/w/h are normalized in the parent, origin at top left.
         private static RectTransform Box(RectTransform parent, string name, float x, float y, float w, float h)
         {
@@ -152,14 +148,20 @@ namespace DeloMiniGames
             Image image = Fill(rect, Color.white);
             image.sprite = Art(name); image.preserveAspect = true;
         }
-        private Text Label(RectTransform parent, string value, float x, float y, float w, float h,
+        private TMP_Text Label(RectTransform parent, string value, float x, float y, float w, float h,
             int size = 34, Color? color = null, TextAnchor align = TextAnchor.MiddleCenter)
         {
             RectTransform rect = Box(parent, "Text", x, y, w, h);
-            Text text = rect.gameObject.AddComponent<Text>();
-            text.font = GetFont(); text.text = value; text.fontSize = size;
-            text.resizeTextForBestFit = true; text.resizeTextMinSize = 16; text.resizeTextMaxSize = size;
-            text.color = color ?? ink; text.alignment = align; text.raycastTarget = false;
+            var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = (size >= 40 ? boldFont : regularFont) ?? TMP_Settings.defaultFontAsset;
+            text.text = value;
+            text.fontSize = size * .9f;
+            text.fontSizeMin = 15;
+            text.fontSizeMax = text.fontSize;
+            text.enableAutoSizing = true;
+            text.color = color ?? ink;
+            text.alignment = align == TextAnchor.MiddleLeft ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center;
+            text.raycastTarget = false;
             return text;
         }
         private RectTransform Click(RectTransform parent, string name, float x, float y, float w, float h,
@@ -175,7 +177,13 @@ namespace DeloMiniGames
         private void ButtonAt(string value, float x, float y, float w, float h, Action action, bool primary = true)
         {
             RectTransform button = Click(root, value, x, y, w, h, primary ? green : pale, action);
-            Label(button, value, .025f, .03f, .95f, .94f, 33, primary ? Color.white : ink);
+            if (buttonShape != null)
+            {
+                var image = button.GetComponent<Image>();
+                image.sprite = buttonShape;
+                image.type = Image.Type.Sliced;
+            }
+            Label(button, value, .035f, .03f, .93f, .94f, 33, primary ? Color.white : ink);
         }
         private void ClearRoot()
         {
@@ -194,7 +202,9 @@ namespace DeloMiniGames
             fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fitter.aspectRatio = 1080f / 1920f;
             Fill(root, cream);
-            Label(root, "Дело улыбки", .04f, .015f, .61f, .045f, 43, ink, TextAnchor.MiddleLeft);
+            var logo = Fill(Box(root, "BureauLogo", .04f, .009f, .34f, .06f), Color.white);
+            logo.sprite = BureauStyle.Art("bureau-logo");
+            logo.preserveAspect = true;
             ButtonAt("Закрыть", .72f, .014f, .24f, .05f, RequestClose, false);
             switch (kind)
             {
@@ -225,7 +235,7 @@ namespace DeloMiniGames
                     {
                         if (hidden.Find(id)) { status = hidden.Ready ? "Все вещи найдены!" : "Найдено: " + item.name; Draw(); }
                     });
-                if (found) Label(target, "✓", .05f, 0, .9f, 1, 38, Color.white);
+                if (found) Label(target, "+", .05f, 0, .9f, 1, 38, Color.white);
             }
             Label(root, "Найдено " + hidden.Found.Count + " / " + c.targets.Length, .04f, .768f, .92f, .027f, 29);
             for (int i = 0; i < c.targets.Length; i++)
@@ -235,7 +245,7 @@ namespace DeloMiniGames
                 RectTransform tile = Box(root, "Target " + id, x, .798f, .29f, .095f);
                 Fill(tile, found ? pale : Color.white);
                 Picture(Box(tile, "Thumbnail", .13f, .035f, .74f, .64f), "find_" + id);
-                Label(tile, (found ? "✓ " : "") + hidden.Item(id).name, 0, .68f, 1, .31f, 24);
+                Label(tile, (found ? "+ " : "") + hidden.Item(id).name, 0, .68f, 1, .31f, 24);
             }
             Label(root, status, .04f, .897f, .92f, .039f, 26);
             string action = hidden.Returned ? "Следующий вызов" : hidden.Ready ? c.returnLabel : "Попросить подсказку";
@@ -262,9 +272,9 @@ namespace DeloMiniGames
                     : "Скоро открываемся! Соберите кофе и пакеты для гостей.");
             Label(root, message, .36f, .15f, .60f, .15f, 34);
             Picture(Box(root, "Coffee", .13f, .315f, .09f, .055f), "tile_coffee");
-            Label(root, match.Coffee == 0 ? "✓" : match.Coffee.ToString(), .23f, .315f, .15f, .055f, 42);
+            Label(root, match.Coffee == 0 ? "+" : match.Coffee.ToString(), .23f, .315f, .15f, .055f, 42);
             Picture(Box(root, "Bag", .57f, .315f, .09f, .055f), "tile_bag");
-            Label(root, match.Bags == 0 ? "✓" : match.Bags.ToString(), .67f, .315f, .15f, .055f, 42);
+            Label(root, match.Bags == 0 ? "+" : match.Bags.ToString(), .67f, .315f, .15f, .055f, 42);
             RectTransform grid = Box(root, "Board", .04f, .378f, .92f, .5175f);
             Fill(grid, green);
             string[] names = { "card", "wallet", "receipt", "coffee", "bag", "smile" };
@@ -305,7 +315,7 @@ namespace DeloMiniGames
         private void Key(string key)
         {
             if (word.Ended) return;
-            if (key == "⌫") word.Backspace();
+            if (key == "СТЕР") word.Backspace();
             else if (key == "ВВОД")
             {
                 if (!word.Submit()) { status = "Нужно ввести " + word.Current.word.Length + " букв."; Draw(); return; }
@@ -348,7 +358,7 @@ namespace DeloMiniGames
                     Label(tile, letter, 0, 0, 1, 1, 48, mark == LetterMark.Correct || mark == LetterMark.Absent ? Color.white : ink);
                     if (mark != LetterMark.Unused)
                     {
-                        Label(tile, mark == LetterMark.Correct ? "✓" : mark == LetterMark.Present ? "↔" : "·", .7f, 0, .28f, .25f, 21);
+                        Label(tile, mark == LetterMark.Correct ? "+" : mark == LetterMark.Present ? "~" : "·", .7f, 0, .28f, .25f, 21);
                         char ch = text[col]; if (!known.TryGetValue(ch, out LetterMark old) || (int)mark > (int)old) known[ch] = mark;
                     }
                 }
@@ -357,7 +367,7 @@ namespace DeloMiniGames
             string[][] keys = {
                 "Й Ц У К Е Н Г Ш Щ З Х Ъ".Split(' '),
                 "Ф Ы В А П Р О Л Д Ж Э".Split(' '),
-                "ВВОД Я Ч С М И Т Ь Б Ю Ё ⌫".Split(' ')
+                "ВВОД Я Ч С М И Т Ь Б Ю Ё СТЕР".Split(' ')
             };
             for (int r = 0; r < keys.Length; r++)
             {
@@ -367,7 +377,10 @@ namespace DeloMiniGames
                     string k = keys[r][i], normalized = WordGame.Normalize(k);
                     LetterMark mark = normalized.Length == 1 && known.TryGetValue(normalized[0], out LetterMark km) ? km : LetterMark.Unused;
                     RectTransform key = Click(root, "Key " + k, .02f + i * width, .846f + r * .033f, width - .003f, .031f, MarkColor(mark), () => Key(k));
-                    Label(key, k, 0, 0, 1, 1, k == "ВВОД" ? 21 : 28, mark == LetterMark.Correct || mark == LetterMark.Absent ? Color.white : ink);
+                    TMP_Text keyLabel = Label(key, k, 0, 0, 1, 1, k.Length > 1 ? 21 : 28,
+                        mark == LetterMark.Correct || mark == LetterMark.Absent ? Color.white : ink);
+                    keyLabel.textWrappingMode = TextWrappingModes.NoWrap;
+                    keyLabel.fontSizeMin = 9;
                 }
             }
             // A single lower navigation row. Additional state and keyboard guidance are above the board.

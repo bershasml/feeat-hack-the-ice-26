@@ -63,7 +63,6 @@ namespace DeloUlybki.City
         private string renderedDay;
         private float dayCheck;
         private float toastEnds;
-        private float safeBottom = -1;
 
         public void SetUp(CityMapArtwork cityArtwork, Button settings, Action logout)
         {
@@ -160,7 +159,6 @@ namespace DeloUlybki.City
         {
             if (!initialized || quests == null) return;
             float time = Time.unscaledTime;
-            UpdateSafeArea();
             if (time >= dayCheck)
             {
                 dayCheck = time + 1f;
@@ -196,23 +194,12 @@ namespace DeloUlybki.City
             if (view != ScreenView.Home) Navigate(ScreenView.Home);
         }
 
-        private void UpdateSafeArea()
-        {
-            Rect safe = UnityEngine.Screen.safeArea;
-            float inset = safe.yMin * root.rect.height / Mathf.Max(1f, UnityEngine.Screen.height);
-            if (Mathf.Approximately(inset, safeBottom)) return;
-            safeBottom = inset;
-            var position = nav.anchoredPosition;
-            nav.anchoredPosition = new Vector2(position.x, inset);
-            ApplyInsets();
-        }
-
         // Плашки монет/энергии нужны только на карте и в здании; на остальных экранах их нет
         private bool HudVisible => view == ScreenView.Map || view == ScreenView.Building ||
             (view == ScreenView.Settings && (beforeSettings == ScreenView.Map || beforeSettings == ScreenView.Building));
 
         private void ApplyInsets() =>
-            CityUiKit.Stretch(body, 0, (view == ScreenView.Onboarding ? 12 : 76) + Mathf.Max(0f, safeBottom), 0, HudVisible ? 108 : 48);
+            CityUiKit.Stretch(body, 0, view == ScreenView.Onboarding ? 12 : 76, 0, HudVisible ? 108 : 16);
 
         private void BuildHud(Button settings)
         {
@@ -493,7 +480,10 @@ namespace DeloUlybki.City
                 if (navLabels[i] == null) continue;
                 Color tint = i == selected ? kit.Accent : kit.Muted;
                 navLabels[i].color = tint;
-                if (navIcons[i] != null) navIcons[i].color = tint;
+                if (navIcons[i] != null)
+                {
+                    navIcons[i].color = i == 1 || i == 2 || i == 3 ? Color.white : tint;
+                }
                 if (navPills[i] != null) navPills[i].enabled = i == selected;
             }
             if (scroll.gameObject.activeSelf) RenderPage();

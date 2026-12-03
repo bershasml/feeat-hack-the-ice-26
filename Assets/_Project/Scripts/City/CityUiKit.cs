@@ -1,4 +1,5 @@
 using System;
+using DeloUlybki.UI.Components;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,18 +16,20 @@ namespace DeloUlybki.City
         public readonly Sprite Card;
         public readonly Sprite Border;
         public readonly TMP_FontAsset Bold;
+        public readonly TMP_FontAsset Heading;
         public readonly TMP_FontAsset Regular;
 
         public CityUiKit(Image canvasBackground, Image button, Image border, TMP_Text title, TMP_Text subtitle, TMP_Text tab)
         {
             Cream = canvasBackground.color;
-            Ink = title.color;
-            Accent = button.color;
-            Muted = tab.color;
+            Ink = BureauStyle.Ink;
+            Accent = BureauStyle.Accent;
+            Muted = BureauStyle.Muted;
             Outline = border.color;
             Card = button.sprite;
             Border = border.sprite;
-            Bold = title.font;
+            Heading = title.font;
+            Bold = tab.font;
             Regular = subtitle.font;
         }
 
@@ -83,7 +86,7 @@ namespace DeloUlybki.City
             RectTransform rect = Rect("Label", parent);
             Stretch(rect, 5, 0, 5);
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-            text.font = bold ? Bold : Regular;
+            text.font = bold ? (size >= 26 ? Heading : Bold) : Regular;
             text.text = value;
             text.fontSize = size;
             text.fontSizeMax = size;
@@ -97,7 +100,7 @@ namespace DeloUlybki.City
 
         public Button Button(RectTransform rect, string label, Action click, bool primary = false, float size = 15)
         {
-            Image image = Box(rect, primary ? Accent : Color.white, !primary, true);
+            Image image = Box(rect, primary ? BureauStyle.Button : Color.white, !primary, true);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.onClick.AddListener(() => click());

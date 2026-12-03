@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TMPro;
 using Ulybograd.Core;
 using UnityEngine.SceneManagement;
+using DeloUlybki.UI.Components;
 
 namespace Ulybograd.Features.MiniGames.Memory
 {
@@ -27,9 +28,9 @@ namespace Ulybograd.Features.MiniGames.Memory
         private Image[] cardIcons;
         private bool victoryHandled;
 
-        private static readonly Color ClosedColor = new Color32(31, 103, 75, 255);
-        private static readonly Color OpenColor = new Color32(255, 252, 240, 255);
-        private static readonly Color MatchedColor = new Color32(216, 240, 219, 255);
+        private static readonly Color ClosedColor = BureauStyle.Mint;
+        private static readonly Color OpenColor = BureauStyle.Cream;
+        private static readonly Color MatchedColor = new Color32(168, 223, 191, 255);
 
         private void Update()
         {
@@ -48,6 +49,20 @@ namespace Ulybograd.Features.MiniGames.Memory
 
         private void Start()
         {
+            var canvas = grid.GetComponentInParent<Canvas>().transform;
+            int children = canvas.childCount;
+            var safe = new GameObject("SafeArea", typeof(RectTransform), typeof(ScreenSafeArea)).GetComponent<RectTransform>();
+            safe.SetParent(canvas, false);
+            ScreenSafeArea.Apply(safe, Screen.safeArea, new Vector2Int(Screen.width, Screen.height));
+            for (int i = children - 1; i >= 0; i--)
+            {
+                Transform child = canvas.GetChild(i);
+                if (child.name != "Background")
+                {
+                    child.SetParent(safe, false);
+                    child.SetAsFirstSibling();
+                }
+            }
             NewGame();
         }
 
@@ -146,7 +161,7 @@ namespace Ulybograd.Features.MiniGames.Memory
                 cardIcons[i].sprite = sprite;
                 cardIcons[i].enabled = sprite != null;
                 text.text = sprite != null ? "" : open ? (game.GetCard(i) + 1).ToString() : "?";
-                text.color = open ? ClosedColor : Color.white;
+                text.color = BureauStyle.Ink;
                 button.image.color = matched ? MatchedColor : open ? OpenColor : ClosedColor;
 
                 button.interactable =

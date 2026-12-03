@@ -30,39 +30,40 @@ namespace DeloUlybki.Editor
 
         // Меняется при правках генератора: после рекомпиляции сцена
         // пересоберётся сама, без ручного запуска меню.
-        private const string BuilderVersion = "gam-1";
+        private const string BuilderVersion = "bureau-visual-1";
         private const string BuilderVersionKey = "DeloUlybki.SceneBuilderVersion";
 
         private const string FontsDir = "Assets/_Project/Fonts";
         private const string GeneratedFontsDir = "Assets/_Project/Fonts/Generated";
         private const string SpritesDir = "Assets/_Project/UI/Generated";
         private const string ResourcesDir = "Assets/_Project/Resources";
-        private const string LogoSpritePath = "Assets/_Project/UI/Generated/logo_magnifier.png";
         private const string FontRegularPath = FontsDir + "/Nunito-Regular.ttf";
         private const string FontBoldPath = FontsDir + "/Nunito-Bold.ttf";
-        private const string FontScriptPath = FontsDir + "/Caveat-Variable.ttf";
+        private const string FontScriptPath = FontsDir + "/Marmelad-Regular.ttf";
 
         private const string FontRegularAsset = GeneratedFontsDir + "/Nunito-Regular SDF.asset";
         private const string FontBoldAsset = GeneratedFontsDir + "/Nunito-Bold SDF.asset";
-        private const string FontScriptAsset = GeneratedFontsDir + "/Caveat SDF.asset";
+        private const string FontScriptAsset = GeneratedFontsDir + "/Marmelad SDF.asset";
+        private const string FontHeadingPath = GeneratedFontsDir + "/Nunito-ExtraBold.ttf";
+        private const string FontHeadingAsset = GeneratedFontsDir + "/Nunito-ExtraBold SDF.asset";
 
         private const string CharSet =
             "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ" +
             "абвгдеёжзийклмнопрстуфхцчшщъыьэюя" +
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" +
-            "0123456789 .,!?—–-+:/()%№@#*«»\"'‹›";
+            "0123456789 .,!?—–-+:/()%№@#*«»\"'‹›·•×";
 
         // Палитра из макета (пипетка по скриншоту).
-        private static readonly Color Cream = Hex("FFF9EF");
-        private static readonly Color Green = Hex("21A666");
-        private static readonly Color DarkGreen = Hex("216445");
+        private static readonly Color Cream = BureauStyle.Cream;
+        private static readonly Color Green = BureauStyle.Accent;
+        private static readonly Color DarkGreen = BureauStyle.Ink;
         private static readonly Color LightGreen = Hex("90CFAA");
         private static readonly Color Gold = Hex("FECA50");
         private static readonly Color Blue = Hex("0C8CE9");
         private static readonly Color FieldBorder = Hex("EBEBEB");
         private static readonly Color DividerColor = Hex("F3EFE8");
-        private static readonly Color GrayText = Hex("9E9E9E");
-        private static readonly Color SoftGreen = Hex("E3EEDE");
+        private static readonly Color GrayText = BureauStyle.Muted;
+        private static readonly Color SoftGreen = BureauStyle.Mint;
         private static readonly Color White = Color.white;
 
         private static Sprite _roundLargeFill;
@@ -370,7 +371,7 @@ namespace DeloUlybki.Editor
             CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(390f, 844f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             scaler.matchWidthOrHeight = 0.5f;
             scaler.referencePixelsPerUnit = 100f;
 
@@ -388,16 +389,20 @@ namespace DeloUlybki.Editor
             var gameManager = gameManagerGo.AddComponent<Ulybograd.Core.GameManager>();
             ConfigureGameManager(gameManager);
 
-            // Панели
-            GameObject welcomePanel = CreatePanel("WelcomePanel", canvasGo.transform);
-            GameObject registerPanel = CreatePanel("RegisterPanel", canvasGo.transform);
-            GameObject loginPanel = CreatePanel("LoginPanel", canvasGo.transform);
-            GameObject mainPanel = CreatePanel("MainPanel", canvasGo.transform);
+            var safeArea = NewUI("SafeArea", canvasGo.transform);
+            Stretch(safeArea.GetComponent<RectTransform>());
+            safeArea.AddComponent<ScreenSafeArea>();
+            GameObject welcomePanel = CreatePanel("WelcomePanel", safeArea.transform);
+            GameObject registerPanel = CreatePanel("RegisterPanel", safeArea.transform);
+            GameObject loginPanel = CreatePanel("LoginPanel", safeArea.transform);
+            GameObject mainPanel = CreatePanel("MainPanel", safeArea.transform);
 
             BuildWelcome(welcomePanel, navigator, regular, bold, script);
             BuildRegisterScreen(registerPanel, bootstrap, navigator, regular, bold);
             BuildAuthScreen(loginPanel, bootstrap, navigator, AuthScreenController.Mode.Login, regular, bold);
+            TMP_FontAsset heading = EnsureFontAsset(FontHeadingPath, FontHeadingAsset) ?? bold;
             BuildMain(mainPanel, bootstrap, navigator, regular, bold);
+            mainPanel.transform.Find("Title").GetComponent<TMP_Text>().font = heading;
 
             // Навигация
             SerializedObject navSo = new SerializedObject(navigator);
@@ -475,34 +480,31 @@ namespace DeloUlybki.Editor
         {
             var controller = panel.AddComponent<WelcomeScreenController>();
 
-            // Логотип: лупа с улыбкой и звездой (PNG из Figma)
-            Sprite logoSprite = AssetDatabase.LoadAssetAtPath<Sprite>(LogoSpritePath);
-            if (logoSprite == null)
-                Debug.LogWarning("Не найден логотип: " + LogoSpritePath + ". Проверь путь и Texture Type = Sprite (2D and UI).");
-
-            Image logo = CreateImage("LogoImage", panel.transform, logoSprite, White, Image.Type.Simple, false);
-            SetTopCenter(logo.rectTransform, 0f, 110f, 120f, 120f);
+            Image logo = CreateImage("LogoImage", panel.transform, BureauStyle.Art("welcome-mark"), White, Image.Type.Simple, false);
+            logo.preserveAspect = true;
+            PlaceWelcome(logo.rectTransform, 60f, 152f, 151f);
 
             TextMeshProUGUI logoText = CreateText(
-                "LogoText", panel.transform, "Бюро улыбок", 68f, DarkGreen,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold | FontStyles.UpperCase);
-            SetTopCenter(logoText.rectTransform, 0f, 240f, 340f, 160f);
+                "LogoText", panel.transform, "БЮРО\nУЛЫБОК", 36f, Hex("19412E"),
+                TextAlignmentOptions.Center, script);
+            PlaceWelcome(logoText.rectTransform, 188f, 86f, 260f);
 
             TextMeshProUGUI slogan = CreateText(
-                "Slogan", panel.transform, "<u>Раскрой дело. Найди улыбку</u>", 20f, DarkGreen,
+                "Slogan", panel.transform, "Каждая улыбка — раскрытое дело", 17f, DarkGreen,
                 TextAlignmentOptions.Center, bold);
-            SetTopCenter(slogan.rectTransform, 0f, 410f, 330f, 60f);
+            PlaceWelcome(slogan.rectTransform, 288f, 30f, 342f);
 
-            // Кнопки
-            Button login = CreateButton(
-                "LoginButton", panel.transform, "Войти",
-                Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold);
-            SetBottomCenter(login.GetComponent<RectTransform>(), 0f, 172f, 322f, 60f);
+            var notice = CreateText("Notice", panel.transform, "Вход в демоверсию Бюро улыбок", 14f,
+                BureauStyle.Muted, TextAlignmentOptions.Center, regular);
+            PlaceWelcome(notice.rectTransform, 487f, 32f, 342f);
 
-            Button register = CreateButton(
-                "RegisterButton", panel.transform, "Зарегистрироваться",
-                Cream, LightGreen, 1f, DarkGreen, 20f, regular, FontStyles.Normal);
-            SetBottomCenter(register.GetComponent<RectTransform>(), 0f, 98f, 322f, 60f);
+            Button login = CreateButton("LoginButton", panel.transform, "Войти",
+                BureauStyle.Button, Color.clear, 0f, White, 20f, bold, FontStyles.Bold);
+            PlaceWelcome(login.GetComponent<RectTransform>(), 536f, 56f, 342f);
+
+            Button register = CreateButton("RegisterButton", panel.transform, "Зарегистрироваться",
+                Cream, LightGreen, 1f, DarkGreen, 17f, bold, FontStyles.Normal);
+            PlaceWelcome(register.GetComponent<RectTransform>(), 608f, 48f, 342f);
 
             var so = new SerializedObject(controller);
             so.FindProperty("navigator").objectReferenceValue = navigator;
@@ -512,6 +514,16 @@ namespace DeloUlybki.Editor
             so.FindProperty("registerScreenId").stringValue = ScreenIds.Register;
             so.FindProperty("mainScreenId").stringValue = ScreenIds.Main;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void PlaceWelcome(RectTransform rect, float top, float height, float width)
+        {
+            const float designHeight = 844f;
+            float center = 1f - (top + height / 2f) / designHeight;
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, center);
+            rect.pivot = new Vector2(.5f, .5f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = Vector2.zero;
         }
 
         // ------------------------------------------------------------------
@@ -1077,6 +1089,11 @@ namespace DeloUlybki.Editor
             fit.aspectRatio = 1080f / 1920f;
 
             MiniGamesPanel gamePanel = panelGo.AddComponent<MiniGamesPanel>();
+            var gameProperties = new SerializedObject(gamePanel);
+            gameProperties.FindProperty("regularFont").objectReferenceValue = regular;
+            gameProperties.FindProperty("boldFont").objectReferenceValue = bold;
+            gameProperties.FindProperty("buttonShape").objectReferenceValue = _roundSmallFill;
+            gameProperties.ApplyModifiedPropertiesWithoutUndo();
             panelGo.SetActive(false);
 
             var so = new SerializedObject(hub);

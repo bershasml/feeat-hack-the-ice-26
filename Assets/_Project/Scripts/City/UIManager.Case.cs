@@ -33,8 +33,22 @@ namespace DeloUlybki.City
                 var line = game.Dialogue.CurrentLine;
                 var card = Row("IntroLine", y, 104);
                 kit.Box(card, Color.white, true);
-                LabelIn(card, line.speaker, 8, 24, 16, true, kit.Accent, TextAlignmentOptions.Left);
-                LabelIn(card, line.text, 34, 64, 15, false, kit.Ink, TextAlignmentOptions.Left);
+                Sprite portrait = line.portrait;
+                if (portrait == null && line.speaker == "Детектив")
+                {
+                    portrait = CityIcons.Art("lupik-transparent-onboarding");
+                }
+                if (portrait != null)
+                {
+                    Pic(AtRight(card, "Portrait", 8, 18, 76, 76), portrait, Color.white);
+                    Write(At(card, "Speaker", 12, 8, 240, 24), line.speaker, 16, true, kit.Ink);
+                    Write(At(card, "Line", 12, 34, 238, 64), line.text, 15, false, kit.Ink);
+                }
+                else
+                {
+                    LabelIn(card, line.speaker, 8, 24, 16, true, kit.Ink, TextAlignmentOptions.Left);
+                    LabelIn(card, line.text, 34, 64, 15, false, kit.Ink, TextAlignmentOptions.Left);
+                }
                 y += 112;
                 bool last = game.Dialogue.CurrentIndex + 1 == game.Dialogue.TotalLines;
                 kit.Button(Row("NextLine", y, 44), last ? "Открыть дело" : "Дальше", () =>
