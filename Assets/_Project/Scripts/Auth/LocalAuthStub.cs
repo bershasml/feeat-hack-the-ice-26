@@ -18,15 +18,22 @@ namespace DeloUlybki.Auth
 
         public event Action<bool> OnAuthChanged;
 
-        public bool Register(string phone, string displayName)
+        public bool Register(string phone, string password)
         {
-            if (string.IsNullOrWhiteSpace(phone))
+            if (string.IsNullOrWhiteSpace(phone) || string.IsNullOrWhiteSpace(password))
             {
                 return false;
             }
 
-            // Заглушка: без пароля, имя пока не сохраняем
+            // Заглушка: реальной проверки нет, телефон становится идентификатором.
             SetSession(phone.Trim(), true);
+            return true;
+        }
+
+        public bool LoginWithBiometrics()
+        {
+            // Демо-заглушка: биометрия всегда «успешна», чтобы показать переход.
+            SetSession("biometric", true);
             return true;
         }
 

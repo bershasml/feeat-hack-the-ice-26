@@ -21,6 +21,8 @@ namespace DeloUlybki.City
 
         public Sprite city;
         public Vector2 size = new Vector2(820, 1080);
+        [Tooltip("Названия зданий уже нарисованы на фоне — код рисует только значки состояния.")]
+        public bool bakedLabels;
         public Building[] buildings = Array.Empty<Building>();
         public Sprite settingsIcon;
         public Sprite achievementIcon;

@@ -116,7 +116,7 @@ namespace DeloUlybki.UI.HUD
 
         private void UpdateExperience(int xp)
         {
-            if (xpText != null) xpText.text = $"{xp} XP";
+            if (xpText != null) xpText.text = xp.ToString();
             if (rankText != null && game != null) rankText.text = game.Experience.Rank;
         }
 

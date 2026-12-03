@@ -78,6 +78,9 @@ namespace DeloUlybki.City
             float zoom = MinimumZoom * 1.15f;
             return new View(-worldPoint * zoom, zoom);
         }
+
+        /// <summary>Стартовый обзор: вся доступная высота карты по центру.</summary>
+        public View Overview() => new View(Vector2.zero, MinimumZoom);
         public Vector2 ToWorld(Vector2 viewportPoint) => (viewportPoint - current.Position) / current.Zoom;
 
         private float MinimumZoom => Mathf.Max(

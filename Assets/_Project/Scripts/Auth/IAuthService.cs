@@ -9,11 +9,15 @@ namespace DeloUlybki.Auth
 
         event Action<bool> OnAuthChanged;
 
-        // Регистрация по телефону (как в новом макете)
-        bool Register(string phone, string displayName);
+        // Регистрация по номеру телефона и паролю (телефон — идентификатор).
+        bool Register(string phone, string password);
 
-        // Вход пока по email (экран входа не менялся)
+        // Вход по email (оставлен для экрана входа).
         bool Login(string email, string password);
+
+        // Демо-вход по биометрии. Реальная реализация подставит платформенный API.
+        bool LoginWithBiometrics();
+
         void Logout();
     }
 }

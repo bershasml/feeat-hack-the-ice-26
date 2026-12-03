@@ -30,7 +30,7 @@ namespace DeloUlybki.Editor
 
         // Меняется при правках генератора: после рекомпиляции сцена
         // пересоберётся сама, без ручного запуска меню.
-        private const string BuilderVersion = "city-1";
+        private const string BuilderVersion = "gam-1";
         private const string BuilderVersionKey = "DeloUlybki.SceneBuilderVersion";
 
         private const string FontsDir = "Assets/_Project/Fonts";
@@ -70,10 +70,20 @@ namespace DeloUlybki.Editor
         private static Sprite _roundLargeOutline2;
         private static Sprite _roundSmallFill;
         private static Sprite _roundSmallOutline1;
+        private static Sprite _pillFill;
+        private static Sprite _pillOutline1;
+        private static Sprite _pillOutline2;
         private static Sprite _circleFill;
         private static Sprite _circleOutline;
+        private static Sprite _hill;
         private static Sprite _star;
         private static Sprite _smile;
+        private static Sprite _iconArrow;
+        private static Sprite _iconPhone;
+        private static Sprite _iconLock;
+        private static Sprite _iconEye;
+        private static Sprite _iconEyeOff;
+        private static Sprite _iconBiometric;
 
         [MenuItem("Tools/Дело улыбки/Собрать App сцену", priority = 0)]
         public static void BuildAppScene()
@@ -586,13 +596,27 @@ namespace DeloUlybki.Editor
         }
 
         private static void BuildRegisterScreen(
-    GameObject panel,
-    AppBootstrap app,
-    ScreenNavigator navigator,
-    TMP_FontAsset regular,
-    TMP_FontAsset bold)
+            GameObject panel,
+            AppBootstrap app,
+            ScreenNavigator navigator,
+            TMP_FontAsset regular,
+            TMP_FontAsset bold)
         {
             var controller = panel.AddComponent<RegisterScreenController>();
+
+            // Декоративные холмы и искра внизу (за контентом).
+            Image hillLeft = CreateImage(
+                "HillLeft", panel.transform, _hill, SoftGreen, Image.Type.Simple, false);
+            SetTopLeft(hillLeft.rectTransform, -150f, 690f, 460f, 460f);
+
+            Image hillRight = CreateImage(
+                "HillRight", panel.transform, _hill, new Color(0.72f, 0.87f, 0.77f, 0.55f),
+                Image.Type.Simple, false);
+            SetTopLeft(hillRight.rectTransform, 205f, 700f, 340f, 340f);
+
+            Image sparkle = CreateImage(
+                "Sparkle", panel.transform, _star, Gold, Image.Type.Simple, false);
+            SetTopLeft(sparkle.rectTransform, 302f, 672f, 22f, 22f);
 
             Button back = CreateBackButton(panel.transform, bold);
             SetTopLeft(back.GetComponent<RectTransform>(), 30f, 56f, 48f, 48f);
@@ -603,47 +627,88 @@ namespace DeloUlybki.Editor
             SetTopLeft(titleText.rectTransform, 30f, 128f, 330f, 44f);
 
             TextMeshProUGUI subtitleText = CreateText(
-                "Subtitle", panel.transform, "Создавай аккаунт, чтобы\nначать расследования", 18f, DarkGreen,
+                "Subtitle", panel.transform, "Создавай свой мир\nв Улыбограде", 18f, DarkGreen,
                 TextAlignmentOptions.TopLeft, regular);
             subtitleText.lineSpacing = 6f;
             SetTopLeft(subtitleText.rectTransform, 30f, 184f, 330f, 60f);
 
-            TMP_InputField nameIn = CreateInputField(
-                "NameInput", panel.transform, "Как к тебе обращаться?", false, regular);
-            nameIn.contentType = TMP_InputField.ContentType.Standard;
-            SetTopLeft(nameIn.GetComponent<RectTransform>(), 30f, 262f, 330f, 56f);
-
             TMP_InputField phoneIn = CreateInputField(
-                "PhoneInput", panel.transform, "+7 (___) ___-__-__", false, regular);
+                "PhoneInput", panel.transform, "Номер телефона", false, regular, _iconPhone);
             phoneIn.contentType = TMP_InputField.ContentType.Standard; // формат делает PhoneMaskInput
             phoneIn.keyboardType = TouchScreenKeyboardType.PhonePad;
             phoneIn.gameObject.AddComponent<PhoneMaskInput>();
-            SetTopLeft(phoneIn.GetComponent<RectTransform>(), 30f, 334f, 330f, 56f);
+            SetTopLeft(phoneIn.GetComponent<RectTransform>(), 30f, 282f, 330f, 64f);
 
-            Toggle agree = CreateCheckbox(panel.transform);
-            SetTopLeft(agree.GetComponent<RectTransform>(), 30f, 406f, 22f, 22f);
+            TMP_InputField passwordIn = CreateInputField(
+                "PasswordInput", panel.transform, "Придумай пароль", true, regular, _iconLock, 60f);
+            SetTopLeft(passwordIn.GetComponent<RectTransform>(), 30f, 362f, 330f, 64f);
 
-            TextMeshProUGUI agreeText = CreateText(
-                "AgreeText", panel.transform,
-                "Я согласен с <b><color=#21A666><u>условиями\nиспользования</u></color></b>",
-                15f, DarkGreen, TextAlignmentOptions.TopLeft, regular);
-            SetTopLeft(agreeText.rectTransform, 64f, 400f, 296f, 44f);
+            // Глазок справа в поле пароля: показывает/скрывает введённый текст.
+            GameObject eyeRoot = NewUI("PasswordEye", passwordIn.transform);
+            Image eyeHit = eyeRoot.AddComponent<Image>();
+            eyeHit.color = new Color(1f, 1f, 1f, 0f);
+            eyeHit.raycastTarget = true;
+            Button eyeButton = eyeRoot.AddComponent<Button>();
+            eyeButton.targetGraphic = eyeHit;
+            eyeButton.transition = Selectable.Transition.None;
+            RectTransform eyeRect = eyeRoot.GetComponent<RectTransform>();
+            eyeRect.anchorMin = new Vector2(1f, 0.5f);
+            eyeRect.anchorMax = new Vector2(1f, 0.5f);
+            eyeRect.pivot = new Vector2(1f, 0.5f);
+            eyeRect.anchoredPosition = new Vector2(-10f, 0f);
+            eyeRect.sizeDelta = new Vector2(44f, 44f);
+
+            Image eyeImage = CreateImage(
+                "Icon", eyeRoot.transform, _iconEyeOff, Hex("4F5F57"), Image.Type.Simple, false);
+            Stretch(eyeImage.rectTransform, 8f, 8f, 8f, 8f);
 
             TextMeshProUGUI feedback = CreateText(
-                "Feedback", panel.transform, string.Empty, 15f, Hex("D9534F"),
+                "Feedback", panel.transform, string.Empty, 14f, Hex("D9534F"),
                 TextAlignmentOptions.Center, regular);
-            SetTopLeft(feedback.rectTransform, 30f, 458f, 330f, 20f);
+            SetTopLeft(feedback.rectTransform, 30f, 430f, 330f, 18f);
 
             Button submit = CreateButton(
-                "SubmitButton", panel.transform, "Создать аккаунт",
-                Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold);
-            SetTopLeft(submit.GetComponent<RectTransform>(), 30f, 486f, 330f, 60f);
+                "SubmitButton", panel.transform, "Продолжить",
+                Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold, true);
+            SetTopLeft(submit.GetComponent<RectTransform>(), 30f, 456f, 330f, 64f);
 
-            Button loginLink = CreateLinkButton(
-                "LoginLinkButton", panel.transform,
-                "Уже есть аккаунт? <b><color=#21A666>Войти</color></b>",
-                16f, DarkGreen, regular);
-            SetTopLeft(loginLink.GetComponent<RectTransform>(), 30f, 566f, 330f, 28f);
+            // Разделитель «или»: линия — слово — линия.
+            Image dividerLeft = CreateImage(
+                "DividerLeft", panel.transform, null, Hex("D8D3CA"), Image.Type.Simple, false);
+            SetTopLeft(dividerLeft.rectTransform, 30f, 560f, 120f, 1.5f);
+
+            TextMeshProUGUI orText = CreateText(
+                "OrLabel", panel.transform, "или", 16f, GrayText,
+                TextAlignmentOptions.Center, regular);
+            SetTopLeft(orText.rectTransform, 165f, 548f, 60f, 24f);
+
+            Image dividerRight = CreateImage(
+                "DividerRight", panel.transform, null, Hex("D8D3CA"), Image.Type.Simple, false);
+            SetTopLeft(dividerRight.rectTransform, 240f, 560f, 120f, 1.5f);
+
+            Button biometric = CreateButton(
+                "BiometricButton", panel.transform, string.Empty,
+                White, Hex("DDE7E0"), 1.5f, DarkGreen, 18f, bold, FontStyles.Normal, true);
+            SetTopLeft(biometric.GetComponent<RectTransform>(), 30f, 600f, 330f, 64f);
+
+            Image bioIcon = CreateImage(
+                "Icon", biometric.transform, _iconBiometric, Green, Image.Type.Simple, false);
+            RectTransform bioIconRect = bioIcon.rectTransform;
+            bioIconRect.anchorMin = new Vector2(0f, 0.5f);
+            bioIconRect.anchorMax = new Vector2(0f, 0.5f);
+            bioIconRect.pivot = new Vector2(0.5f, 0.5f);
+            bioIconRect.anchoredPosition = new Vector2(80f, 0f);
+            bioIconRect.sizeDelta = new Vector2(28f, 28f);
+
+            TextMeshProUGUI bioLabel = CreateText(
+                "BiometricLabel", biometric.transform, "Войти по биометрии", 18f, DarkGreen,
+                TextAlignmentOptions.MidlineLeft, bold);
+            RectTransform bioLabelRect = bioLabel.rectTransform;
+            bioLabelRect.anchorMin = Vector2.zero;
+            bioLabelRect.anchorMax = Vector2.one;
+            bioLabelRect.offsetMin = new Vector2(102f, 0f);
+            bioLabelRect.offsetMax = new Vector2(-16f, 0f);
+            bioLabel.textWrappingMode = TextWrappingModes.NoWrap;
 
             var so = new SerializedObject(controller);
             so.FindProperty("app").objectReferenceValue = app;
@@ -651,12 +716,15 @@ namespace DeloUlybki.Editor
             so.FindProperty("mainScreenId").stringValue = ScreenIds.Main;
             so.FindProperty("loginScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Welcome;
-            so.FindProperty("nameInput").objectReferenceValue = nameIn;
             so.FindProperty("phoneInput").objectReferenceValue = phoneIn;
-            so.FindProperty("agreeToggle").objectReferenceValue = agree;
+            so.FindProperty("passwordInput").objectReferenceValue = passwordIn;
+            so.FindProperty("passwordEyeButton").objectReferenceValue = eyeButton;
+            so.FindProperty("passwordEyeImage").objectReferenceValue = eyeImage;
+            so.FindProperty("eyeOpenSprite").objectReferenceValue = _iconEye;
+            so.FindProperty("eyeClosedSprite").objectReferenceValue = _iconEyeOff;
             so.FindProperty("submitButton").objectReferenceValue = submit;
             so.FindProperty("backButton").objectReferenceValue = back;
-            so.FindProperty("loginLinkButton").objectReferenceValue = loginLink;
+            so.FindProperty("biometricButton").objectReferenceValue = biometric;
             so.FindProperty("feedbackText").objectReferenceValue = feedback;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -708,10 +776,9 @@ namespace DeloUlybki.Editor
             colors.fadeDuration = 0.08f;
             button.colors = colors;
 
-            TextMeshProUGUI arrow = CreateText(
-                "Arrow", root.transform, "‹", 34f, DarkGreen,
-                TextAlignmentOptions.Center, font, FontStyles.Bold);
-            Stretch(arrow.rectTransform, 0f, 2f, 0f, 2f);
+            Image arrow = CreateImage(
+                "Arrow", root.transform, _iconArrow, DarkGreen, Image.Type.Simple, false);
+            Stretch(arrow.rectTransform, 13f, 13f, 13f, 13f);
 
             return button;
         }
@@ -721,22 +788,38 @@ namespace DeloUlybki.Editor
             Transform parent,
             string placeholderText,
             bool password,
-            TMP_FontAsset font)
+            TMP_FontAsset font,
+            Sprite leftIcon = null,
+            float rightPadding = 18f)
         {
             GameObject root = NewUI(name, parent);
             Image fill = root.AddComponent<Image>();
-            fill.sprite = _roundLargeFill;
+            fill.sprite = _pillFill;
             fill.type = Image.Type.Sliced;
             fill.color = White;
             fill.raycastTarget = true;
 
             Image outline = CreateImage(
-                "Outline", root.transform, _roundLargeOutline1, FieldBorder, Image.Type.Sliced, false);
+                "Outline", root.transform, _pillOutline1, FieldBorder, Image.Type.Sliced, false);
             Stretch(outline.rectTransform);
+
+            float leftPadding = 18f;
+            if (leftIcon != null)
+            {
+                leftPadding = 56f;
+                Image icon = CreateImage(
+                    "LeftIcon", root.transform, leftIcon, Hex("4F5F57"), Image.Type.Simple, false);
+                RectTransform iconRect = icon.rectTransform;
+                iconRect.anchorMin = new Vector2(0f, 0.5f);
+                iconRect.anchorMax = new Vector2(0f, 0.5f);
+                iconRect.pivot = new Vector2(0.5f, 0.5f);
+                iconRect.anchoredPosition = new Vector2(35f, 0f);
+                iconRect.sizeDelta = new Vector2(26f, 26f);
+            }
 
             GameObject area = NewUI("Text Area", root.transform);
             RectTransform areaRect = area.GetComponent<RectTransform>();
-            Stretch(areaRect, 18f, 18f, 0f, 0f);
+            Stretch(areaRect, leftPadding, rightPadding, 0f, 0f);
             area.AddComponent<RectMask2D>();
 
             TextMeshProUGUI text = CreateText(
@@ -825,10 +908,47 @@ namespace DeloUlybki.Editor
                 "HeroCard", panel.transform, _roundLargeFill, _roundLargeOutline1, White, SoftGreen);
             SetTopLeft(hero.GetComponent<RectTransform>(), 24f, 236f, 342f, 200f);
 
+            // Геймификация в стиле Сбера: уровень, стрик и бонус за улыбку.
+            TextMeshProUGUI levelText = CreateText(
+                "LevelText", hero.transform, "УРОВЕНЬ 1", 13f, Green,
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetTopLeft(levelText.rectTransform, 20f, 14f, 160f, 22f);
+
+            GameObject streakPill = CreateRoundedBox(
+                "StreakPill", hero.transform, _roundSmallFill, _roundSmallOutline1, Green, Green);
+            SetTopRight(streakPill.GetComponent<RectTransform>(), 16f, 12f, 130f, 26f);
+            TextMeshProUGUI streakText = CreateText(
+                "StreakText", streakPill.transform, "СТРИК 1 ДЕНЬ", 10f, White,
+                TextAlignmentOptions.Center, bold, FontStyles.Bold);
+            Stretch(streakText.rectTransform, 6f, 6f, 0f, 0f);
+            streakText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            TextMeshProUGUI bonusText = CreateText(
+                "BonusText", hero.transform, "+100 ₽", 36f, DarkGreen,
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetTopLeft(bonusText.rectTransform, 20f, 38f, 300f, 48f);
+
+            TextMeshProUGUI bonusCaption = CreateText(
+                "BonusCaption", hero.transform, "бонус за улыбку", 13f, Green,
+                TextAlignmentOptions.Left, regular);
+            SetTopLeft(bonusCaption.rectTransform, 20f, 86f, 300f, 18f);
+
+            GameObject xpBar = CreateRoundedBox(
+                "XpBar", hero.transform, _roundSmallFill, _roundSmallOutline1, Hex("E8F3EC"), Hex("E8F3EC"));
+            SetTopLeft(xpBar.GetComponent<RectTransform>(), 20f, 112f, 302f, 10f);
+            GameObject xpFill = CreateRoundedBox(
+                "XpFill", xpBar.transform, _roundSmallFill, _roundSmallOutline1, Green, Green);
+            Stretch(xpFill.GetComponent<RectTransform>());
+
+            TextMeshProUGUI xpText = CreateText(
+                "XpText", hero.transform, "0 / 100 XP", 11f, GrayText,
+                TextAlignmentOptions.Left, regular);
+            SetTopLeft(xpText.rectTransform, 20f, 124f, 302f, 16f);
+
             Button cont = CreateButton(
                 "ContinueButton", hero.transform, "Продолжить", Green, Green, 0f,
                 White, 17f, regular, FontStyles.Bold);
-            SetBottomCenter(cont.GetComponent<RectTransform>(), 0f, 20f, 290f, 52f);
+            SetBottomCenter(cont.GetComponent<RectTransform>(), 0f, 12f, 302f, 42f);
 
             // Плитки 2x2
             Button cases = CreateTile(panel.transform, "CasesTile", "Мои дела", "Расследуй загадки",
@@ -839,6 +959,37 @@ namespace DeloUlybki.Editor
                 Hex("FDEBD0"), 24f, 578f, regular, bold);
             Button characters = CreateTile(panel.transform, "CharactersTile", "Персонажи", "Знакомься с командой",
                 Hex("C9E6FA"), 201f, 578f, regular, bold);
+
+            // Челлендж недели — широкая карточка над нижней навигацией.
+            GameObject challengeCard = CreateRoundedBox(
+                "ChallengeCard", panel.transform, _roundLargeFill, _roundLargeOutline1, White, SoftGreen);
+            SetTopLeft(challengeCard.GetComponent<RectTransform>(), 24f, 694f, 342f, 64f);
+            Image challengeImage = challengeCard.GetComponent<Image>();
+            challengeImage.raycastTarget = true;
+            Button challengeButton = challengeCard.AddComponent<Button>();
+            challengeButton.targetGraphic = challengeImage;
+
+            TextMeshProUGUI challengeTitle = CreateText(
+                "Title", challengeCard.transform, "Челлендж недели", 14f, DarkGreen,
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetTopLeft(challengeTitle.rectTransform, 16f, 8f, 200f, 20f);
+
+            TextMeshProUGUI challengeStatus = CreateText(
+                "Status", challengeCard.transform, "0 / 5 оплат улыбкой", 11f, Green,
+                TextAlignmentOptions.Right, regular);
+            SetTopLeft(challengeStatus.rectTransform, 180f, 9f, 146f, 18f);
+
+            GameObject challengeBar = CreateRoundedBox(
+                "Progress", challengeCard.transform, _roundSmallFill, _roundSmallOutline1, Hex("E8F3EC"), Hex("E8F3EC"));
+            SetTopLeft(challengeBar.GetComponent<RectTransform>(), 16f, 34f, 310f, 8f);
+            GameObject challengeFill = CreateRoundedBox(
+                "Fill", challengeBar.transform, _roundSmallFill, _roundSmallOutline1, Green, Green);
+            Stretch(challengeFill.GetComponent<RectTransform>());
+
+            TextMeshProUGUI challengeHint = CreateText(
+                "Hint", challengeCard.transform, "Закрывай оплаты улыбкой — забирай 100 монет", 10f, GrayText,
+                TextAlignmentOptions.Left, regular);
+            SetTopLeft(challengeHint.rectTransform, 16f, 46f, 310f, 14f);
 
             // Нижняя панель с 5 вкладками (без логики, первая вкладка активна)
             GameObject nav = CreateRoundedBox(
@@ -1043,11 +1194,12 @@ namespace DeloUlybki.Editor
             Color textColor,
             float fontSize,
             TMP_FontAsset font,
-            FontStyles style)
+            FontStyles style,
+            bool pill = false)
         {
             GameObject root = NewUI(name, parent);
             Image fill = root.AddComponent<Image>();
-            fill.sprite = _roundLargeFill;
+            fill.sprite = pill ? _pillFill : _roundLargeFill;
             fill.type = Image.Type.Sliced;
             fill.color = fillColor;
             fill.raycastTarget = true;
@@ -1068,7 +1220,9 @@ namespace DeloUlybki.Editor
 
             if (outlineWidth > 0f)
             {
-                Sprite outlineSprite = outlineWidth >= 2f ? _roundLargeOutline2 : _roundLargeOutline1;
+                Sprite outlineSprite = pill
+                    ? (outlineWidth >= 2f ? _pillOutline2 : _pillOutline1)
+                    : (outlineWidth >= 2f ? _roundLargeOutline2 : _roundLargeOutline1);
                 Image outline = CreateImage(
                     "Outline", root.transform, outlineSprite, outlineColor, Image.Type.Sliced, false);
                 Stretch(outline.rectTransform);
@@ -1393,10 +1547,21 @@ namespace DeloUlybki.Editor
             _roundLargeOutline2 = EnsureRoundedSprite("ui_round_large_outline2", 128, 30, 20f, 2f, force);
             _roundSmallFill = EnsureRoundedSprite("ui_round_small_fill", 96, 20, 14f, 0f, force);
             _roundSmallOutline1 = EnsureRoundedSprite("ui_round_small_outline1", 96, 20, 14f, 1f, force);
+            _pillFill = EnsureRoundedSprite("ui_pill_fill", 128, 30, 30f, 0f, force);
+            _pillOutline1 = EnsureRoundedSprite("ui_pill_outline1", 128, 30, 30f, 1f, force);
+            _pillOutline2 = EnsureRoundedSprite("ui_pill_outline2", 128, 30, 30f, 2f, force);
             _circleFill = EnsureCircleSprite("ui_circle_fill", 64, 32f, 0f, force);
             _circleOutline = EnsureCircleSprite("ui_circle_outline1", 64, 32f, 1f, force);
+            _hill = EnsureCircleSprite("ui_hill", 256, 128f, 0f, force);
             _star = EnsureStarSprite("ui_star", 64, force);
             _smile = EnsureSmileSprite("ui_smile", 256, 96, force);
+
+            _iconArrow = EnsureIconSprite("icon_arrow", 64, DrawArrowIcon, force);
+            _iconPhone = EnsureIconSprite("icon_phone", 64, DrawPhoneIcon, force);
+            _iconLock = EnsureIconSprite("icon_lock", 64, DrawLockIcon, force);
+            _iconEye = EnsureIconSprite("icon_eye", 64, DrawEyeIcon, force);
+            _iconEyeOff = EnsureIconSprite("icon_eye_off", 64, DrawEyeOffIcon, force);
+            _iconBiometric = EnsureIconSprite("icon_biometric", 64, DrawBiometricIcon, force);
         }
 
         private static Sprite EnsureRoundedSprite(string name, int size, int border, float radius, float thickness, bool force)
@@ -1592,6 +1757,245 @@ namespace DeloUlybki.Editor
 
             ConfigureSprite(path, 0, false);
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        // ------------------------------------------------------------------
+        // Icons (procedural, white + alpha; tinted by Image.color)
+        // ------------------------------------------------------------------
+
+        private static Sprite EnsureIconSprite(string name, int size, Action<IconCanvas> draw, bool force)
+        {
+            string path = SpritesDir + "/" + name + ".png";
+            if (force || !File.Exists(path))
+            {
+                var canvas = new IconCanvas(size, size);
+                draw(canvas);
+                Texture2D texture = canvas.ToTexture();
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(texture);
+            }
+
+            ConfigureSprite(path, 0, false);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private static void DrawArrowIcon(IconCanvas c)
+        {
+            c.Line(new Vector2(46f, 32f), new Vector2(19f, 32f), 4.2f);
+            c.Line(new Vector2(30f, 43f), new Vector2(19f, 32f), 4.2f);
+            c.Line(new Vector2(30f, 21f), new Vector2(19f, 32f), 4.2f);
+        }
+
+        private static void DrawPhoneIcon(IconCanvas c)
+        {
+            // Классическая трубка: изогнутая ручка и две накладки по краям.
+            c.Arc(new Vector2(44f, 44f), 24f, 7f, 180f, 270f);
+            c.Line(new Vector2(34f, 20f), new Vector2(54f, 20f), 8f);
+            c.Line(new Vector2(20f, 34f), new Vector2(20f, 54f), 8f);
+        }
+
+        private static void DrawLockIcon(IconCanvas c)
+        {
+            c.RoundedRect(new Vector2(32f, 24f), new Vector2(13f, 11f), 4f, 3.4f);
+            c.Arc(new Vector2(32f, 35f), 8.5f, 3.4f, 0f, 180f);
+            c.FillCircle(new Vector2(32f, 26f), 2.3f);
+            c.Line(new Vector2(32f, 25f), new Vector2(32f, 20f), 2.4f);
+        }
+
+        private static void DrawEyeIcon(IconCanvas c)
+        {
+            c.Ellipse(new Vector2(32f, 32f), 23f, 12f, 3.2f);
+            c.FillCircle(new Vector2(32f, 32f), 5.2f);
+        }
+
+        private static void DrawEyeOffIcon(IconCanvas c)
+        {
+            DrawEyeIcon(c);
+            c.Line(new Vector2(16f, 48f), new Vector2(48f, 16f), 3.4f);
+        }
+
+        private static void DrawBiometricIcon(IconCanvas c)
+        {
+            // Уголки рамки.
+            c.Line(new Vector2(14f, 42f), new Vector2(14f, 51f), 3.4f);
+            c.Line(new Vector2(14f, 51f), new Vector2(23f, 51f), 3.4f);
+            c.Line(new Vector2(41f, 51f), new Vector2(50f, 51f), 3.4f);
+            c.Line(new Vector2(50f, 51f), new Vector2(50f, 42f), 3.4f);
+            c.Line(new Vector2(14f, 22f), new Vector2(14f, 13f), 3.4f);
+            c.Line(new Vector2(14f, 13f), new Vector2(23f, 13f), 3.4f);
+            c.Line(new Vector2(41f, 13f), new Vector2(50f, 13f), 3.4f);
+            c.Line(new Vector2(50f, 13f), new Vector2(50f, 22f), 3.4f);
+
+            // Лицо.
+            c.FillCircle(new Vector2(25f, 37f), 2.3f);
+            c.FillCircle(new Vector2(39f, 37f), 2.3f);
+            c.Arc(new Vector2(32f, 31f), 7.5f, 3.1f, 200f, 340f);
+        }
+
+        private sealed class IconCanvas
+        {
+            private readonly int _width;
+            private readonly int _height;
+            private readonly float[] _coverage;
+
+            public IconCanvas(int width, int height)
+            {
+                _width = width;
+                _height = height;
+                _coverage = new float[width * height];
+            }
+
+            public Texture2D ToTexture()
+            {
+                Texture2D texture = new Texture2D(_width, _height, TextureFormat.RGBA32, false);
+                Color32[] pixels = new Color32[_width * _height];
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    byte alpha = (byte)Mathf.RoundToInt(Mathf.Clamp01(_coverage[i]) * 255f);
+                    pixels[i] = new Color32(255, 255, 255, alpha);
+                }
+
+                texture.SetPixels32(pixels);
+                texture.Apply();
+                return texture;
+            }
+
+            public void Line(Vector2 a, Vector2 b, float thickness)
+            {
+                float r = thickness * 0.5f;
+                int minX = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.x, b.x) - r - 1f));
+                int maxX = Mathf.Min(_width - 1, Mathf.CeilToInt(Mathf.Max(a.x, b.x) + r + 1f));
+                int minY = Mathf.Max(0, Mathf.FloorToInt(Mathf.Min(a.y, b.y) - r - 1f));
+                int maxY = Mathf.Min(_height - 1, Mathf.CeilToInt(Mathf.Max(a.y, b.y) + r + 1f));
+
+                for (int y = minY; y <= maxY; y++)
+                {
+                    for (int x = minX; x <= maxX; x++)
+                    {
+                        float distance = DistanceToSegment(new Vector2(x + 0.5f, y + 0.5f), a, b);
+                        Plot(x, y, Mathf.Clamp01(r + 0.5f - distance));
+                    }
+                }
+            }
+
+            public void FillCircle(Vector2 center, float radius)
+            {
+                Circle(center, radius, 0f);
+            }
+
+            public void Circle(Vector2 center, float radius, float thickness)
+            {
+                float r = thickness * 0.5f;
+                float outer = radius + r;
+                int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - outer - 1f));
+                int maxX = Mathf.Min(_width - 1, Mathf.CeilToInt(center.x + outer + 1f));
+                int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - outer - 1f));
+                int maxY = Mathf.Min(_height - 1, Mathf.CeilToInt(center.y + outer + 1f));
+
+                for (int y = minY; y <= maxY; y++)
+                {
+                    for (int x = minX; x <= maxX; x++)
+                    {
+                        float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), center);
+                        float sdf = thickness > 0f
+                            ? Mathf.Abs(distance - radius) - r
+                            : distance - radius;
+                        Plot(x, y, Mathf.Clamp01(0.5f - sdf));
+                    }
+                }
+            }
+
+            public void RoundedRect(Vector2 center, Vector2 half, float radius, float thickness)
+            {
+                float r = thickness * 0.5f;
+                int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - half.x - r - 1f));
+                int maxX = Mathf.Min(_width - 1, Mathf.CeilToInt(center.x + half.x + r + 1f));
+                int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - half.y - r - 1f));
+                int maxY = Mathf.Min(_height - 1, Mathf.CeilToInt(center.y + half.y + r + 1f));
+
+                for (int y = minY; y <= maxY; y++)
+                {
+                    for (int x = minX; x <= maxX; x++)
+                    {
+                        float sdf = RoundedRectSdf(
+                            x + 0.5f - center.x, y + 0.5f - center.y, half.x, half.y, radius);
+                        if (thickness > 0f)
+                        {
+                            sdf = Mathf.Abs(sdf) - r;
+                        }
+
+                        Plot(x, y, Mathf.Clamp01(0.5f - sdf));
+                    }
+                }
+            }
+
+            public void Arc(Vector2 center, float radius, float thickness, float startDegrees, float endDegrees)
+            {
+                int steps = Mathf.Max(8, Mathf.CeilToInt(Mathf.Abs(endDegrees - startDegrees) / 4f));
+                Vector2 previous = PointOnCircle(center, radius, startDegrees);
+                for (int i = 1; i <= steps; i++)
+                {
+                    float angle = Mathf.Lerp(startDegrees, endDegrees, i / (float)steps);
+                    Vector2 current = PointOnCircle(center, radius, angle);
+                    Line(previous, current, thickness);
+                    previous = current;
+                }
+            }
+
+            public void Ellipse(Vector2 center, float radiusX, float radiusY, float thickness)
+            {
+                float r = thickness * 0.5f;
+                int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - radiusX - r - 1f));
+                int maxX = Mathf.Min(_width - 1, Mathf.CeilToInt(center.x + radiusX + r + 1f));
+                int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - radiusY - r - 1f));
+                int maxY = Mathf.Min(_height - 1, Mathf.CeilToInt(center.y + radiusY + r + 1f));
+                float scale = Mathf.Min(radiusX, radiusY);
+
+                for (int y = minY; y <= maxY; y++)
+                {
+                    for (int x = minX; x <= maxX; x++)
+                    {
+                        float nx = (x + 0.5f - center.x) / radiusX;
+                        float ny = (y + 0.5f - center.y) / radiusY;
+                        float k = Mathf.Sqrt(nx * nx + ny * ny);
+                        float sdf = Mathf.Abs((k - 1f) * scale) - r;
+                        Plot(x, y, Mathf.Clamp01(0.5f - sdf));
+                    }
+                }
+            }
+
+            private void Plot(int x, int y, float alpha)
+            {
+                if (x < 0 || y < 0 || x >= _width || y >= _height || alpha <= 0f)
+                {
+                    return;
+                }
+
+                int index = y * _width + x;
+                if (alpha > _coverage[index])
+                {
+                    _coverage[index] = alpha;
+                }
+            }
+
+            private static Vector2 PointOnCircle(Vector2 center, float radius, float degrees)
+            {
+                float radians = degrees * Mathf.Deg2Rad;
+                return center + new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * radius;
+            }
+
+            private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
+            {
+                Vector2 ab = b - a;
+                float lengthSquared = ab.sqrMagnitude;
+                if (lengthSquared <= 0.0001f)
+                {
+                    return Vector2.Distance(point, a);
+                }
+
+                float t = Mathf.Clamp01(Vector2.Dot(point - a, ab) / lengthSquared);
+                return Vector2.Distance(point, a + ab * t);
+            }
         }
 
         private static float RoundedRectSdf(float px, float py, float halfW, float halfH, float radius)

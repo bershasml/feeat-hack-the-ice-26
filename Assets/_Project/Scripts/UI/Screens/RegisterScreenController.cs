@@ -13,14 +13,17 @@ namespace DeloUlybki.UI.Screens
         [SerializeField] private ScreenNavigator navigator;
 
         [Header("Fields")]
-        [SerializeField] private TMP_InputField nameInput;
         [SerializeField] private TMP_InputField phoneInput;
-        [SerializeField] private Toggle agreeToggle;
+        [SerializeField] private TMP_InputField passwordInput;
+        [SerializeField] private Button passwordEyeButton;
+        [SerializeField] private Image passwordEyeImage;
+        [SerializeField] private Sprite eyeOpenSprite;
+        [SerializeField] private Sprite eyeClosedSprite;
 
         [Header("Buttons")]
         [SerializeField] private Button submitButton;
         [SerializeField] private Button backButton;
-        [SerializeField] private Button loginLinkButton;
+        [SerializeField] private Button biometricButton;
         [SerializeField] private TMP_Text feedbackText;
 
         [Header("Navigation")]
@@ -28,18 +31,24 @@ namespace DeloUlybki.UI.Screens
         [SerializeField] private string loginScreenId = "Login";
         [SerializeField] private string welcomeScreenId = "Welcome";
 
+        private bool passwordVisible;
+
         private void Awake()
         {
             if (submitButton != null) submitButton.onClick.AddListener(Submit);
             if (backButton != null) backButton.onClick.AddListener(GoBack);
-            if (loginLinkButton != null) loginLinkButton.onClick.AddListener(GoLogin);
+            if (biometricButton != null) biometricButton.onClick.AddListener(UseBiometrics);
+            if (passwordEyeButton != null) passwordEyeButton.onClick.AddListener(TogglePassword);
+
+            ApplyPasswordVisibility();
         }
 
         private void OnDestroy()
         {
             if (submitButton != null) submitButton.onClick.RemoveListener(Submit);
             if (backButton != null) backButton.onClick.RemoveListener(GoBack);
-            if (loginLinkButton != null) loginLinkButton.onClick.RemoveListener(GoLogin);
+            if (biometricButton != null) biometricButton.onClick.RemoveListener(UseBiometrics);
+            if (passwordEyeButton != null) passwordEyeButton.onClick.RemoveListener(TogglePassword);
         }
 
         private void Submit()
@@ -50,31 +59,69 @@ namespace DeloUlybki.UI.Screens
                 return;
             }
 
-            string name = Text(nameInput).Trim();
             string phone = Digits(Text(phoneInput));
 
-            if (name.Length == 0)
-            {
-                SetFeedback("Напиши, как к тебе обращаться.");
-                return;
-            }
-
-            // Российский мобильный: 11 цифр, после +7 идёт 9
+            // Российский мобильный: 11 цифр, после +7 идёт 9.
             if (phone.Length != 11 || phone[1] != '9')
             {
                 SetFeedback("Проверь номер телефона.");
                 return;
             }
 
-            if (agreeToggle != null && !agreeToggle.isOn)
+            string password = Text(passwordInput);
+            if (password.Length < 6)
             {
-                SetFeedback("Нужно согласиться с условиями использования.");
+                SetFeedback("Пароль должен быть не короче 6 символов.");
                 return;
             }
 
-            if (!app.Auth.Register(phone, name))
+            if (!app.Auth.Register(phone, password))
             {
                 SetFeedback("Не удалось создать аккаунт.");
+                return;
+            }
+
+            SetFeedback(string.Empty);
+            navigator?.Show(mainScreenId);
+        }
+
+        private void TogglePassword()
+        {
+            passwordVisible = !passwordVisible;
+            ApplyPasswordVisibility();
+        }
+
+        private void ApplyPasswordVisibility()
+        {
+            if (passwordInput != null)
+            {
+                passwordInput.contentType = passwordVisible
+                    ? TMP_InputField.ContentType.Standard
+                    : TMP_InputField.ContentType.Password;
+                passwordInput.ForceLabelUpdate();
+            }
+
+            if (passwordEyeImage != null)
+            {
+                Sprite sprite = passwordVisible ? eyeOpenSprite : eyeClosedSprite;
+                if (sprite != null)
+                {
+                    passwordEyeImage.sprite = sprite;
+                }
+            }
+        }
+
+        private void UseBiometrics()
+        {
+            if (app == null || app.Auth == null)
+            {
+                SetFeedback("Авторизация не инициализирована.");
+                return;
+            }
+
+            if (!app.Auth.LoginWithBiometrics())
+            {
+                SetFeedback("Биометрия пока недоступна.");
                 return;
             }
 
@@ -85,11 +132,6 @@ namespace DeloUlybki.UI.Screens
         private void GoBack()
         {
             navigator?.Show(welcomeScreenId);
-        }
-
-        private void GoLogin()
-        {
-            navigator?.Show(loginScreenId);
         }
 
         private void SetFeedback(string message)
