@@ -1,108 +1,165 @@
 using System;
+using System.Collections.Generic;
 
 namespace Ulybograd.Features.MiniGames.Words
 {
+    public enum LetterState
+    {
+        Absent,
+        Present,
+        Correct
+    }
+
+    public class WordGuess
+    {
+        public string Word { get; }
+        public LetterState[] States { get; }
+
+        public WordGuess(string word, LetterState[] states)
+        {
+            Word = word;
+            States = states;
+        }
+    }
+
     public class WordsGame
     {
-        private readonly Random random;
-        private readonly WordPuzzle[] puzzles;
+        public const string Alphabet =
+            "ЙЦУКЕНГШЩЗХФЫВАПРОЛДЖЭЯЧСМИТЬБЮЪЁ";
+
+        public const int MaxAttempts = 6;
+
+        private readonly WordPuzzle[] puzzles =
+        {
+            new WordPuzzle("БОНУС", "Вознаграждение за покупку"),
+            new WordPuzzle("СКИДКА", "Уменьшение стоимости товара"),
+            new WordPuzzle("ОПЛАТА", "Передача денег за товар или услугу")
+        };
+
+        private readonly List<WordGuess> history =
+            new List<WordGuess>();
+
+        private int currentIndex;
 
         public int SolvedCount { get; private set; }
+
         public int TotalWords => puzzles.Length;
+
+        public int AttemptsLeft => MaxAttempts - history.Count;
+
+        public int WordLength => puzzles[currentIndex].Answer.Length;
+
+        public string CurrentHint => puzzles[currentIndex].Hint;
+
+        public bool IsRoundSolved { get; private set; }
 
         public bool IsWon => SolvedCount == TotalWords;
 
-        public string CurrentLetters { get; private set; }
+        public bool IsLost => !IsRoundSolved && AttemptsLeft == 0;
 
-        public string CurrentHint =>
-            IsWon ? "" : puzzles[SolvedCount].Hint;
+        public string RevealedAnswer =>
+            IsLost ? puzzles[currentIndex].Answer : "";
 
-        public event Action OnGameChanged;
-        public event Action OnWon;
+        public IReadOnlyList<WordGuess> History => history;
 
-        public WordsGame(int? seed = null)
+        public bool TrySubmit(string word)
         {
-            random = seed.HasValue
-                ? new Random(seed.Value)
-                : new Random();
-
-            puzzles = new WordPuzzle[]
-            {
-                new WordPuzzle(
-                    "БОНУС",
-                    "Вознаграждение за покупку"),
-
-                new WordPuzzle(
-                    "СКИДКА",
-                    "Уменьшение стоимости товара"),
-
-                new WordPuzzle(
-                    "ОПЛАТА",
-                    "Передача денег за товар или услугу")
-            };
-
-            SolvedCount = 0;
-
-            PrepareWord();
-        }
-
-        private void PrepareWord()
-        {
-            CurrentLetters = IsWon
-                ? ""
-                : Shuffle(puzzles[SolvedCount].Answer);
-        }
-
-        // Перемешивание букв
-        private string Shuffle(string word)
-        {
-            char[] letters = word.ToCharArray();
-
-            for (int i = letters.Length - 1; i > 0; i--)
-            {
-                int j = random.Next(i + 1);
-
-                char temp = letters[i];
-                letters[i] = letters[j];
-                letters[j] = temp;
-            }
-
-            string result = new string(letters);
-
-            if (result == word)
-            {
-                result = word.Substring(1) + word[0];
-            }
-
-            return result;
-        }
-
-        public bool TrySubmit(string answer)
-        {
-            if (IsWon || string.IsNullOrWhiteSpace(answer))
+            if (IsRoundSolved || IsLost || IsWon ||
+                string.IsNullOrWhiteSpace(word))
             {
                 return false;
             }
 
-            answer = answer.Trim().ToUpperInvariant();
+            word = word.Trim().ToUpperInvariant();
 
-            if (answer != puzzles[SolvedCount].Answer)
+            if (word.Length != WordLength)
             {
                 return false;
             }
 
-            SolvedCount++;
-
-            PrepareWord();
-
-            OnGameChanged?.Invoke();
-
-            if (IsWon)
+            foreach (char letter in word)
             {
-                OnWon?.Invoke();
+                if (Alphabet.IndexOf(letter) == -1)
+                {
+                    return false;
+                }
+            }
+
+            string answer = puzzles[currentIndex].Answer;
+
+            LetterState[] states = Evaluate(word, answer);
+
+            history.Add(new WordGuess(word, states));
+
+            if (word == answer)
+            {
+                IsRoundSolved = true;
+                SolvedCount++;
             }
 
             return true;
+        }
+
+        public bool NextWord()
+        {
+            if (!IsRoundSolved || IsWon)
+            {
+                return false;
+            }
+
+            currentIndex++;
+            history.Clear();
+            IsRoundSolved = false;
+
+            return true;
+        }
+
+        private LetterState[] Evaluate(string word, string answer)
+        {
+            LetterState[] states = new LetterState[word.Length];
+
+            Dictionary<char, int> remaining =
+                new Dictionary<char, int>();
+
+            // Сначала отмечаем правильные позиции
+            for (int i = 0; i < word.Length; i++)
+            {
+                if (word[i] == answer[i])
+                {
+                    states[i] = LetterState.Correct;
+                }
+                else
+                {
+                    char letter = answer[i];
+
+                    if (!remaining.ContainsKey(letter))
+                    {
+                        remaining[letter] = 0;
+                    }
+
+                    remaining[letter]++;
+                }
+            }
+
+            // Затем проверяем остальные буквы
+            for (int i = 0; i < word.Length; i++)
+            {
+                if (states[i] == LetterState.Correct)
+                {
+                    continue;
+                }
+
+                char letter = word[i];
+
+                if (remaining.TryGetValue(letter, out int count)
+                    && count > 0)
+                {
+                    states[i] = LetterState.Present;
+                    remaining[letter]--;
+                }
+            }
+
+            return states;
         }
     }
 }
