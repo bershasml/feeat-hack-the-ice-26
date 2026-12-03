@@ -20,7 +20,7 @@ namespace Ulybograd.Features.Investigations
         {
             this.data = data;
             this.configs = configs;
-            this.save = save ?? SaveService.Save;
+            this.save = save;
         }
 
         public InvestigationConfig GetConfig(string id)
@@ -58,11 +58,22 @@ namespace Ulybograd.Features.Investigations
                     "yyyy-MM-dd", CultureInfo.InvariantCulture)
             };
 
+            if (data.paymentDays.Contains(investigation.startedOn))
+            {
+                investigation.paymentDays.Add(investigation.startedOn);
+            }
+
             data.investigations.Add(investigation);
             data.activeInvestigationId = id;
 
-            NotifyChanged();
+            if (!SaveService.TryPersist(data, save))
+            {
+                data.investigations.Remove(investigation);
+                data.activeInvestigationId = "";
+                return false;
+            }
 
+            OnInvestigationChanged?.Invoke();
             return true;
         }
 
@@ -87,8 +98,13 @@ namespace Ulybograd.Features.Investigations
 
             investigation.collectedClues.Add(clueId);
 
-            NotifyChanged();
+            if (!SaveService.TryPersist(data, save))
+            {
+                investigation.collectedClues.Remove(clueId);
+                return false;
+            }
 
+            OnInvestigationChanged?.Invoke();
             return true;
         }
 
@@ -128,18 +144,19 @@ namespace Ulybograd.Features.Investigations
                 return false;
             }
 
-            ActiveInvestigation.isCompleted = true;
+            var investigation = ActiveInvestigation;
+            investigation.isCompleted = true;
             data.activeInvestigationId = "";
 
-            NotifyChanged();
+            if (!SaveService.TryPersist(data, save))
+            {
+                investigation.isCompleted = false;
+                data.activeInvestigationId = investigation.id;
+                return false;
+            }
 
-            return true;
-        }
-
-        private void NotifyChanged()
-        {
-            save(data);
             OnInvestigationChanged?.Invoke();
+            return true;
         }
     }
 }

@@ -16,6 +16,17 @@ namespace Ulybograd.Core.Services
         // Сохраняет текущее состояние игрока в json
         public static void Save(PlayerData data) => TrySave(data);
 
+        internal static bool TryPersist(PlayerData data, Action<PlayerData> save)
+        {
+            if (save == null)
+            {
+                return TrySave(data);
+            }
+
+            save(data);
+            return true;
+        }
+
         public static bool TrySave(PlayerData data)
         {
             lock (SaveGate)

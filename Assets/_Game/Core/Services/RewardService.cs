@@ -32,7 +32,7 @@ namespace Ulybograd.Core.Services
             this.data = data;
             this.wallet = wallet;
             this.investigations = investigations;
-            this.save = save ?? SaveService.Save;
+            this.save = save;
         }
 
         // Проверка награды за раскрытое дело
@@ -71,15 +71,16 @@ namespace Ulybograd.Core.Services
             progress.rewardClaimed = true;
             data.xp += config.rewardXp;
 
-            if (config.rewardCoins > 0)
+            data.coins += config.rewardCoins;
+            if (!SaveService.TryPersist(data, save))
             {
-                wallet.AddCoins(config.rewardCoins);
-            }
-            else
-            {
-                save(data);
+                progress.rewardClaimed = false;
+                data.xp -= config.rewardXp;
+                data.coins -= config.rewardCoins;
+                return false;
             }
 
+            wallet.PublishBalance();
             OnRewardClaimed?.Invoke();
 
             return true;
@@ -137,7 +138,11 @@ namespace Ulybograd.Core.Services
 
             data.demoRewardClaimed = true;
 
-            save(data);
+            if (!SaveService.TryPersist(data, save))
+            {
+                data.demoRewardClaimed = false;
+                return false;
+            }
 
             OnRewardClaimed?.Invoke();
 

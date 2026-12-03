@@ -12,7 +12,6 @@ namespace DeloUlybki.City
     /// </summary>
     public sealed partial class UIManager
     {
-        private const int DailyCaseTarget = 3;
         private const int CharacterCount = 6;
 
         private static readonly Color HeroFill = new Color32(0xDD, 0xEE, 0xDF, 255);
@@ -156,14 +155,6 @@ namespace DeloUlybki.City
             }
         }
 
-        private int FoundToday()
-        {
-            int found = 0;
-            foreach (var info in CityLocations.All)
-                if (quests.IsDone(info.Id)) found++;
-            return found;
-        }
-
         // ------------------------------------------------------------------
         // Главная
         // ------------------------------------------------------------------
@@ -171,7 +162,8 @@ namespace DeloUlybki.City
         private float DrawHome()
         {
             int streak = quests.Streak;
-            int found = Mathf.Min(DailyCaseTarget, FoundToday());
+            var investigation = game.Investigations.GetProgress(CaseId);
+            int found = investigation?.collectedClues.Count ?? 0;
 
             // Шапка: логотип слева, колокольчик справа
             var header = Slot(page, "Header", 6, 44);
@@ -190,29 +182,27 @@ namespace DeloUlybki.City
                 Disc(AtRight(bell, "Dot", 9, 8, 10, 10), kit.Accent);
 
             Say(page, 62, 36, "Привет, Детектив!", 26, true, kit.Ink);
-            Say(page, 98, 20, "Сегодня тебя ждёт новое расследование", 13, false, kit.Muted);
+            Say(page, 98, 20, investigation?.isCompleted == true ? "Тайна пропавших улыбок раскрыта" : "Город ждёт твоей помощи", 13, false, kit.Muted);
 
             // Полоса: серия / опыт / улики
             var strip = Panel(page, "Stats", 130, 48, Color.white, true);
-            int clues = quests.CompletedQuests;
             Stat(strip, 0, "stat_flame", Color.white, streak + " " + Days(streak) + " подряд");
             Stat(strip, 1, "stat_star", Color.white, game.XP + " XP");
-            Stat(strip, 2, "stat_clue", Color.white, clues + " " + Plural(clues, "улика", "улики", "улик"));
+            Stat(strip, 2, "stat_clue", Color.white, found + " " + Plural(found, "улика", "улики", "улик"));
 
             // «Дело дня»
             var hero = Panel(page, "DailyCase", 192, 196, HeroFill, false);
-            SayAt(hero, 16, 14, 220, 16, "ДЕЛО ДНЯ  ·  +" + DailyCaseTarget * QuestSystem.QuestXp + " XP", 10, true, kit.Accent);
-            SayAt(hero, 16, 34, 190, 66, "Пропавшая\nулыбка", 26, true, kit.Ink);
-            bool solved = found >= DailyCaseTarget;
-            string description = solved ? "Дело раскрыто! Новое будет завтра"
-                : found == 0 ? "Найди " + DailyCaseTarget + " улики и раскрой тайну"
-                : "Найдено " + found + " из " + DailyCaseTarget + " улик";
+            SayAt(hero, 16, 14, 220, 16, "РАССЛЕДОВАНИЕ  ·  +50 XP", 10, true, kit.Accent);
+            SayAt(hero, 16, 34, 190, 66, "Тайна пропавших улыбок", 23, true, kit.Ink);
+            string description = investigation == null ? "Собери 3 улики и отметь 3 дня с оплатой"
+                : investigation.isCompleted ? "Дело раскрыто"
+                : $"Улики {found}/3 · Дни с оплатой {investigation.paymentDays.Count}/3";
             SayAt(hero, 16, 102, 190, 32, description, 12, false, BodyText);
             Sprite folder = CityIcons.Art("case_folder");
             if (folder != null) Pic(AtRight(hero, "Art", 12, 14, 124, 124), folder, Color.white);
             var go = Slot(hero, "Go", 142, 44, 16, 16);
-            kit.Button(go, found == 0 ? "Начать расследование" : "Продолжить расследование",
-                () => OpenBuilding(NextLocation()), true, 15);
+            kit.Button(go, investigation == null ? "Начать расследование" : investigation.isCompleted ? "Награды за дело" : "Продолжить расследование",
+                OpenCase, true, 15);
             Pic(AtRight(go, "Arrow", 16, 14, 16, 16), CityIcons.Get("icon_chevron"), Color.white);
 
             // Уровень

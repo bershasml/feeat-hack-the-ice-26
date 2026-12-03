@@ -105,7 +105,7 @@ namespace DeloUlybki.City
             transitions.Settled += RefreshMapInput;
             ApplyMotionSetting();
 
-            continueButton.onClick.AddListener(() => OpenBuilding(NextLocation()));
+            continueButton.onClick.AddListener(OpenCase);
             Find<Button>("CasesTile").onClick.AddListener(() => Navigate(ScreenView.Tasks));
             Find<Button>("RewardsTile").onClick.AddListener(ShowAchievements);
             Find<Button>("ChallengeCard").onClick.AddListener(() => Navigate(ScreenView.Challenges));
@@ -164,7 +164,7 @@ namespace DeloUlybki.City
                 if (renderedDay != quests.Day)
                 {
                     game.EnergySystem.RefreshDailyEnergy();
-                    Refresh();
+                    quests.RefreshPayments();
                 }
             }
 
@@ -371,7 +371,7 @@ namespace DeloUlybki.City
             int level = 1 + Mathf.Max(0, xp) / 100;
             levelText.text = "УРОВЕНЬ " + level;
             streakText.text = "СТРИК " + quests.Streak + " " + Days(quests.Streak);
-            bonusText.text = "+" + quests.SmileBonus + " ₽";
+            bonusText.text = game.Rewards.DemoBonusBalance + " Спасибо (демо)";
             xpText.text = into + " / 100 XP";
             if (xpFill != null) xpFill.anchorMax = new Vector2(Mathf.Clamp01(into / 100f), 1f);
 
@@ -394,13 +394,6 @@ namespace DeloUlybki.City
                 case 4: return "дня";
                 default: return "дней";
             }
-        }
-
-        private CityLocation NextLocation()
-        {
-            foreach (var item in CityLocations.All)
-                if (!quests.IsDone(item.Id)) return item.Id;
-            return CityLocation.Bureau;
         }
 
         private bool CanNavigate => !transitions.Busy && !miniGames.IsOpen;
@@ -524,8 +517,10 @@ namespace DeloUlybki.City
 
         private float DrawTasks()
         {
-            Heading("Задания");
-            float y = 60f;
+            Heading("Мои дела");
+            float y = DrawCase(60f);
+            Label("Задания города", y, 36, 19, true);
+            y += 40f;
             foreach (var info in CityLocations.All)
             {
                 var row = Row(info.Id.ToString(), y, 62);
@@ -589,18 +584,18 @@ namespace DeloUlybki.City
                 108, 18, 12, false, kit.Muted, TextAlignmentOptions.Left);
             var claim = CityUiKit.Rect("Claim", card);
             CityUiKit.TopRow(claim, 132, 34, 14, 14);
-            kit.Button(claim, quests.CanClaimChallenge ? "Забрать награду" : "Ещё " + (QuestSystem.ChallengeTarget - progress) + " оплат",
+            kit.Button(claim, quests.CanClaimChallenge ? "Забрать награду" : progress >= QuestSystem.ChallengeTarget ? "Получено" : "Ещё " + (QuestSystem.ChallengeTarget - progress) + " оплат",
                 () => ShowOutcome(quests.ClaimChallenge()), quests.CanClaimChallenge, 14).interactable = quests.CanClaimChallenge;
             y += 190f;
 
             var cash = Row("CashbackCard", y, 112);
             kit.Box(cash, Color.white, true);
             LabelIn(cash, "Персональный кэшбэк", 10, 22, 17, true, kit.Ink, TextAlignmentOptions.Left);
-            LabelIn(cash, "5% за оплату улыбкой", 34, 20, 13, false, kit.Muted, TextAlignmentOptions.Left);
+            LabelIn(cash, "За первую демооплату сегодня", 34, 20, 13, false, kit.Muted, TextAlignmentOptions.Left);
             LabelIn(cash, "+" + QuestSystem.CashbackCoins + " монет сегодня", 56, 22, 18, true, kit.Accent, TextAlignmentOptions.Left);
             var cashButton = CityUiKit.Rect("Claim", cash);
             CityUiKit.TopRow(cashButton, 76, 30, 14, 14);
-            kit.Button(cashButton, quests.CanClaimCashback ? "Забрать кэшбэк" : "Получено сегодня",
+            kit.Button(cashButton, quests.CanClaimCashback ? "Забрать монеты" : quests.PaidToday ? "Получено сегодня" : "Сначала сделай демооплату",
                 () => ShowOutcome(quests.ClaimCashback()), quests.CanClaimCashback, 13).interactable = quests.CanClaimCashback;
             y += 126f;
 
@@ -718,11 +713,12 @@ namespace DeloUlybki.City
                 bool done = quests.IsDone(location);
                 bool retry = unsavedResult != null;
                 Label(info.Quest, 166, 52, 21, true);
-                Label(done ? "Задание выполнено" : "20 монет + 10 XP / 1 энергия за победу", 220, 34);
+                Label(done ? "Задание выполнено" : quests.Energy == 0 && info.ClueId != null
+                    ? "Можно найти улику без награды за игру" : "20 монет + 10 XP / 1 энергия за победу", 220, 34);
                 string action = retry ? "Повторить сохранение" : done ? "Играть снова" : "Играть";
                 Action playAction = retry ? RetryResult : LaunchMiniGame;
                 var play = kit.Button(Row("Launch", 261, 58), action, playAction, true, 17);
-                play.interactable = retry || done || quests.Energy > 0;
+                play.interactable = retry || done || quests.Energy > 0 || info.ClueId != null;
                 Label(CityLocations.GameName(info.Game), 321, 33);
                 if (!play.interactable) Label("Энергия восстановится завтра", 355, 35);
             }
@@ -794,7 +790,7 @@ namespace DeloUlybki.City
             miniGames.PanelRoot.SetAsLastSibling();
             try
             {
-                miniGames.BeginCityGame(attempt.Game, attempt.TaskId, CityLocations.Get(location).Variant);
+                miniGames.BeginCityGame(attempt.Game, attempt.TaskId, CityLocations.Get(location).Variant, game.Emulator.CurrentDate);
                 transitions.Slide(miniGames.PanelRoot, true, null);
             }
             catch (Exception exception)
@@ -811,7 +807,29 @@ namespace DeloUlybki.City
         {
             QuestOutcome outcome = quests.Complete(attempt, result);
             unsavedResult = outcome == QuestOutcome.SaveFailed ? result : null;
-            if (attempt != null && !attempt.Practice && outcome != QuestOutcome.AlreadyDone) ShowOutcome(outcome);
+            if (outcome == QuestOutcome.Unavailable || outcome == QuestOutcome.SaveFailed)
+            {
+                ShowOutcome(outcome);
+                return;
+            }
+
+            string clue = CityLocations.Get(attempt.Location).ClueId;
+            var investigation = game.Investigations.ActiveInvestigation;
+            if (clue != null && investigation?.id == CaseId && !investigation.collectedClues.Contains(clue))
+            {
+                if (!game.Investigations.TryCollectClue(clue))
+                {
+                    unsavedResult = result;
+                    ShowOutcome(QuestOutcome.SaveFailed);
+                    return;
+                }
+
+                status = outcome == QuestOutcome.Saved
+                    ? "Улика в деле! +20 монет и +10 XP" : "Улика добавлена в дело";
+                Refresh();
+                return;
+            }
+            ShowOutcome(outcome);
         }
 
         private void CloseMiniGame()

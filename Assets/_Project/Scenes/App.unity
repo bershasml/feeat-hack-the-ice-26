@@ -12395,6 +12395,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25c4ac3aea842904a9db3ab8bc996262, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ulybograd.Core.GameManager
+  investigationIntro: {fileID: 11400000, guid: ff3703afd0805a14e8ef33e160de14a1, type: 2}
   investigationConfigs:
   - {fileID: 11400000, guid: ec13f41d282ac3f4999d0247178358b6, type: 2}
 --- !u!4 &1651219945

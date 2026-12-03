@@ -66,12 +66,12 @@ namespace DeloUlybki.City
         public static IReadOnlyList<Achievement> Achievements { get; } = Array.AsReadOnly(new[]
         {
             new Achievement("first_case", "Первое дело", "Выполнить задание", 1, p => p.completedQuests),
-            new Achievement("first_payment", "Первая оплата", "Оплатить улыбкой", 1, p => p.completedQuests),
+            new Achievement("first_payment", "Первая оплата", "Оплатить улыбкой", 1, p => p.bestStreak),
             new Achievement("all_districts", "Весь Улыбоград", "Выполнить задание в каждом здании", 5, p => p.completedLocations.Count),
             new Achievement("ten_cases", "Опытный детектив", "Выполнить десять заданий", 10, p => p.completedQuests),
             new Achievement("three_gifts", "Частый гость", "Забрать бонус в три разных дня", 3, p => p.gifts),
-            new Achievement("streak_3", "Три дня подряд", "Оплачивать улыбкой 3 дня подряд", 3, p => p.streak),
-            new Achievement("streak_7", "Неделя улыбок", "Оплачивать улыбкой 7 дней подряд", 7, p => p.streak),
+            new Achievement("streak_3", "Три дня подряд", "Оплачивать улыбкой 3 дня подряд", 3, p => p.bestStreak),
+            new Achievement("streak_7", "Неделя улыбок", "Оплачивать улыбкой 7 дней подряд", 7, p => p.bestStreak),
             new Achievement("level_4", "Уровень 4", "Достичь четвёртого уровня", 4, p => p.level),
             new Achievement("cashback_1", "Первый кэшбэк", "Забрать персональный кэшбэк", 1, p => p.cashbacks),
             new Achievement("challenge_1", "Победитель челленджа", "Закрыть недельный челлендж", 1, p => p.challengesWon)
@@ -93,15 +93,17 @@ namespace DeloUlybki.City
         public int Streak => Progress.streak;
         // Счётчики для экрана профиля
         public int CompletedQuests => Progress.completedQuests;
-        public int CasesSolved => Progress.completedLocations.Count;
-        public int RewardsClaimed => Progress.gifts + Progress.cashbacks + Progress.challengesWon + CompletedCount;
+        public int CasesSolved => player.investigations.Count(item => item.isCompleted);
+        public int RewardsClaimed => Progress.gifts + Progress.cashbacks + Progress.challengesWon + CompletedCount
+            + player.investigations.Count(item => item.rewardClaimed) + (player.demoRewardClaimed ? 1 : 0);
         public int BestStreak => Math.Max(Progress.bestStreak, Progress.streak);
         public int Level => 1 + Math.Max(0, player.xp) / 100;
         public int LevelProgress => Math.Max(0, player.xp) % 100;
         public int SmileBonus => Math.Min(SmileBonusMax, SmileBonusBase + Progress.streak * SmileBonusPerStreak);
         public int WeeklyChallengeProgress => Progress.weekStart == WeekKey ? Progress.weekPayments : 0;
         public bool CanClaimChallenge => WeeklyChallengeProgress >= ChallengeTarget && Progress.challengeClaimedWeek != WeekKey;
-        public bool CanClaimCashback => Progress.lastCashbackDay != TodayKey;
+        public bool PaidToday => player.paymentDays.Contains(TodayKey);
+        public bool CanClaimCashback => PaidToday && Progress.lastCashbackDay != TodayKey;
 
         private CityProgress Progress => player.cityProgress;
         private string TodayKey
@@ -129,6 +131,7 @@ namespace DeloUlybki.City
             this.save = save ?? throw new ArgumentNullException(nameof(save));
             this.today = today ?? (() => DateTime.Today);
             player.cityProgress = player.cityProgress?.Copy() ?? new CityProgress();
+            RefreshPayments();
         }
 
         public bool IsDone(CityLocation location) =>
@@ -143,7 +146,10 @@ namespace DeloUlybki.City
 
         public Attempt Begin(CityLocation location)
         {
-            if (active != null || (Energy <= 0 && !IsDone(location))) return null;
+            if (active != null || (Energy <= 0 && !IsDone(location) && CityLocations.Get(location).ClueId == null))
+            {
+                return null;
+            }
             active = new Attempt(location, TodayKey, IsDone(location));
             return active;
         }
@@ -163,8 +169,6 @@ namespace DeloUlybki.City
             if (Energy <= 0) return QuestOutcome.NoEnergy;
 
             var next = CopyForToday();
-            TouchStreak(next);
-            TouchWeek(next);
             string location = attempt.Location.ToString();
             next.cityProgress.winsToday.Add(location);
             if (!next.cityProgress.completedLocations.Contains(location)) next.cityProgress.completedLocations.Add(location);
@@ -220,30 +224,46 @@ namespace DeloUlybki.City
             return Commit(next);
         }
 
-        private void TouchStreak(PlayerData next)
+        public void RefreshPayments()
         {
-            string key = TodayKey;
-            if (next.cityProgress.lastStreakDay == key) return;
-
-            bool continues = false;
-            if (DateTime.TryParseExact(next.cityProgress.lastStreakDay, "yyyy-MM-dd",
-                    CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime last))
-                continues = last.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) == key;
-
-            next.cityProgress.streak = continues ? next.cityProgress.streak + 1 : 1;
-            next.cityProgress.lastStreakDay = key;
-            next.cityProgress.bestStreak = Math.Max(next.cityProgress.bestStreak, next.cityProgress.streak);
-        }
-
-        private void TouchWeek(PlayerData next)
-        {
+            DateTime previous = DateTime.MinValue;
+            DateTime current = today().Date;
             string week = WeekKey;
-            if (next.cityProgress.weekStart != week)
+            int run = 0;
+            var progress = Progress;
+            progress.bestStreak = 0;
+            progress.weekStart = week;
+            progress.weekPayments = 0;
+            foreach (string key in player.paymentDays.Distinct().OrderBy(day => day, StringComparer.Ordinal))
             {
-                next.cityProgress.weekStart = week;
-                next.cityProgress.weekPayments = 0;
+                if (!DateTime.TryParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var date) || date > current)
+                {
+                    continue;
+                }
+
+                run = (date - previous).Days == 1 ? run + 1 : 1;
+                previous = date;
+                progress.bestStreak = Math.Max(progress.bestStreak, run);
+                if (string.CompareOrdinal(key, week) >= 0)
+                {
+                    progress.weekPayments++;
+                }
             }
-            next.cityProgress.weekPayments++;
+            progress.streak = (current - previous).Days <= 1 ? run : 0;
+
+            foreach (var item in Achievements)
+            {
+                bool paymentBased = item.Id == "first_payment" || item.Id == "streak_3" || item.Id == "streak_7";
+                if (paymentBased && item.Count(progress) < item.Target)
+                {
+                    progress.achievements.Remove(item.Id);
+                    progress.pendingToasts.Remove(item.Id);
+                }
+            }
+
+            UpdateAchievements(player);
+            Changed?.Invoke();
         }
 
         public void MarkToastShown(Achievement achievement)
@@ -272,18 +292,28 @@ namespace DeloUlybki.City
             return next;
         }
 
-        private QuestOutcome Commit(PlayerData next)
+        private static void UpdateAchievements(PlayerData next)
         {
             next.cityProgress.level = 1 + Math.Max(0, next.xp) / 100;
             foreach (Achievement achievement in Achievements)
             {
                 if (next.cityProgress.achievements.Contains(achievement.Id) ||
-                    achievement.Count(next.cityProgress) < achievement.Target) continue;
+                    achievement.Count(next.cityProgress) < achievement.Target)
+                {
+                    continue;
+                }
                 next.cityProgress.achievements.Add(achievement.Id);
                 next.cityProgress.pendingToasts.Add(achievement.Id);
             }
+        }
 
-            if (!save(next)) return QuestOutcome.SaveFailed;
+        private QuestOutcome Commit(PlayerData next)
+        {
+            UpdateAchievements(next);
+            if (!save(next))
+            {
+                return QuestOutcome.SaveFailed;
+            }
 
             bool economyChanged = player.coins != next.coins || player.xp != next.xp || player.energy != next.energy;
             player.cityProgress = next.cityProgress;

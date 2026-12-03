@@ -18,6 +18,9 @@ namespace Ulybograd.Core
         [SerializeField]
         private InvestigationConfig[] investigationConfigs;
 
+        [SerializeField] private DialogueConfig investigationIntro;
+        public DialogueConfig InvestigationIntro => investigationIntro;
+
         private PlayerData data;
 
         public WalletService Wallet { get; private set; }
@@ -55,7 +58,7 @@ namespace Ulybograd.Core
 
             Wallet = new WalletService(data);
             Payments = new PaymentService(data);
-            Emulator = new PaymentEmulator(Payments, DateTime.Today);
+            Emulator = new PaymentEmulator(Payments, data);
 
             Investigations = new InvestigationService(
                 data, investigationConfigs);
@@ -65,11 +68,13 @@ namespace Ulybograd.Core
 
             Debug.Log("GameManager initialized");
 
-            EnergySystem = new EnergyService(data);
+            EnergySystem = new EnergyService(data, today: () => Emulator.CurrentDate);
             Experience = new ExperienceService(data);
 
             EnergySystem.RefreshDailyEnergy();
-            Quests = new QuestSystem(data, SaveService.TrySave);
+            Quests = new QuestSystem(data, SaveService.TrySave, () => Emulator.CurrentDate);
+            Payments.OnPaymentRegistered += HandlePayment;
+            Emulator.OnDateChanged += HandleDay;
             Quests.EconomyChanged += PublishCityEconomy;
 
             Dialogue = new DialogueService();
@@ -96,7 +101,12 @@ namespace Ulybograd.Core
                 {
                     Dialogue.OnDialogueCompleted -= HandleDialogueCompleted;
                 }
-                if (Quests != null) Quests.EconomyChanged -= PublishCityEconomy;
+                if (Quests != null)
+                {
+                    Quests.EconomyChanged -= PublishCityEconomy;
+                    Payments.OnPaymentRegistered -= HandlePayment;
+                    Emulator.OnDateChanged -= HandleDay;
+                }
                 Instance = null;
             }
         }
@@ -107,6 +117,17 @@ namespace Ulybograd.Core
             {
                 EnergySystem?.RefreshDailyEnergy();
             }
+        }
+
+        private void HandlePayment(string day)
+        {
+            Quests.RefreshPayments();
+        }
+
+        private void HandleDay(DateTime date)
+        {
+            EnergySystem.RefreshDailyEnergy(date);
+            Quests.RefreshPayments();
         }
 
         private void PublishCityEconomy()

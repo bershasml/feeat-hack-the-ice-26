@@ -15,6 +15,7 @@ namespace Ulybograd.Core.Data
         public string lastEnergyResetDay = "";
 
         // Платёжный прогресс
+        public string emulatorDay = "";
         public List<string> paymentDays = new List<string>();
         public bool demoRewardClaimed = false;
 

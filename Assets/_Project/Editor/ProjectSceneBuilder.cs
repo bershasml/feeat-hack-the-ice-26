@@ -447,6 +447,10 @@ namespace DeloUlybki.Editor
             var config = AssetDatabase.LoadAssetAtPath<Ulybograd.Features.Investigations.InvestigationConfig>(
                 "Assets/_Game/Features/Investigations/Configs/MissingSmiles.asset");
 
+            so.FindProperty("investigationIntro").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Ulybograd.Features.Dialogue.DialogueConfig>(
+                    "Assets/_Game/Features/Dialogue/Configs/MissingSmilesIntro.asset");
+
             configs.arraySize = config != null ? 1 : 0;
             if (config != null)
             {

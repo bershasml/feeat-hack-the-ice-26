@@ -17,7 +17,7 @@ namespace Ulybograd.Core.Services
             Action<PlayerData> save = null)
         {
             this.data = data;
-            this.save = save ?? SaveService.Save;
+            this.save = save;
         }
 
         public bool TryRegisterPayment()
@@ -43,15 +43,25 @@ namespace Ulybograd.Core.Services
                 data.investigations.Find(
                     x => x.id == data.activeInvestigationId);
 
-            if (investigation != null &&
+            bool addToCase = investigation != null &&
                 !investigation.isCompleted &&
                 !string.IsNullOrEmpty(investigation.startedOn) &&
-                string.CompareOrdinal(day, investigation.startedOn) >= 0)
+                string.CompareOrdinal(day, investigation.startedOn) >= 0 &&
+                !investigation.paymentDays.Contains(day);
+            if (addToCase)
             {
                 investigation.paymentDays.Add(day);
             }
 
-            save(data);
+            if (!SaveService.TryPersist(data, save))
+            {
+                data.paymentDays.Remove(day);
+                if (addToCase)
+                {
+                    investigation.paymentDays.Remove(day);
+                }
+                return false;
+            }
 
             OnPaymentRegistered?.Invoke(day);
 

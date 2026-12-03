@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace DeloMiniGames
 {
-    public enum MiniGameKind { HiddenObjects, Match3, Word }
+    public enum MiniGameKind { HiddenObjects, Match3, Word, Quiz }
     public sealed class MiniGameResult
     {
         public readonly MiniGameKind Kind;
@@ -17,7 +17,7 @@ namespace DeloMiniGames
     }
 
     // Attach to a RectTransform under the game's Canvas. No prefabs or third-party assets needed.
-    public sealed class MiniGamesPanel : MonoBehaviour
+    public sealed partial class MiniGamesPanel : MonoBehaviour
     {
         [SerializeField] private Font font;
         [SerializeField] private string profileKey = "demo";
@@ -43,7 +43,7 @@ namespace DeloMiniGames
         private string wordDay;
         private bool shopOrder;
 
-        public void Open(MiniGameKind game, string externalTaskId = "", int variant = 0)
+        public void Open(MiniGameKind game, string externalTaskId = "", int variant = 0, DateTime? day = null)
         {
             kind = game; taskId = externalTaskId; status = ""; reported = false;
             if (kind == MiniGameKind.HiddenObjects)
@@ -56,9 +56,13 @@ namespace DeloMiniGames
                 shopOrder = variant == 1;
                 match = shopOrder ? new Match3Game(coffeeGoal: 4, bagGoal: 6) : new Match3Game();
             }
+            else if (kind == MiniGameKind.Quiz)
+            {
+                ResetQuiz();
+            }
             else
             {
-                DateTime today = DateTime.Today;
+                DateTime today = day ?? DateTime.Today;
                 wordDay = today.ToString("yyyy-MM-dd");
                 word = new WordGame(Load<WordContent>("word_cases"), today);
                 for (int i = 0; i < word.Content.cases.Length; i++)
@@ -192,9 +196,13 @@ namespace DeloMiniGames
             Fill(root, cream);
             Label(root, "Дело улыбки", .04f, .015f, .61f, .045f, 43, ink, TextAnchor.MiddleLeft);
             ButtonAt("Закрыть", .72f, .014f, .24f, .05f, RequestClose, false);
-            if (kind == MiniGameKind.HiddenObjects) DrawHidden();
-            else if (kind == MiniGameKind.Match3) DrawMatch();
-            else DrawWord();
+            switch (kind)
+            {
+                case MiniGameKind.HiddenObjects: DrawHidden(); break;
+                case MiniGameKind.Match3: DrawMatch(); break;
+                case MiniGameKind.Quiz: DrawQuiz(); break;
+                default: DrawWord(); break;
+            }
         }
 
         private void DrawHidden()

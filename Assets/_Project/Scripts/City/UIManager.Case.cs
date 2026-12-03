@@ -1,0 +1,141 @@
+using DeloMiniGames;
+using TMPro;
+using Ulybograd.Core.Services;
+using UnityEngine;
+
+namespace DeloUlybki.City
+{
+    public sealed partial class UIManager
+    {
+        private const string CaseId = RewardService.DemoInvestigationId;
+        private string caseMessage = "";
+
+        private void OpenCase()
+        {
+            if (game.Investigations.GetProgress(CaseId) == null && !game.Dialogue.IsActive)
+            {
+                game.Dialogue.TryStart(game.InvestigationIntro);
+            }
+            caseMessage = "";
+            Navigate(ScreenView.Tasks);
+        }
+
+        private float DrawCase(float y)
+        {
+            var config = game.Investigations.GetConfig(CaseId);
+            var progress = game.Investigations.GetProgress(CaseId);
+            Label(config.title, y, 42, 22, true);
+            y += 44;
+            Label(config.description.Trim(), y, 44);
+            y += 48;
+            if (game.Dialogue.IsActive)
+            {
+                var line = game.Dialogue.CurrentLine;
+                var card = Row("IntroLine", y, 104);
+                kit.Box(card, Color.white, true);
+                LabelIn(card, line.speaker, 8, 24, 16, true, kit.Accent, TextAlignmentOptions.Left);
+                LabelIn(card, line.text, 34, 64, 15, false, kit.Ink, TextAlignmentOptions.Left);
+                y += 112;
+                bool last = game.Dialogue.CurrentIndex + 1 == game.Dialogue.TotalLines;
+                kit.Button(Row("NextLine", y, 44), last ? "Открыть дело" : "Дальше", () =>
+                {
+                    game.Dialogue.Next();
+                    if (last && game.Investigations.GetProgress(CaseId) == null)
+                    {
+                        caseMessage = "Не удалось открыть дело. Попробуйте ещё раз";
+                    }
+                    Refresh();
+                }, true);
+                y += 52;
+            }
+            else if (progress == null)
+            {
+                kit.Button(Row("StartCase", y, 46), "Поговорить с управляющим", OpenCase, true);
+                y += 54;
+            }
+            else
+            {
+                Label(progress.isCompleted ? "Дело раскрыто" : $"Собрано улик: {progress.collectedClues.Count} из 3",
+                    y, 34, 17, true);
+                y += 38;
+                foreach (var info in CityLocations.All)
+                {
+                    if (info.ClueId == null)
+                    {
+                        continue;
+                    }
+                    bool found = progress.collectedClues.Contains(info.ClueId);
+                    string title = info.Game == MiniGameKind.Match3 ? "Чек из кафе"
+                        : info.Game == MiniGameKind.Word ? "Зашифрованное письмо" : "Отметка Академии";
+                    kit.Button(Row(info.ClueId, y, 42), found ? title + " · Найдено" : title + " · " + info.Name,
+                        () => OpenBuilding(info.Id), false, 15);
+                    y += 48;
+                }
+                Label($"Дней с оплатой по делу: {progress.paymentDays.Count} из {config.requiredPaymentDays}", y, 32, 16, true);
+                y += 36;
+            }
+
+            var payment = Row("PaymentDemo", y, 106);
+            kit.Box(payment, Color.white, true);
+            LabelIn(payment, $"Демо · {game.Emulator.CurrentDate:dd.MM.yyyy}", 4, 23, 15, true, kit.Accent, TextAlignmentOptions.Left);
+            LabelIn(payment, "Банковские операции эмулируются", 27, 20, 13, false, kit.Ink, TextAlignmentOptions.Left);
+            var actions = CityUiKit.Rect("Actions", payment);
+            CityUiKit.TopRow(actions, 54, 43, 6, 6);
+            var pay = CityUiKit.Rect("Pay", actions);
+            CityUiKit.RowFraction(pay, 0, .54f);
+            bool paid = game.Emulator.HasPaidCurrentDay();
+            kit.Button(pay, paid ? "Оплата учтена" : "Оплата улыбкой", () =>
+            {
+                caseMessage = game.Emulator.TryPay() ? "День оплаты зарегистрирован" : "Оплата не зарегистрирована";
+                Refresh();
+            }, !paid, 14).interactable = !paid;
+            var tomorrow = CityUiKit.Rect("NextDay", actions);
+            CityUiKit.RowFraction(tomorrow, .54f, 1);
+            kit.Button(tomorrow, "Следующий день", () =>
+            {
+                caseMessage = game.Emulator.NextDay() ? "" : "Не удалось сохранить дату";
+                Refresh();
+            }, false, 14);
+            y += 114;
+
+            if (progress != null)
+            {
+                if (!progress.isCompleted)
+                {
+                    bool ready = game.Investigations.CanComplete();
+                    kit.Button(Row("FinishCase", y, 44), "Завершить расследование", () =>
+                    {
+                        caseMessage = game.Investigations.TryComplete() ? "Дело раскрыто!" : "Не удалось закрыть дело";
+                        Refresh();
+                    }, ready).interactable = ready;
+                    y += 50;
+                }
+                bool canClaim = game.Rewards.CanClaimInvestigationReward(CaseId);
+                kit.Button(Row("CaseReward", y, 44), progress.rewardClaimed ? "Награда за дело получена"
+                    : $"Забрать {config.rewardCoins} монет и {config.rewardXp} XP", () =>
+                {
+                    caseMessage = game.Rewards.TryClaimInvestigationReward(CaseId) ? "Игровая награда получена" : "Не удалось получить награду";
+                    Refresh();
+                }, canClaim).interactable = canClaim;
+                y += 50;
+                int days = game.Rewards.GetDemoPaymentProgress();
+                Label($"Демоакция: {days} из 3 дней с оплатой за первые 14 дней дела. Бонус доступен после раскрытия.", y, 52, 14);
+                y += 54;
+                bool bank = game.Rewards.CanClaimDemoReward();
+                kit.Button(Row("DemoReward", y, 44), game.Rewards.DemoBonusBalance > 0
+                    ? "Получено 50 бонусов Спасибо (демо)" : "Забрать 50 бонусов Спасибо (демо)", () =>
+                {
+                    caseMessage = game.Rewards.TryClaimDemoReward() ? "Демобонусы получены" : "Не удалось получить бонусы";
+                    Refresh();
+                }, bank, 14).interactable = bank;
+                y += 52;
+            }
+            if (caseMessage.Length > 0)
+            {
+                Label(caseMessage, y, 32, 14, true);
+                y += 36;
+            }
+            return y + 8;
+        }
+    }
+}

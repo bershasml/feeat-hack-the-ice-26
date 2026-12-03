@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using Ulybograd.Core.Data;
 using Ulybograd.Core.Services;
 
 namespace Ulybograd.Features.Payments
@@ -7,7 +9,11 @@ namespace Ulybograd.Features.Payments
     {
         private readonly PaymentService payments;
 
-        public DateTime CurrentDate { get; private set; }
+        private DateTime currentDate;
+        private readonly PlayerData player;
+
+        public DateTime CurrentDate => player != null && DateTime.Today > currentDate
+            ? DateTime.Today : currentDate;
 
         public event Action<DateTime> OnDateChanged;
 
@@ -15,7 +21,28 @@ namespace Ulybograd.Features.Payments
             DateTime startDate)
         {
             this.payments = payments;
-            CurrentDate = startDate.Date;
+            currentDate = startDate.Date;
+        }
+
+        public PaymentEmulator(PaymentService payments, PlayerData player)
+            : this(payments, DateTime.Today)
+        {
+            this.player = player;
+            RestoreDay(player.emulatorDay);
+            RestoreDay(player.cityProgress?.day);
+            foreach (string day in player.paymentDays)
+            {
+                RestoreDay(day);
+            }
+        }
+
+        private void RestoreDay(string day)
+        {
+            if (DateTime.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var date) && date > currentDate)
+            {
+                currentDate = date;
+            }
         }
 
         public bool TryPay()
@@ -23,11 +50,23 @@ namespace Ulybograd.Features.Payments
             return payments.TryRegisterPayment(CurrentDate);
         }
 
-        public void NextDay()
+        public bool NextDay()
         {
-            CurrentDate = CurrentDate.AddDays(1);
+            DateTime next = CurrentDate.AddDays(1);
+            if (player != null)
+            {
+                string previous = player.emulatorDay;
+                player.emulatorDay = next.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                if (!SaveService.TrySave(player))
+                {
+                    player.emulatorDay = previous;
+                    return false;
+                }
+            }
+            currentDate = next;
 
             OnDateChanged?.Invoke(CurrentDate);
+            return true;
         }
 
         public bool HasPaidCurrentDay()

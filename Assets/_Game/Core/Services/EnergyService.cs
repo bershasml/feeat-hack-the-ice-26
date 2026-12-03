@@ -9,6 +9,8 @@ namespace Ulybograd.Core.Services
         private readonly PlayerData data;
         private readonly Action<PlayerData> save;
 
+        private readonly Func<DateTime> today;
+
         public const int MaxEnergy = 5;
 
         public event Action<int> OnEnergyChanged;
@@ -16,16 +18,17 @@ namespace Ulybograd.Core.Services
         public int Remaining => data.energy;
 
         public EnergyService(PlayerData data,
-            Action<PlayerData> save = null)
+            Action<PlayerData> save = null, Func<DateTime> today = null)
         {
             this.data = data;
+            this.today = today ?? (() => DateTime.Today);
             this.save = save ?? SaveService.Save;
         }
 
         // Ежедневное восстановление энергии
         public void RefreshDailyEnergy()
         {
-            RefreshDailyEnergy(DateTime.Today);
+            RefreshDailyEnergy(today());
         }
 
         public void RefreshDailyEnergy(DateTime date)

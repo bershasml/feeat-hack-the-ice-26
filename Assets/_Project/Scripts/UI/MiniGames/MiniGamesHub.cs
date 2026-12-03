@@ -62,12 +62,12 @@ namespace DeloUlybki.UI.MiniGames
             if (root != null) root.SetActive(false);
         }
 
-        public void BeginCityGame(MiniGameKind kind, string taskId, int variant)
+        public void BeginCityGame(MiniGameKind kind, string taskId, int variant, DateTime? day = null)
         {
             if (root == null || gamePanel == null) throw new InvalidOperationException("Mini-games panel is not assigned.");
             cityGame = true;
             root.SetActive(true);
-            StartGame(kind, taskId, variant);
+            StartGame(kind, taskId, variant, day);
         }
 
         public void EndCityGame()
@@ -95,12 +95,12 @@ namespace DeloUlybki.UI.MiniGames
             if (menuRoot != null) menuRoot.SetActive(true);
         }
 
-        private void StartGame(MiniGameKind kind, string taskId = "", int variant = 0)
+        private void StartGame(MiniGameKind kind, string taskId = "", int variant = 0, DateTime? day = null)
         {
             if (menuRoot != null) menuRoot.SetActive(false);
             if (gamePanel == null) return;
             gamePanel.gameObject.SetActive(true);
-            gamePanel.Open(kind, taskId, variant);
+            gamePanel.Open(kind, taskId, variant, day);
         }
 
         private void OnCompleted(MiniGameResult result)
