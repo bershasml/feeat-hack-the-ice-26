@@ -4,6 +4,7 @@ using Ulybograd.Core.Data;
 using Ulybograd.Core.Services;
 using Ulybograd.Features.Investigations;
 using Ulybograd.Features.Payments;
+using Ulybograd.Features.Notifications;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Ulybograd.Features.Dialogue;
@@ -34,6 +35,8 @@ namespace Ulybograd.Core
         public CityService City { get; private set; }
         public DecorationService Decorations { get; private set; }
         public QuestSystem Quests { get; private set; }
+        public BureauNotifications Notifications { get; private set; }
+        private float nextRouteCheck;
 
         public bool HasSeenOnboarding => data.onboardingSeen;
         public bool IsSmilePayConnected => data.smilePayConnected || Payments.TotalPaymentDays > 0;
@@ -133,10 +136,12 @@ namespace Ulybograd.Core
 
             City = new CityService(
                 Investigations, investigationConfigs);
+            Notifications = new BureauNotifications(this);
         }
 
         private void Start()
         {
+            Notifications.OnActivity();
             if (SceneManager.GetActiveScene().name == "Bootstrap")
             {
                 SceneManager.LoadScene("Main");
@@ -157,6 +162,7 @@ namespace Ulybograd.Core
                     Payments.OnPaymentRegistered -= HandlePayment;
                     Emulator.OnDateChanged -= HandleDay;
                 }
+                Notifications?.Dispose();
                 Instance = null;
             }
         }
@@ -166,6 +172,28 @@ namespace Ulybograd.Core
             if (hasFocus && Instance == this)
             {
                 EnergySystem?.RefreshDailyEnergy();
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            Notifications?.OnActivity();
+        }
+
+        private void Update()
+        {
+            if (Notifications == null || !Notifications.Available || !Application.isFocused ||
+                Time.unscaledTime < nextRouteCheck)
+            {
+                return;
+            }
+            nextRouteCheck = Time.unscaledTime + .5f;
+            Notifications.PollRoute();
+            if (Notifications.PendingRoute != NotificationRoute.None &&
+                SceneManager.GetActiveScene().name != "App" &&
+                Application.CanStreamedLevelBeLoaded("App"))
+            {
+                SceneManager.LoadScene("App");
             }
         }
 

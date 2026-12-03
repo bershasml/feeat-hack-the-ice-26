@@ -1,0 +1,1 @@
+-keep class ru.bureausmiles.notifications.BureauAndroid { public static *; }

@@ -1,0 +1,243 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+using Ulybograd.Core;
+using Ulybograd.Core.Data;
+using Ulybograd.Core.Services;
+
+namespace Ulybograd.Features.Notifications
+{
+    public enum NotificationRoute { None, Home, Case, Benefit }
+
+    [Serializable]
+    public sealed class NativeBureauState
+    {
+        public int schemaVersion = 1;
+        public string caseKey;
+        public string virtualDay;
+        public int coins;
+        public int energy;
+        public int xp;
+        public int clues;
+        public int paymentDays;
+        public int promoPaymentDays;
+        public int promoDaysRemaining;
+        public bool promoNeedsPayment;
+        public bool caseCompleted;
+        public bool rewardReady;
+        public bool demoRewardReady;
+        public int demoBonusBalance;
+    }
+
+    public sealed class BureauNotifications : IDisposable
+    {
+        private const string EnabledKey = "bureau.notifications.enabled";
+        private const string PermissionName = "android.permission.POST_NOTIFICATIONS";
+
+        private readonly GameManager game;
+        private readonly INotificationBridge bridge;
+        private string publishedJson;
+        private bool publishedEnabled;
+        public bool Available => bridge.Available;
+        public bool Enabled => PlayerPrefs.GetInt(EnabledKey, 0) != 0;
+        public bool Allowed => bridge.Allowed;
+        public NotificationRoute PendingRoute { get; private set; }
+        public event Action SettingsChanged;
+
+        internal BureauNotifications(GameManager game, INotificationBridge bridge = null)
+        {
+            this.game = game;
+            this.bridge = bridge ?? new AndroidNotificationBridge();
+            game.Payments.OnPaymentRegistered += OnPayment;
+            game.Investigations.OnClueCollected += OnClue;
+            game.Investigations.OnInvestigationChanged += OnInvestigationChanged;
+            game.Rewards.OnRewardClaimed += Sync;
+            game.Emulator.OnDateChanged += OnDay;
+            game.Wallet.OnBalanceChanged += OnBalance;
+            game.EnergySystem.OnEnergyChanged += OnBalance;
+            game.Experience.OnXpChanged += OnBalance;
+        }
+
+        public bool SetEnabled(bool enabled)
+        {
+            if (!Available)
+            {
+                return false;
+            }
+
+            PlayerPrefs.SetInt(EnabledKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+            if (!enabled)
+            {
+                bridge.Disable();
+                PendingRoute = NotificationRoute.None;
+            }
+            Publish();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (enabled && bridge.NeedsPermission &&
+                !UnityEngine.Android.Permission.HasUserAuthorizedPermission(PermissionName))
+            {
+                var callbacks = new UnityEngine.Android.PermissionCallbacks();
+                callbacks.PermissionGranted += OnPermissionResult;
+                callbacks.PermissionDenied += OnPermissionResult;
+                UnityEngine.Android.Permission.RequestUserPermission(PermissionName, callbacks);
+            }
+#endif
+            SettingsChanged?.Invoke();
+            return true;
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private void OnPermissionResult(string permission)
+        {
+            Publish(force: true);
+            SettingsChanged?.Invoke();
+        }
+#endif
+
+        public bool SendTest() => Enabled && bridge.Test();
+        public void OpenSystemSettings() => bridge.OpenSystemSettings();
+
+        public void OnActivity()
+        {
+            Publish(true);
+            PollRoute();
+            SettingsChanged?.Invoke();
+        }
+
+        public void PollRoute()
+        {
+            if (!Available || !Enabled)
+            {
+                return;
+            }
+            var route = bridge.ConsumeRoute() switch
+            {
+                "home" => NotificationRoute.Home,
+                "case" => NotificationRoute.Case,
+                "benefit" => NotificationRoute.Benefit,
+                _ => NotificationRoute.None
+            };
+            if (route != NotificationRoute.None)
+            {
+                PendingRoute = route;
+            }
+        }
+
+        public NotificationRoute TakeRoute()
+        {
+            var route = PendingRoute;
+            PendingRoute = NotificationRoute.None;
+            return route;
+        }
+
+        public NativeBureauState Capture()
+        {
+            string id = RewardService.DemoInvestigationId;
+            InvestigationData investigation = game.Investigations.GetProgress(id);
+            DateTime virtualDay = game.Emulator.CurrentDate;
+            int remaining = 0;
+            if (DateTime.TryParseExact(investigation?.startedOn, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime start))
+            {
+                remaining = Math.Max(0, (start.AddDays(RewardService.DemoDurationDays) - virtualDay).Days);
+            }
+
+            int promoPayments = game.Rewards.GetDemoPaymentProgress();
+            return new NativeBureauState
+            {
+                caseKey = investigation == null ? "" : investigation.id + ":" + investigation.startedOn,
+                virtualDay = virtualDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                coins = game.Wallet.Balance,
+                energy = game.Energy,
+                xp = game.XP,
+                clues = investigation?.collectedClues.Count ?? 0,
+                paymentDays = investigation?.paymentDays.Count ?? 0,
+                promoPaymentDays = promoPayments,
+                promoDaysRemaining = remaining,
+                promoNeedsPayment = investigation != null && !investigation.isCompleted &&
+                    remaining > 0 && promoPayments < RewardService.DemoRequiredDays,
+                caseCompleted = investigation?.isCompleted ?? false,
+                rewardReady = game.Rewards.CanClaimInvestigationReward(id),
+                demoRewardReady = game.Rewards.CanClaimDemoReward(),
+                demoBonusBalance = game.Rewards.DemoBonusBalance
+            };
+        }
+
+        private void Publish(bool activity = false, bool force = false)
+        {
+            if (!Available)
+            {
+                return;
+            }
+
+            string json = JsonUtility.ToJson(Capture());
+            bool enabled = Enabled;
+            if (activity || force || json != publishedJson || enabled != publishedEnabled)
+            {
+                bridge.Publish(json, enabled, activity);
+                publishedJson = json;
+                publishedEnabled = enabled;
+            }
+        }
+
+        private void OnPayment(string day)
+        {
+            Publish();
+            if (Enabled && Available)
+            {
+                bridge.Post("payment:" + day, "Отметка о демооплате в журнале. Проверь прогресс в «Выгоде».", "benefit");
+            }
+            NotifyReward();
+        }
+
+        private void OnClue(string caseId, string clue)
+        {
+            if (!Enabled || !Available)
+            {
+                return;
+            }
+            var progress = game.Investigations.GetProgress(caseId);
+            bridge.Post("clue:" + caseId + ":" + progress?.startedOn + ":" + clue,
+                "Новая улика в папке дела. Открой расследование и сверь зацепки.", "case");
+        }
+
+        private void OnInvestigationChanged()
+        {
+            Publish();
+            NotifyReward();
+        }
+
+        private void NotifyReward()
+        {
+            if (!Enabled || !Available)
+            {
+                return;
+            }
+            var state = Capture();
+            if (state.rewardReady || state.demoRewardReady)
+            {
+                string text = state.demoRewardReady
+                    ? "Дело раскрыто. Тестовые бонусы Спасибо ждут в «Выгоде»."
+                    : "Дело раскрыто. Забери монеты и опыт в папке расследования.";
+                bridge.Post("reward:" + state.caseKey, text, state.demoRewardReady ? "benefit" : "case");
+            }
+        }
+
+        private void Sync() => Publish();
+        private void OnDay(DateTime date) => Publish();
+        private void OnBalance(int amount) => Publish();
+
+        public void Dispose()
+        {
+            game.Payments.OnPaymentRegistered -= OnPayment;
+            game.Investigations.OnClueCollected -= OnClue;
+            game.Investigations.OnInvestigationChanged -= OnInvestigationChanged;
+            game.Rewards.OnRewardClaimed -= Sync;
+            game.Emulator.OnDateChanged -= OnDay;
+            game.Wallet.OnBalanceChanged -= OnBalance;
+            game.EnergySystem.OnEnergyChanged -= OnBalance;
+            game.Experience.OnXpChanged -= OnBalance;
+        }
+    }
+}

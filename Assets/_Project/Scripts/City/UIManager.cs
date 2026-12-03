@@ -113,6 +113,7 @@ namespace DeloUlybki.City
             miniGames.OnFreeClosed += RefreshMapInput;
             miniGames.PanelRoot.SetAsLastSibling();
 
+            game.Notifications.SettingsChanged += RefreshNotificationSettings;
             initialized = true;
             SetView(game.ConsumeArchiveReturn() ? ScreenView.Puzzles
                 : game.HasSeenOnboarding || game.Investigations.GetProgress(CaseId) != null || game.Payments.TotalPaymentDays > 0
@@ -152,12 +153,17 @@ namespace DeloUlybki.City
 
         private void OnDestroy()
         {
+            if (game?.Notifications != null)
+            {
+                game.Notifications.SettingsChanged -= RefreshNotificationSettings;
+            }
             if (defaultArtwork != null) Destroy(defaultArtwork);
         }
 
         private void Update()
         {
             if (!initialized || quests == null) return;
+            ApplyNotificationRoute();
             float time = Time.unscaledTime;
             if (time >= dayCheck)
             {
@@ -782,12 +788,13 @@ namespace DeloUlybki.City
                 SetView(ScreenView.Home);
                 logout();
             });
+            float y = DrawNotificationSettings(254);
             if (GuideEnabled)
             {
-                kit.Button(Row("SkipGuide", 252, 48), "Отключить подсказки Лупика", DismissGuide);
-                return 308;
+                kit.Button(Row("SkipGuide", y, 48), "Отключить подсказки Лупика", DismissGuide);
+                y += 54;
             }
-            return 256;
+            return y + 8;
         }
 
         private void SelectBuildingTab(BuildingTab tab)

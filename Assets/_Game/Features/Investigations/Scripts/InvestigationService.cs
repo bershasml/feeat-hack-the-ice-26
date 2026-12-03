@@ -12,6 +12,7 @@ namespace Ulybograd.Features.Investigations
         private readonly Action<PlayerData> save;
 
         public event Action OnInvestigationChanged;
+        public event Action<string, string> OnClueCollected;
 
         public InvestigationService(
             PlayerData data,
@@ -104,6 +105,7 @@ namespace Ulybograd.Features.Investigations
                 return false;
             }
 
+            OnClueCollected?.Invoke(investigation.id, clueId);
             OnInvestigationChanged?.Invoke();
             return true;
         }
