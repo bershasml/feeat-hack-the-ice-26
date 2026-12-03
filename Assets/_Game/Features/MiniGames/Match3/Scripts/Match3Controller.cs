@@ -19,14 +19,18 @@ namespace Ulybograd.Features.MiniGames.Match3
 
         private Vector2Int selected = new Vector2Int(-1, -1);
 
-        private readonly Color[] colors =
-        {
-            new Color32(230, 95, 104, 255),
-            new Color32(85, 171, 222, 255),
-            new Color32(81, 184, 123, 255),
-            new Color32(232, 184, 73, 255),
-            new Color32(164, 123, 218, 255)
-        };
+        [SerializeField] private Sprite[] tileSprites;
+
+        private Image[,] tileIcons;
+
+        private readonly Color normalColor =
+            new Color32(54, 100, 87, 255);
+
+        private readonly Color alternateColor =
+            new Color32(49, 95, 83, 255);
+
+        private readonly Color selectedColor =
+            new Color32(96, 136, 88, 255);
 
         private void Start()
         {
@@ -55,6 +59,7 @@ namespace Ulybograd.Features.MiniGames.Match3
         private void CreateBoard()
         {
             tiles = new Button[match.Width, match.Height];
+            tileIcons = new Image[match.Width, match.Height];
 
             for (int y = match.Height - 1; y >= 0; y--)
             {
@@ -73,6 +78,8 @@ namespace Ulybograd.Features.MiniGames.Match3
                         () => SelectTile(tx, ty));
 
                     tiles[x, y] = tile;
+                    tileIcons[x, y] = tile.transform
+                        .Find("Icon").GetComponent<Image>();
                 }
             }
         }
@@ -128,12 +135,21 @@ namespace Ulybograd.Features.MiniGames.Match3
                 {
                     Button tile = tiles[x, y];
 
-                    tile.image.color =
-                        colors[match.GetTile(x, y)];
+                    int type = match.GetTile(x, y);
 
-                    tile.transform.localScale =
-                        selected == new Vector2Int(x, y)
-                        ? Vector3.one * 0.8f
+                    bool isSelected =
+                        selected == new Vector2Int(x, y);
+
+                    tileIcons[x, y].sprite = tileSprites[type];
+
+                    tile.image.color = isSelected
+                        ? selectedColor
+                        : (x + y) % 2 == 0
+                            ? normalColor
+                            : alternateColor;
+
+                    tile.transform.localScale = isSelected
+                        ? Vector3.one * 0.9f
                         : Vector3.one;
 
                     tile.interactable =
