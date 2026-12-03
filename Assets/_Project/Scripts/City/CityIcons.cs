@@ -12,19 +12,27 @@ namespace DeloUlybki.City
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
         private static Sprite circle;
 
-        public static Sprite Get(string name)
+        public static Sprite Get(string name) => Load("CityIcons/" + name, true);
+
+        /// <summary>Картинки макета (логотип, персонажи) из Resources/UiArt. Нет файла — вернёт null.</summary>
+        public static Sprite Art(string name) => Load("UiArt/" + name, false);
+
+        private static Sprite Load(string path, bool warn)
         {
-            if (Cache.TryGetValue(name, out Sprite cached) && cached != null) return cached;
-            string path = "CityIcons/" + name;
-            Sprite sprite = Resources.Load<Sprite>(path);
-            if (sprite == null)
+            if (Cache.TryGetValue(path, out Sprite cached) && cached != null) return cached;
+            // Берём текстуру целиком и собираем спрайт сами: если PNG в Unity импортирован как Sprite (Multiple)
+            // со старой нарезкой, готовый спрайт может показывать только кусок картинки.
+            Sprite sprite = null;
+            Texture2D texture = Resources.Load<Texture2D>(path);
+            if (texture != null)
             {
-                Texture2D texture = Resources.Load<Texture2D>(path);
-                if (texture != null)
-                    sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(.5f, .5f), 100f);
+                texture.wrapMode = TextureWrapMode.Clamp;
+                sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                    new Vector2(.5f, .5f), 100f, 0, SpriteMeshType.FullRect);
             }
-            if (sprite == null) Debug.LogWarning("Нет иконки Resources/CityIcons/" + name);
-            Cache[name] = sprite;
+            else sprite = Resources.Load<Sprite>(path);
+            if (sprite == null && warn) Debug.LogWarning("Нет иконки Resources/" + path);
+            Cache[path] = sprite;
             return sprite;
         }
 

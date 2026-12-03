@@ -91,6 +91,10 @@ namespace DeloUlybki.City
         public Achievement PendingAchievement => Achievements.FirstOrDefault(a => Progress.pendingToasts.Contains(a.Id));
 
         public int Streak => Progress.streak;
+        // Счётчики для экрана профиля
+        public int CompletedQuests => Progress.completedQuests;
+        public int CasesSolved => Progress.completedLocations.Count;
+        public int RewardsClaimed => Progress.gifts + Progress.cashbacks + Progress.challengesWon + CompletedCount;
         public int BestStreak => Math.Max(Progress.bestStreak, Progress.streak);
         public int Level => 1 + Math.Max(0, player.xp) / 100;
         public int LevelProgress => Math.Max(0, player.xp) % 100;
