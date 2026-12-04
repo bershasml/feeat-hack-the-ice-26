@@ -46,7 +46,8 @@ namespace DeloUlybki.City
         private string deferredToast;
         private float retryToastAt;
         private Action logout;
-        private string playerName;
+        private Func<string> defaultDisplayName;
+        private string DisplayName => SettingsPrefs.GetPlayerName(defaultDisplayName?.Invoke() ?? "детектив");
         private ScreenView view;
         private ScreenView beforeSettings;
         private CityLocation location;
@@ -65,10 +66,11 @@ namespace DeloUlybki.City
         private float dayCheck;
         private float toastEnds;
 
-        public void SetUp(CityMapArtwork cityArtwork, Button settings, Action logout, string displayName = "детектив")
+        public void SetUp(CityMapArtwork cityArtwork, Button settings, Action logout, Func<string> displayName = null)
         {
             this.logout = logout;
-            playerName = displayName;
+            defaultDisplayName = displayName;
+            ApplySavedSettings();
             root = (RectTransform)transform;
             game = GameManager.Instance;
             quests = game.Quests;
@@ -502,6 +504,7 @@ namespace DeloUlybki.City
 
         private void Refresh()
         {
+            if (quests == null) return;
             renderedDay = quests.Day;
             map.Refresh(quests);
             RefreshGamification();
@@ -797,33 +800,6 @@ namespace DeloUlybki.City
                 return y;
             }
             return 450;
-        }
-
-        private float DrawSettings()
-        {
-            Heading("Настройки");
-            kit.Button(Row("Motion", 67, 52), transitions.ReduceMotion ? "Анимация: сокращённая" : "Анимация: полная", () =>
-            {
-                PlayerPrefs.SetInt(MotionKey, transitions.ReduceMotion ? 0 : 1);
-                PlayerPrefs.Save();
-                ApplyMotionSetting();
-                RenderPage();
-            });
-            kit.Button(Row("CloseSettings", 130, 48), "Назад", () => SetView(beforeSettings), true);
-            kit.Button(Row("Logout", 190, 48), "Выйти из аккаунта", () =>
-            {
-                if (beforeSettings == ScreenView.Building) map.Camera.SetView(returnView);
-                DropUnsavedAttempt();
-                SetView(ScreenView.Home);
-                logout();
-            });
-            float y = DrawNotificationSettings(254);
-            if (GuideEnabled)
-            {
-                kit.Button(Row("SkipGuide", y, 48), "Отключить подсказки Лупика", DismissGuide);
-                y += 54;
-            }
-            return y + 8;
         }
 
         private void SelectBuildingTab(BuildingTab tab)

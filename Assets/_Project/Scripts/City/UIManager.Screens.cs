@@ -172,7 +172,7 @@ namespace DeloUlybki.City
             int found = investigation?.collectedClues.Count ?? 0;
 
             DrawCatalogHeader(26, true);
-            Say(page, 87, 34, "Привет, " + playerName + "!", 25, true, CatalogInk).richText = false;
+            Say(page, 87, 34, "Привет, " + DisplayName + "!", 25, true, CatalogInk).richText = false;
             Say(page, 116, 20, investigation?.isCompleted == true ? "Тайна пропавших улыбок раскрыта" :
                 "Сегодня тебя ждёт новое расследование", 13, false, CatalogMuted);
 
@@ -358,7 +358,7 @@ namespace DeloUlybki.City
             var avatarRect = At(card, "Avatar", 16, 16, 84, 84);
             if (avatar != null) Pic(avatarRect, avatar, Color.white);
             else Disc(avatarRect, SoftGreen);
-            SayAt(card, 114, 24, 200, 30, "Детектив", 24, true, kit.Ink);
+            SayAt(card, 114, 24, 200, 30, DisplayName, 24, true, kit.Ink).richText = false;
             SayAt(card, 114, 56, 200, 20, game.Experience.Rank, 14, false, kit.Muted);
             SayAt(card, 16, 112, 150, 20, "Уровень " + quests.Level, 14, true, kit.Ink);
             var xp = AtRight(card, "Xp", 16, 112, 150, 20);

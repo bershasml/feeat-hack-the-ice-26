@@ -33,8 +33,21 @@ namespace DeloUlybki.UI.Components
             {
                 return;
             }
-            rect.anchorMin = new Vector2(safe.xMin / size.x, safe.yMin / size.y);
-            rect.anchorMax = new Vector2(safe.xMax / size.x, safe.yMax / size.y);
+
+            // В Game View редактора Screen.safeArea может приходить в разрешении
+            // симулятора устройства и не совпадать с реальным размером окна.
+            // Ограничиваем зону экраном, иначе UI уезжает за его пределы.
+            float xMin = Mathf.Clamp01(safe.xMin / size.x);
+            float yMin = Mathf.Clamp01(safe.yMin / size.y);
+            float xMax = Mathf.Clamp01(safe.xMax / size.x);
+            float yMax = Mathf.Clamp01(safe.yMax / size.y);
+            if (xMax <= xMin || yMax <= yMin)
+            {
+                return;
+            }
+
+            rect.anchorMin = new Vector2(xMin, yMin);
+            rect.anchorMax = new Vector2(xMax, yMax);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
     }
