@@ -56,7 +56,7 @@ namespace DeloMiniGames
         private void DrawPuzzleHeader()
         {
             var mark = Fill(Box(root, "BureauMark", .049f, .008f, .102f, .068f), Color.white);
-            mark.sprite = BureauStyle.Art("welcome-mark");
+            mark.sprite = BureauStyle.Art("bureau-mark");
             mark.preserveAspect = true;
             TMP_Text wordmark = Label(root, "БЮРО\nУЛЫБОК", .167f, .011f, .29f, .057f, 40, ink, TextAnchor.MiddleLeft);
             if (brandFont != null)

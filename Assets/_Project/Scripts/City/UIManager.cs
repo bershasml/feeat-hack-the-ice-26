@@ -222,6 +222,7 @@ namespace DeloUlybki.City
             if (miniGames.IsOpen) { miniGames.Close(); return; }
             if (view == ScreenView.Settings) { SetView(beforeSettings); return; }
             if (view == ScreenView.Building) { Navigate(ScreenView.Map); return; }
+            if (view == ScreenView.Tasks && caseDetails) { OpenCaseList(); return; }
             if (view != ScreenView.Home) Navigate(ScreenView.Home);
         }
 
@@ -537,7 +538,8 @@ namespace DeloUlybki.City
                 }
                 if (navPills[i] != null) navPills[i].enabled = i == selected;
             }
-            scroll.viewport.GetComponent<Image>().color = view == ScreenView.Benefit ? CatalogPage : kit.Cream;
+            scroll.viewport.GetComponent<Image>().color = view == ScreenView.Benefit || (view == ScreenView.Tasks && !caseDetails)
+                ? CatalogPage : kit.Cream;
             if (scroll.gameObject.activeSelf) RenderPage();
         }
 
@@ -568,7 +570,7 @@ namespace DeloUlybki.City
             scroll.StopMovement();
         }
 
-        private float DrawTasks() => caseDetails ? DrawCase(45f) : DrawCaseDirectory();
+        private float DrawTasks() => caseDetails ? DrawCase(45f) : DrawCaseList();
 
         private float DrawAchievements(float startY)
         {

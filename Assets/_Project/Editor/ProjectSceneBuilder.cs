@@ -30,7 +30,7 @@ namespace DeloUlybki.Editor
 
         // Меняется при правках генератора: после рекомпиляции сцена
         // пересоберётся сама, без ручного запуска меню.
-        private const string BuilderVersion = "sber-auth-2";
+        private const string BuilderVersion = "merge-ui-auth-1";
         private const string BuilderVersionKey = "DeloUlybki.SceneBuilderVersion";
 
         private const string FontsDir = "Assets/_Project/Fonts";
@@ -78,6 +78,7 @@ namespace DeloUlybki.Editor
         private static Sprite _circleOutline;
         private static Sprite _hill;
         private static Sprite _star;
+        private static Sprite _sparkle;
         private static Sprite _smile;
         private static Sprite _iconArrow;
         private static Sprite _iconPhone;
@@ -232,6 +233,7 @@ namespace DeloUlybki.Editor
 
                 Step("UI-спрайты", 0.3f);
                 EnsureSprites();
+                EnsureBureauArt();
 
                 Step("Сборка сцены", 0.55f);
                 Scene previousScene = SceneManager.GetActiveScene();
@@ -398,6 +400,7 @@ namespace DeloUlybki.Editor
             GameObject registerPanel = CreatePanel("RegisterPanel", safeArea.transform);
             GameObject confirmPanel = CreatePanel("ConfirmPanel", safeArea.transform);
             GameObject loginPanel = CreatePanel("LoginPanel", safeArea.transform);
+            GameObject emailPanel = CreatePanel("EmailLoginPanel", safeArea.transform);
             GameObject mainPanel = CreatePanel("MainPanel", safeArea.transform);
 
             BuildWelcome(welcomePanel, navigator, regular, bold, script);
@@ -405,7 +408,9 @@ namespace DeloUlybki.Editor
             BuildHowItWorks(howItWorksPanel, navigator, regular, bold);
             BuildRegisterScreen(registerPanel, bootstrap, navigator, regular, bold);
             BuildSmsScreen(confirmPanel, bootstrap, navigator, regular, bold);
-            BuildAuthScreen(loginPanel, bootstrap, navigator, AuthScreenController.Mode.Login, regular, bold);
+            BuildSberEntry(loginPanel, bootstrap, navigator, regular, bold, script);
+            BuildAuthScreen(emailPanel, bootstrap, navigator, AuthScreenController.Mode.Login, regular, bold);
+            CreateDemoNote(emailPanel.transform, regular);
             TMP_FontAsset heading = EnsureFontAsset(FontHeadingPath, FontHeadingAsset) ?? bold;
             BuildMain(mainPanel, bootstrap, navigator, regular, bold);
             mainPanel.transform.Find("Title").GetComponent<TMP_Text>().font = heading;
@@ -413,7 +418,7 @@ namespace DeloUlybki.Editor
             // Навигация
             SerializedObject navSo = new SerializedObject(navigator);
             SerializedProperty screens = navSo.FindProperty("screens");
-            screens.arraySize = 7;
+            screens.arraySize = 8;
             SetScreen(screens, 0, ScreenIds.Welcome, welcomePanel);
             SetScreen(screens, 1, ScreenIds.PayIntro, payIntroPanel);
             SetScreen(screens, 2, ScreenIds.HowItWorks, howItWorksPanel);
@@ -421,6 +426,7 @@ namespace DeloUlybki.Editor
             SetScreen(screens, 4, ScreenIds.Confirm, confirmPanel);
             SetScreen(screens, 5, ScreenIds.Login, loginPanel);
             SetScreen(screens, 6, ScreenIds.Main, mainPanel);
+            SetScreen(screens, 7, ScreenIds.EmailLogin, emailPanel);
             navSo.FindProperty("initialScreenId").stringValue = ScreenIds.Welcome;
             navSo.ApplyModifiedPropertiesWithoutUndo();
 
@@ -438,6 +444,7 @@ namespace DeloUlybki.Editor
             registerPanel.SetActive(false);
             confirmPanel.SetActive(false);
             loginPanel.SetActive(false);
+            emailPanel.SetActive(false);
             mainPanel.SetActive(false);
         }
 
@@ -488,13 +495,14 @@ namespace DeloUlybki.Editor
         // Welcome
         // ------------------------------------------------------------------
 
+        // Три стартовых экрана по макету Figma (холст 390x844).
         private static void BuildWelcome(GameObject panel, ScreenNavigator navigator, TMP_FontAsset regular, TMP_FontAsset bold, TMP_FontAsset script)
         {
             var controller = panel.AddComponent<WelcomeScreenController>();
 
-            // Мягкие мятные пятна на фоне — как в макете.
+            // Мягкие мятные пятна на фоне.
             Image blobTop = CreateImage(
-                "BlobTop", panel.transform, _hill, new Color(0.78f, 0.93f, 0.85f, 0.55f),
+                "BlobTop", panel.transform, _hill, new Color(0.78f, 0.93f, 0.85f, 0.45f),
                 Image.Type.Simple, false);
             SetTopLeft(blobTop.rectTransform, 205f, -150f, 330f, 330f);
 
@@ -503,44 +511,47 @@ namespace DeloUlybki.Editor
                 Image.Type.Simple, false);
             SetTopLeft(blobBottom.rectTransform, -170f, 660f, 390f, 390f);
 
+            CreateSparkle(panel.transform, "SparkleLeft", -143f, 155f, 36f);
+            CreateSparkle(panel.transform, "SparkleSmall", -171f, 232f, 18f);
+            CreateSparkle(panel.transform, "SparkleBottom", 141f, 720f, 30f);
+
             Image logo = CreateImage(
-                "LogoImage", panel.transform, BureauStyle.Art("welcome-mark"), White,
+                "LogoImage", panel.transform, BureauStyle.Art("bureau-mark"), White,
                 Image.Type.Simple, false);
             logo.preserveAspect = true;
-            SetTopCenter(logo.rectTransform, 0f, 72f, 88f, 88f);
+            SetTopCenter(logo.rectTransform, 0f, 70f, 126f, 122f);
 
             TextMeshProUGUI logoText = CreateText(
-                "LogoText", panel.transform, "БЮРО\nУЛЫБОК", 31f, Hex("19412E"),
+                "LogoText", panel.transform, "БЮРО\nУЛЫБОК", 36f, Hex("19412E"),
                 TextAlignmentOptions.Center, script);
             logoText.lineSpacing = -8f;
-            SetTopCenter(logoText.rectTransform, 0f, 164f, 280f, 78f);
+            SetTopCenter(logoText.rectTransform, 0f, 192f, 300f, 88f);
 
-            // Пилюля-приветствие.
+            // «Хвостик» реплики рисуем раньше пилюли: видна только нижняя половина ромба.
+            Image tail = CreateImage("HelloTail", panel.transform, null, White, Image.Type.Simple, false);
+            SetTopCenter(tail.rectTransform, 0f, 0f, 14f, 14f);
+            tail.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            tail.rectTransform.anchoredPosition = new Vector2(0f, -353f);
+            tail.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
             GameObject hello = CreateRoundedBox(
-                "HelloPill", panel.transform, _pillFill, _pillOutline1, White, LightGreen);
-            SetTopCenter(hello.GetComponent<RectTransform>(), 0f, 258f, 182f, 40f);
+                "HelloPill", panel.transform, _roundSmallFill, _roundSmallOutline1, White, LightGreen);
+            SetTopCenter(hello.GetComponent<RectTransform>(), 0f, 308f, 216f, 45f);
             TextMeshProUGUI helloText = CreateText(
                 "Label", hello.transform, "Привет, я Лупик!", 15f, DarkGreen,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold);
+                TextAlignmentOptions.Center, bold);
             Stretch(helloText.rectTransform, 10f, 10f, 0f, 0f);
             helloText.textWrappingMode = TextWrappingModes.NoWrap;
 
+            // Машущий Лупик из Figma; если файла нет, берётся lupik-happy.
+            Sprite wave = BureauStyle.Art("lupik-wave");
             Image mascot = CreateImage(
-                "Mascot", panel.transform, BureauStyle.Art("lupik-transparent-onboarding"),
+                "Mascot", panel.transform, wave != null ? wave : BureauStyle.Art("lupik-happy"),
                 White, Image.Type.Simple, false);
             mascot.preserveAspect = true;
-            SetTopCenter(mascot.rectTransform, 0f, 306f, 330f, 306f);
+            SetTopCenter(mascot.rectTransform, 0f, 372f, 300f, 256f);
 
-            TextMeshProUGUI caption = CreateText(
-                "Caption", panel.transform, "Я Лупик, детектив Бюро улыбок.\nПомоги вернуть городу улыбки.",
-                14f, GrayText, TextAlignmentOptions.Center, regular);
-            caption.lineSpacing = 4f;
-            SetTopCenter(caption.rectTransform, 0f, 622f, 310f, 48f);
-
-            Button start = CreateButton(
-                "StartButton", panel.transform, "Начать расследование",
-                Green, Color.clear, 0f, Cream, 19f, bold, FontStyles.Bold, true);
-            SetBottomCenter(start.GetComponent<RectTransform>(), 0f, 38f, 330f, 62f);
+            Button start = CreateFigmaButton(panel.transform, "StartButton", "Начать расследование", bold);
 
             var so = new SerializedObject(controller);
             so.FindProperty("navigator").objectReferenceValue = navigator;
@@ -563,50 +574,54 @@ namespace DeloUlybki.Editor
             TMP_FontAsset bold)
         {
             var controller = panel.AddComponent<StoryScreenController>();
-            CreateSberBadge(panel.transform, 24f, 44f, bold);
+            CreateCaseBadge(panel.transform, regular);
 
             TextMeshProUGUI title = CreateText(
-                "Title", panel.transform, "А что, если\nплатить не доставая карту?", 29f, DarkGreen,
-                TextAlignmentOptions.TopLeft, bold, FontStyles.Bold);
+                "Title", panel.transform, "А что, если\nплатить не\nдоставая карту?", 31f, Hex("1F5944"),
+                TextAlignmentOptions.Top, bold, FontStyles.Bold);
             title.lineSpacing = -2f;
-            SetTopLeft(title.rectTransform, 24f, 104f, 342f, 90f);
+            SetTopCenter(title.rectTransform, 0f, 68f, 342f, 128f);
 
-            GameObject hero = CreateRoundedBox(
-                "HeroCard", panel.transform, _roundLargeFill, _roundLargeOutline1, SoftGreen, Hex("C9EBD9"));
-            SetTopLeft(hero.GetComponent<RectTransform>(), 24f, 212f, 342f, 300f);
+            Image blobLeft = CreateImage(
+                "MascotBlobLeft", panel.transform, _hill, Hex("E9F4E4"), Image.Type.Simple, false);
+            SetTopCenter(blobLeft.rectTransform, -62f, 236f, 250f, 190f);
+            Image blobRight = CreateImage(
+                "MascotBlobRight", panel.transform, _hill, Hex("E9F4E4"), Image.Type.Simple, false);
+            SetTopCenter(blobRight.rectTransform, 70f, 208f, 230f, 200f);
 
             Image mascot = CreateImage(
-                "Mascot", hero.transform, BureauStyle.Art("lupik-happy"), White,
+                "Mascot", panel.transform, BureauStyle.Art("lupik-pay"), White,
                 Image.Type.Simple, false);
             mascot.preserveAspect = true;
-            Stretch(mascot.rectTransform, 34f, 34f, 18f, 18f);
+            SetTopCenter(mascot.rectTransform, 0f, 205f, 355f, 292f);
 
-            Image sparkle = CreateImage(
-                "Sparkle", hero.transform, _star, Gold, Image.Type.Simple, false);
-            SetTopLeft(sparkle.rectTransform, 16f, 16f, 22f, 22f);
+            GameObject card = CreateRoundedBox(
+                "BonusCard", panel.transform, _roundLargeFill, _roundLargeOutline1, Hex("E4F6E3"), Hex("E4F6E3"));
+            SetTopCenter(card.GetComponent<RectTransform>(), 0f, 520f, 342f, 118f);
+
+            // Слева по макету просто фон карточки и тонкая вертикальная черта.
+            Image cardLine = CreateImage("Divider", card.transform, null, Hex("D5E8D4"), Image.Type.Simple, false);
+            SetTopLeft(cardLine.rectTransform, 108f, 18f, 1f, 86f);
+
+            TextMeshProUGUI cardTitle = CreateText(
+                "Title", card.transform, "50 тестовых\nбонусов Спасибо", 17f, Hex("1F5944"),
+                TextAlignmentOptions.TopLeft, bold, FontStyles.Bold);
+            SetTopLeft(cardTitle.rectTransform, 124f, 18f, 208f, 48f);
 
             TextMeshProUGUI body = CreateText(
-                "Body", panel.transform,
-                "Попробуй оплату улыбкой в деморежиме.\nПлатежи и банковские бонусы эмулируются.",
-                14f, GrayText, TextAlignmentOptions.Center, regular);
-            body.lineSpacing = 4f;
-            SetTopLeft(body.rectTransform, 30f, 532f, 330f, 58f);
+                "Body", card.transform, "Раскрой дело и собери\nсерию из трёх демооплат.", 12.5f, GrayText,
+                TextAlignmentOptions.TopLeft, regular);
+            SetTopLeft(body.rectTransform, 124f, 70f, 208f, 38f);
 
-            Button next = CreateButton(
-                "NextButton", panel.transform, "Узнать, как это работает",
-                Green, Color.clear, 0f, Cream, 17f, bold, FontStyles.Bold, true);
-            SetTopLeft(next.GetComponent<RectTransform>(), 24f, 620f, 342f, 58f);
-
-            Button skip = CreateLinkButton(
-                "SkipButton", panel.transform, "Позже", 15f, GrayText, bold);
-            SetTopLeft(skip.GetComponent<RectTransform>(), 24f, 692f, 342f, 30f);
+            Button next = CreateFigmaButton(panel.transform, "NextButton", "Узнать, как это работает", bold);
+            Button skip = CreateFigmaLink(panel.transform, "Пропустить", regular);
 
             var so = new SerializedObject(controller);
             so.FindProperty("navigator").objectReferenceValue = navigator;
             so.FindProperty("nextButton").objectReferenceValue = next;
             so.FindProperty("skipButton").objectReferenceValue = skip;
             so.FindProperty("nextScreenId").stringValue = ScreenIds.HowItWorks;
-            so.FindProperty("skipScreenId").stringValue = ScreenIds.Register;
+            so.FindProperty("skipScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("backScreenId").stringValue = ScreenIds.Welcome;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -618,96 +633,137 @@ namespace DeloUlybki.Editor
             TMP_FontAsset bold)
         {
             var controller = panel.AddComponent<StoryScreenController>();
-            CreateSberBadge(panel.transform, 24f, 44f, bold);
+            CreateCaseBadge(panel.transform, regular);
 
             TextMeshProUGUI title = CreateText(
-                "Title", panel.transform, "Раскрываем\nсекрет оплаты\nулыбкой", 29f, DarkGreen,
+                "Title", panel.transform, "Раскрываем\nсекрет оплаты\nулыбкой!", 28f, Hex("1F5944"),
                 TextAlignmentOptions.TopLeft, bold, FontStyles.Bold);
-            title.lineSpacing = -4f;
-            SetTopLeft(title.rectTransform, 24f, 100f, 342f, 112f);
+            title.lineSpacing = -2f;
+            SetTopCenter(title.rectTransform, 0f, 82f, 342f, 118f);
 
             TextMeshProUGUI subtitle = CreateText(
-                "Subtitle", panel.transform, "Всего три шага:", 14f, GrayText,
-                TextAlignmentOptions.Left, regular);
-            SetTopLeft(subtitle.rectTransform, 24f, 222f, 342f, 20f);
+                "Subtitle", panel.transform, "Всего три шага:", 19f, Hex("1F5944"),
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetTopCenter(subtitle.rectTransform, 0f, 225f, 342f, 26f);
 
-            CreateStepCard(panel.transform, 0, 252f, "Подключите демооплату",
-                "Откройте условия в разделе «Бонусы»", regular, bold);
-            CreateStepCard(panel.transform, 1, 340f, "Отмечайте дни оплаты",
-                "Сделайте демооплату в разные дни", regular, bold);
-            CreateStepCard(panel.transform, 2, 428f, "Получайте награду",
-                "Тестовые бонусы доступны после выполнения условий", regular, bold);
+            GameObject steps = CreateRoundedBox(
+                "Steps", panel.transform, _roundLargeFill, _roundLargeOutline1, Hex("E4F6E3"), Hex("E4F6E3"));
+            SetTopCenter(steps.GetComponent<RectTransform>(), 0f, 268f, 342f, 316f);
 
-            Button done = CreateButton(
-                "DoneButton", panel.transform, "Понятно",
-                Green, Color.clear, 0f, Cream, 18f, bold, FontStyles.Bold, true);
-            SetTopLeft(done.GetComponent<RectTransform>(), 24f, 556f, 342f, 58f);
+            CreateStepRow(steps.transform, 0, "Подключи демооплату",
+                "Открой «Бонусы» и включи оплату улыбкой в деморежиме.", regular, bold);
+            CreateStepRow(steps.transform, 1, "Отмечай оплату",
+                "Оплачивай три дня подряд в первые 14 дней расследования.", regular, bold);
+            CreateStepRow(steps.transform, 2, "Раскрой дело",
+                "Собери три улики и получи 50 тестовых бонусов Спасибо.", regular, bold);
 
-            Button skip = CreateLinkButton(
-                "SkipButton", panel.transform, "Позже", 15f, GrayText, bold);
-            SetTopLeft(skip.GetComponent<RectTransform>(), 24f, 628f, 342f, 30f);
+            TextMeshProUGUI note = CreateText(
+                "Note", panel.transform,
+                "Все оплаты и бонусы в игре демонстрационные. Биометрия не используется.",
+                10.5f, GrayText, TextAlignmentOptions.TopLeft, regular);
+            SetTopCenter(note.rectTransform, 0f, 600f, 306f, 48f);
+
+            Button done = CreateFigmaButton(panel.transform, "DoneButton", "Продолжить", bold);
+            Button skip = CreateFigmaLink(panel.transform, "Позже", regular);
 
             var so = new SerializedObject(controller);
             so.FindProperty("navigator").objectReferenceValue = navigator;
             so.FindProperty("nextButton").objectReferenceValue = done;
             so.FindProperty("skipButton").objectReferenceValue = skip;
-            so.FindProperty("nextScreenId").stringValue = ScreenIds.Register;
-            so.FindProperty("skipScreenId").stringValue = ScreenIds.Register;
+            so.FindProperty("nextScreenId").stringValue = ScreenIds.Login;
+            so.FindProperty("skipScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("backScreenId").stringValue = ScreenIds.PayIntro;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CreateStepCard(
+        private static void CreateStepRow(
             Transform parent,
-            int number,
-            float top,
+            int index,
             string titleText,
             string bodyText,
             TMP_FontAsset regular,
             TMP_FontAsset bold)
         {
-            GameObject card = CreateRoundedBox(
-                "Step" + (number + 1), parent, _roundLargeFill, _roundLargeOutline1, SoftGreen, Hex("CDEEDD"));
-            SetTopLeft(card.GetComponent<RectTransform>(), 24f, top, 342f, 76f);
+            float top = index * 102f + 3f;
+            CreateArtSlot(parent, "step-" + (index + 1), 12f, top + 10f, 88f);
 
-            GameObject badge = CreateRoundedBox(
-                "Number", card.transform, _circleFill, _circleFill, Green, Green);
-            SetTopLeft(badge.GetComponent<RectTransform>(), 14f, 14f, 32f, 32f);
-            TextMeshProUGUI numberText = CreateText(
-                "Value", badge.transform, (number + 1).ToString(), 15f, White,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold);
-            Stretch(numberText.rectTransform);
+            Image side = CreateImage("Side" + (index + 1), parent, null, Hex("D5E8D4"), Image.Type.Simple, false);
+            SetTopLeft(side.rectTransform, 110f, top + 16f, 1f, 76f);
 
             TextMeshProUGUI title = CreateText(
-                "Title", card.transform, titleText, 14.5f, DarkGreen,
-                TextAlignmentOptions.Left, bold, FontStyles.Bold);
-            SetTopLeft(title.rectTransform, 58f, 12f, 266f, 22f);
+                "Title" + (index + 1), parent, (index + 1) + ". " + titleText, 14f, Hex("1F5944"),
+                TextAlignmentOptions.TopLeft, bold, FontStyles.Bold);
+            SetTopLeft(title.rectTransform, 124f, top + 14f, 206f, 40f);
 
+            // Двухстрочный заголовок сдвигает описание ниже.
+            float bodyTop = titleText.Contains("\n") ? 58f : 44f;
             TextMeshProUGUI body = CreateText(
-                "Body", card.transform, bodyText, 11.5f, GrayText,
+                "Body" + (index + 1), parent, bodyText, 11.5f, GrayText,
                 TextAlignmentOptions.TopLeft, regular);
-            body.lineSpacing = 2f;
-            SetTopLeft(body.rectTransform, 58f, 36f, 266f, 34f);
+            SetTopLeft(body.rectTransform, 124f, top + bodyTop, 200f, 46f);
+
+            if (index < 2)
+            {
+                Image line = CreateImage("Divider" + (index + 1), parent, null, Hex("DCEBD8"), Image.Type.Simple, false);
+                SetTopLeft(line.rectTransform, 12f, top + 103f, 318f, 1f);
+            }
         }
 
-        private static void CreateSberBadge(Transform parent, float x, float y, TMP_FontAsset bold)
+        // Квадрат под картинку: если в Resources/Bureau/Art нет PNG с этим именем, остаётся заглушка.
+        private static void CreateArtSlot(Transform parent, string artName, float x, float y, float size)
         {
-            GameObject badge = CreateRoundedBox(
-                "SberBadge", parent, _pillFill, _pillOutline1, White, Hex("DDE7E0"));
-            SetTopLeft(badge.GetComponent<RectTransform>(), x, y, 84f, 34f);
+            Sprite art = BureauStyle.Art(artName);
+            if (art == null)
+            {
+                GameObject slot = CreateRoundedBox(
+                    artName, parent, _roundSmallFill, _roundSmallOutline1, Hex("D5F1D3"), Hex("D5F1D3"));
+                SetTopLeft(slot.GetComponent<RectTransform>(), x, y, size, size);
+                return;
+            }
 
-            GameObject mark = CreateRoundedBox(
-                "Mark", badge.transform, _circleFill, _circleFill, Green, Green);
-            SetTopLeft(mark.GetComponent<RectTransform>(), 6f, 6f, 22f, 22f);
-            TextMeshProUGUI markText = CreateText(
-                "S", mark.transform, "С", 12f, White,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold);
-            Stretch(markText.rectTransform);
+            Image image = CreateImage(artName, parent, art, White, Image.Type.Simple, false);
+            image.preserveAspect = true;
+            SetTopLeft(image.rectTransform, x, y, size, size);
+        }
+
+        // Значок Сбера и «ДЕЛО №001» в левом верхнем углу.
+        private static void CreateCaseBadge(Transform parent, TMP_FontAsset regular)
+        {
+            GameObject badge = NewUI("CaseBadge", parent);
+            SetTopCenter(badge.GetComponent<RectTransform>(), 0f, 20f, 342f, 26f);
+
+            Image sign = CreateImage("Sign", badge.transform, BureauStyle.Art("sber-sign"), Green, Image.Type.Simple, false);
+            sign.preserveAspect = true;
+            SetTopLeft(sign.rectTransform, 6f, 1f, 24f, 24f);
+
+            Image divider = CreateImage("Divider", badge.transform, null, Hex("D5DDD6"), Image.Type.Simple, false);
+            SetTopLeft(divider.rectTransform, 42f, 4f, 1f, 18f);
 
             TextMeshProUGUI label = CreateText(
-                "Label", badge.transform, "СБЕР", 12f, DarkGreen,
-                TextAlignmentOptions.MidlineLeft, bold, FontStyles.Bold);
-            SetTopLeft(label.rectTransform, 34f, 4f, 44f, 26f);
+                "Label", badge.transform, "ДЕЛО №001", 11.5f, GrayText,
+                TextAlignmentOptions.MidlineLeft, regular);
+            SetTopLeft(label.rectTransform, 54f, 0f, 140f, 26f);
+        }
+
+        private static Button CreateFigmaButton(Transform parent, string name, string text, TMP_FontAsset bold)
+        {
+            Button button = CreateButton(
+                name, parent, text, Green, Color.clear, 0f, White, 17f, bold, FontStyles.Bold);
+            SetTopCenter(button.GetComponent<RectTransform>(), 0f, 658f, 342f, 56f);
+            return button;
+        }
+
+        private static Button CreateFigmaLink(Transform parent, string text, TMP_FontAsset regular)
+        {
+            Button link = CreateLinkButton("SkipButton", parent, text, 15f, GrayText, regular);
+            SetTopCenter(link.GetComponent<RectTransform>(), 0f, 726f, 342f, 34f);
+            return link;
+        }
+
+        private static void CreateSparkle(Transform parent, string name, float x, float y, float size)
+        {
+            Image sparkle = CreateImage(name, parent, _sparkle, Hex("BFE3C4"), Image.Type.Simple, false);
+            SetTopCenter(sparkle.rectTransform, x, y, size, size);
         }
 
         private static void BuildSmsScreen(
@@ -825,6 +881,81 @@ namespace DeloUlybki.Editor
         // Register / Login
         // ------------------------------------------------------------------
 
+        // Экран входа по Сбер ID (макет Figma, холст 390x844).
+        private static void BuildSberEntry(
+            GameObject panel,
+            AppBootstrap app,
+            ScreenNavigator navigator,
+            TMP_FontAsset regular,
+            TMP_FontAsset bold,
+            TMP_FontAsset script)
+        {
+            var controller = panel.AddComponent<SberEntryController>();
+            Button back = CreateBackButton(panel.transform, bold);
+            SetTopCenter(back.GetComponent<RectTransform>(), -151f, 44f, 42f, 42f);
+
+            Image logo = CreateImage(
+                "Logo", panel.transform, BureauStyle.Art("bureau-mark"), White,
+                Image.Type.Simple, false);
+            logo.preserveAspect = true;
+            SetTopCenter(logo.rectTransform, 0f, 70f, 122f, 118f);
+
+            TextMeshProUGUI logoText = CreateText(
+                "LogoText", panel.transform, "БЮРО\nУЛЫБОК", 36f, Hex("19412E"),
+                TextAlignmentOptions.Center, script);
+            logoText.lineSpacing = -8f;
+            SetTopCenter(logoText.rectTransform, 0f, 192f, 300f, 88f);
+
+            TextMeshProUGUI tagline = CreateText(
+                "Tagline", panel.transform, "Раскрой дело. Найди улыбку", 16f, Hex("19412E"),
+                TextAlignmentOptions.Center, bold);
+            SetTopCenter(tagline.rectTransform, 0f, 288f, 342f, 24f);
+
+            TextMeshProUGUI hint = CreateText(
+                "Hint", panel.transform, "Выбери способ входа в демоверсию", 14f, GrayText,
+                TextAlignmentOptions.Center, regular);
+            SetTopCenter(hint.rectTransform, 0f, 486f, 342f, 22f);
+
+            Button signIn = CreateButton(
+                "SberButton", panel.transform, "Сбер ID · демовход",
+                Green, Color.clear, 0f, White, 17f, bold, FontStyles.Bold);
+            SetTopCenter(signIn.GetComponent<RectTransform>(), 0f, 535f, 342f, 56f);
+            Stretch((RectTransform)signIn.transform.Find("Label"), 42f, 0f, 0f, 0f);
+
+            Image sign = CreateImage("Sign", signIn.transform, BureauStyle.Art("sber-sign"), White, Image.Type.Simple, false);
+            sign.preserveAspect = true;
+            sign.rectTransform.anchorMin = sign.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            sign.rectTransform.sizeDelta = new Vector2(24f, 24f);
+            sign.rectTransform.anchoredPosition = new Vector2(-76f, 0f);
+
+            Button create = CreateLinkButton(
+                "CreateButton", panel.transform, "Создать демопрофиль", 15f, Hex("19412E"), regular);
+            SetTopCenter(create.GetComponent<RectTransform>(), -84f, 613f, 158f, 36f);
+            Button email = CreateLinkButton("EmailLoginButton", panel.transform, "Войти по почте", 15f, Hex("19412E"), regular);
+            SetTopCenter(email.GetComponent<RectTransform>(), 84f, 613f, 158f, 36f);
+
+            TextMeshProUGUI feedback = CreateText(
+                "Feedback", panel.transform, string.Empty, 13f, Hex("D9534F"),
+                TextAlignmentOptions.Center, regular);
+            SetTopCenter(feedback.rectTransform, 0f, 652f, 342f, 20f);
+
+            TextMeshProUGUI footer = CreateText(
+                "Footer", panel.transform, "Демовход работает без настоящего Сбер ID.",
+                11.5f, GrayText, TextAlignmentOptions.Center, regular);
+            SetBottomCenter(footer.rectTransform, 0f, 60f, 342f, 36f);
+            CreateDemoNote(panel.transform, regular);
+
+            var so = new SerializedObject(controller);
+            so.FindProperty("app").objectReferenceValue = app;
+            so.FindProperty("navigator").objectReferenceValue = navigator;
+            so.FindProperty("signInButton").objectReferenceValue = signIn;
+            so.FindProperty("createButton").objectReferenceValue = create;
+            so.FindProperty("emailButton").objectReferenceValue = email;
+            so.FindProperty("backButton").objectReferenceValue = back;
+            so.FindProperty("feedbackText").objectReferenceValue = feedback;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static void BuildAuthScreen(
             GameObject panel,
             AppBootstrap app,
@@ -839,7 +970,7 @@ namespace DeloUlybki.Editor
             string submitText = isRegister ? "Продолжить" : "Войти";
             string secondaryText = isRegister
                 ? "Уже есть аккаунт? Войти"
-                : "Нет аккаунта? Зарегистрироваться";
+                : "Создать демопрофиль";
 
             var controller = panel.AddComponent<AuthScreenController>();
 
@@ -886,7 +1017,7 @@ namespace DeloUlybki.Editor
 
             Button secondary = CreateButton(
                 "SecondaryButton", panel.transform, secondaryText,
-                Cream, Hex("E9E9E9"), 2f, Hex("E9E9E9"), 17f, regular, FontStyles.Normal);
+                Cream, Hex("D5E8D4"), 2f, DarkGreen, 17f, regular, FontStyles.Normal);
             SetTopLeft(secondary.GetComponent<RectTransform>(), 30f, 596f, 330f, 66f);
 
             var so = new SerializedObject(controller);
@@ -896,7 +1027,7 @@ namespace DeloUlybki.Editor
             so.FindProperty("mainScreenId").stringValue = ScreenIds.Main;
             so.FindProperty("loginScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("registerScreenId").stringValue = ScreenIds.Register;
-            so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Welcome;
+            so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("emailInput").objectReferenceValue = email;
             so.FindProperty("passwordInput").objectReferenceValue = password;
             so.FindProperty("submitButton").objectReferenceValue = submit;
@@ -906,6 +1037,7 @@ namespace DeloUlybki.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // Форма «Сбер ID»: имя и телефон.
         private static void BuildRegisterScreen(
             GameObject panel,
             AppBootstrap app,
@@ -915,111 +1047,53 @@ namespace DeloUlybki.Editor
         {
             var controller = panel.AddComponent<RegisterScreenController>();
 
-            Image blob = CreateImage(
-                "Blob", panel.transform, _hill, new Color(0.86f, 0.95f, 0.89f, 0.65f),
-                Image.Type.Simple, false);
-            SetTopLeft(blob.rectTransform, -150f, 620f, 380f, 380f);
-
             Button back = CreateBackButton(panel.transform, bold);
-            SetTopLeft(back.GetComponent<RectTransform>(), 24f, 44f, 44f, 44f);
-
-            Image logo = CreateImage(
-                "Logo", panel.transform, BureauStyle.Art("welcome-mark"), White,
-                Image.Type.Simple, false);
-            logo.preserveAspect = true;
-            SetTopCenter(logo.rectTransform, 0f, 92f, 58f, 58f);
+            SetTopCenter(back.GetComponent<RectTransform>(), -151f, 44f, 42f, 42f);
 
             TextMeshProUGUI titleText = CreateText(
-                "Title", panel.transform, "Sber ID", 32f, DarkGreen,
+                "Title", panel.transform, "Сбер ID", 30f, Hex("1F5944"),
                 TextAlignmentOptions.Left, bold, FontStyles.Bold);
-            SetTopLeft(titleText.rectTransform, 24f, 158f, 342f, 44f);
+            SetTopCenter(titleText.rectTransform, 0f, 132f, 342f, 42f);
 
             TextMeshProUGUI subtitleText = CreateText(
                 "Subtitle", panel.transform,
-                "Создайте профиль и войдите в приложение.\nВаши расследования сохранятся.",
-                14f, GrayText, TextAlignmentOptions.TopLeft, regular);
-            subtitleText.lineSpacing = 3f;
-            SetTopLeft(subtitleText.rectTransform, 24f, 206f, 342f, 46f);
+                "Создайте или войдите в\nаккаунт, чтобы начать\nрасследования",
+                17f, Hex("1F5944"), TextAlignmentOptions.TopLeft, regular);
+            SetTopCenter(subtitleText.rectTransform, 0f, 176f, 342f, 76f);
 
             TMP_InputField nameIn = CreateInputField(
                 "NameInput", panel.transform, "Имя", false, regular);
             nameIn.contentType = TMP_InputField.ContentType.Standard;
             nameIn.keyboardType = TouchScreenKeyboardType.Default;
             nameIn.characterLimit = 30;
-            SetTopLeft(nameIn.GetComponent<RectTransform>(), 24f, 266f, 342f, 58f);
+            SetTopCenter(nameIn.GetComponent<RectTransform>(), 0f, 262f, 342f, 55f);
+            StyleSberField(nameIn);
 
             TMP_InputField phoneIn = CreateInputField(
-                "PhoneInput", panel.transform, "+7 ___-___-__-__", false, regular);
+                "PhoneInput", panel.transform, "+7 (___) ___-__-__", false, regular);
             phoneIn.contentType = TMP_InputField.ContentType.Standard;
             phoneIn.keyboardType = TouchScreenKeyboardType.PhonePad;
             phoneIn.gameObject.AddComponent<PhoneMaskInput>();
-            SetTopLeft(phoneIn.GetComponent<RectTransform>(), 24f, 336f, 342f, 58f);
+            SetTopCenter(phoneIn.GetComponent<RectTransform>(), 0f, 326f, 342f, 55f);
+            StyleSberField(phoneIn);
+
+            Button submit = CreateButton(
+                "SubmitButton", panel.transform, "Продолжить",
+                Green, Color.clear, 0f, White, 17f, bold, FontStyles.Bold);
+            SetTopCenter(submit.GetComponent<RectTransform>(), 0f, 393f, 342f, 56f);
 
             TextMeshProUGUI feedback = CreateText(
                 "Feedback", panel.transform, string.Empty, 13f, Hex("D9534F"),
                 TextAlignmentOptions.Center, regular);
-            SetTopLeft(feedback.rectTransform, 24f, 400f, 342f, 18f);
-
-            Button submit = CreateButton(
-                "SubmitButton", panel.transform, "Продолжить",
-                Green, Color.clear, 0f, Cream, 18f, bold, FontStyles.Bold, true);
-            SetTopLeft(submit.GetComponent<RectTransform>(), 24f, 426f, 342f, 58f);
-
-            // Разделитель «или»: линия — слово — линия.
-            Image dividerLeft = CreateImage(
-                "DividerLeft", panel.transform, null, Hex("D8E3DC"), Image.Type.Simple, false);
-            SetTopLeft(dividerLeft.rectTransform, 24f, 516f, 130f, 1.5f);
-
-            TextMeshProUGUI orText = CreateText(
-                "OrLabel", panel.transform, "или", 13f, GrayText,
-                TextAlignmentOptions.Center, regular);
-            SetTopLeft(orText.rectTransform, 165f, 504f, 60f, 24f);
-
-            Image dividerRight = CreateImage(
-                "DividerRight", panel.transform, null, Hex("D8E3DC"), Image.Type.Simple, false);
-            SetTopLeft(dividerRight.rectTransform, 236f, 516f, 130f, 1.5f);
-
-            Button sber = CreateButton(
-                "SberButton", panel.transform, string.Empty,
-                White, LightGreen, 1.5f, DarkGreen, 16f, bold, FontStyles.Bold, true);
-            SetTopLeft(sber.GetComponent<RectTransform>(), 24f, 544f, 342f, 58f);
-
-            GameObject sberMark = CreateRoundedBox(
-                "Mark", sber.transform, _circleFill, _circleFill, Green, Green);
-            RectTransform sberMarkRect = sberMark.GetComponent<RectTransform>();
-            sberMarkRect.anchorMin = sberMarkRect.anchorMax = new Vector2(0f, 0.5f);
-            sberMarkRect.pivot = new Vector2(0.5f, 0.5f);
-            sberMarkRect.anchoredPosition = new Vector2(54f, 0f);
-            sberMarkRect.sizeDelta = new Vector2(26f, 26f);
-
-            TextMeshProUGUI sberMarkText = CreateText(
-                "S", sberMark.transform, "С", 13f, White,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold);
-            Stretch(sberMarkText.rectTransform);
-
-            TextMeshProUGUI sberLabel = CreateText(
-                "SberLabel", sber.transform, "Демовход по Sber ID", 16f, DarkGreen,
-                TextAlignmentOptions.MidlineLeft, bold, FontStyles.Bold);
-            sberLabel.rectTransform.anchorMin = Vector2.zero;
-            sberLabel.rectTransform.anchorMax = Vector2.one;
-            sberLabel.rectTransform.offsetMin = new Vector2(78f, 0f);
-            sberLabel.rectTransform.offsetMax = new Vector2(-16f, 0f);
-
-            Button create = CreateLinkButton(
-                "CreateButton", panel.transform, "Создать Sber ID", 14f, Green, bold);
-            SetTopLeft(create.GetComponent<RectTransform>(), 24f, 612f, 342f, 28f);
+            SetTopCenter(feedback.rectTransform, 0f, 451f, 342f, 18f);
 
             TextMeshProUGUI legal = CreateText(
                 "Legal", panel.transform,
-                "Это демонстрация входа. Подключения к сервисам Сбера нет.",
-                10.5f, GrayText, TextAlignmentOptions.Center, regular);
-            legal.lineSpacing = 2f;
-            SetTopLeft(legal.rectTransform, 26f, 716f, 338f, 34f);
-
-            TextMeshProUGUI legalHint = CreateText(
-                "LegalHint", panel.transform, "Данные профиля сохраняются на этом устройстве.",
-                10.5f, Hex("8FA69B"), TextAlignmentOptions.Center, regular);
-            SetTopLeft(legalHint.rectTransform, 26f, 758f, 338f, 18f);
+                "Продолжая использовать Сбер ID,\nя принимаю <color=#21A038><b>условия оферты</b></color> и\n" +
+                "ознакамливаюсь с <color=#21A038><b>документами\nПартнеров</b></color>",
+                13f, GrayText, TextAlignmentOptions.TopLeft, regular);
+            SetTopCenter(legal.rectTransform, 0f, 472f, 332f, 80f);
+            CreateDemoNote(panel.transform, regular);
 
             var so = new SerializedObject(controller);
             so.FindProperty("app").objectReferenceValue = app;
@@ -1028,13 +1102,31 @@ namespace DeloUlybki.Editor
             so.FindProperty("phoneInput").objectReferenceValue = phoneIn;
             so.FindProperty("submitButton").objectReferenceValue = submit;
             so.FindProperty("backButton").objectReferenceValue = back;
-            so.FindProperty("sberButton").objectReferenceValue = sber;
-            so.FindProperty("createButton").objectReferenceValue = create;
             so.FindProperty("feedbackText").objectReferenceValue = feedback;
             so.FindProperty("confirmScreenId").stringValue = ScreenIds.Confirm;
-            so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Welcome;
+            // «Назад» ведёт на экран входа по Сбер ID
+            so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("mainScreenId").stringValue = ScreenIds.Main;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Поле формы по макету: скруглённый прямоугольник и отступ слева.
+        private static void StyleSberField(TMP_InputField input)
+        {
+            input.GetComponent<Image>().sprite = _roundLargeFill;
+            Image outline = input.transform.Find("Outline").GetComponent<Image>();
+            outline.sprite = _roundLargeOutline2;
+            outline.color = Hex("E6E6E6");
+            Stretch(input.textViewport, 64f, 18f, 0f, 0f);
+        }
+
+        // Короткая пометка внизу: это не настоящий вход Сбера.
+        private static void CreateDemoNote(Transform parent, TMP_FontAsset regular)
+        {
+            TextMeshProUGUI note = CreateText(
+                "DemoNote", parent, "Демоверсия: подключения к сервисам Сбера нет",
+                10f, Hex("8FA69B"), TextAlignmentOptions.Center, regular);
+            SetBottomCenter(note.rectTransform, 0f, 28f, 342f, 18f);
         }
 
         // Галочка: белый квадрат с обводкой и зелёной отметкой
@@ -1870,6 +1962,7 @@ namespace DeloUlybki.Editor
             _circleOutline = EnsureCircleSprite("ui_circle_outline1", 64, 32f, 1f, force);
             _hill = EnsureCircleSprite("ui_hill", 256, 128f, 0f, force);
             _star = EnsureStarSprite("ui_star", 64, force);
+            _sparkle = EnsureStarSprite("ui_sparkle", 64, force, 4, 0.28f);
             _smile = EnsureSmileSprite("ui_smile", 256, 96, force);
 
             _iconArrow = EnsureIconSprite("icon_arrow", 64, DrawArrowIcon, force);
@@ -1960,7 +2053,7 @@ namespace DeloUlybki.Editor
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        private static Sprite EnsureStarSprite(string name, int size, bool force)
+        private static Sprite EnsureStarSprite(string name, int size, bool force, int tips = 5, float innerRatio = 0.42f)
         {
             string path = SpritesDir + "/" + name + ".png";
             if (force || !File.Exists(path))
@@ -1969,12 +2062,12 @@ namespace DeloUlybki.Editor
                 Color32[] pixels = new Color32[size * size];
                 Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
                 float outer = size * 0.46f;
-                float inner = outer * 0.42f;
-                Vector2[] points = new Vector2[10];
+                float inner = outer * innerRatio;
+                Vector2[] points = new Vector2[tips * 2];
 
-                for (int i = 0; i < 10; i++)
+                for (int i = 0; i < points.Length; i++)
                 {
-                    float angle = -Mathf.PI * 0.5f + i * Mathf.PI / 5f;
+                    float angle = -Mathf.PI * 0.5f + i * Mathf.PI / tips;
                     float r = (i % 2 == 0) ? outer : inner;
                     points[i] = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
                 }
@@ -2338,6 +2431,46 @@ namespace DeloUlybki.Editor
                 }
             }
             return inside;
+        }
+
+        private static void EnsureBureauArt()
+        {
+            ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/bureau-mark.png", 1024);
+            ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/lupik-pay.png", 1024);
+            ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/sber-sign.png", 512);
+            // Необязательные картинки из Figma: настраиваются, только если файл добавлен.
+            foreach (string art in new[] { "lupik-wave", "lupik-cases", "case-cover", "step-1", "step-2", "step-3" })
+            {
+                ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/" + art + ".png", 1024);
+            }
+        }
+
+        private static void ConfigureArtSprite(string path, int maxSize)
+        {
+            if (!File.Exists(path)) return;
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) return;
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100f;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.maxTextureSize = maxSize;
+            importer.sRGBTexture = true;
+
+            TextureImporterSettings settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            settings.spriteExtrude = 0;
+            settings.spriteBorder = Vector4.zero;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
         }
 
         private static void ConfigureSprite(string path, int border, bool sliced)

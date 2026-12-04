@@ -11,20 +11,7 @@ namespace DeloUlybki.City
     {
         private const string CaseId = RewardService.DemoInvestigationId;
         private string caseMessage = "";
-        private bool caseDetails;
-        private int caseFilter;
         private RectTransform caseCelebration;
-
-        private void OpenCaseList()
-        {
-            if (!CanNavigate)
-            {
-                return;
-            }
-            caseDetails = false;
-            page.anchoredPosition = Vector2.zero;
-            Navigate(ScreenView.Tasks);
-        }
 
         private void OpenCase()
         {
@@ -40,68 +27,6 @@ namespace DeloUlybki.City
             caseDetails = true;
             page.anchoredPosition = Vector2.zero;
             Navigate(ScreenView.Tasks);
-        }
-
-        private float DrawCaseDirectory()
-        {
-            DrawCatalogHeader(3, false);
-            var hero = Panel(page, "CasesHero", 56, 120, CatalogMint, false);
-            FillCardArtwork(hero, "final-case-paper");
-            Pic(AtRight(hero, "Lupik", 12, 6, 109, 109), CityIcons.Art(LupikArt(LupikMood.Confident)), Color.white);
-            Say(hero, 12, 41, "Дела", 34, true, CatalogInk, left: 15, right: 117);
-            Say(hero, 59, 49, "Собирай улики и раскрывай тайны города.", 15, false, CatalogInk, left: 15, right: 126);
-            var filters = Panel(page, "CaseFilters", 188, 46, CatalogCard, true);
-            string[] names = { "Все дела", "Активные", "Завершённые" };
-            for (int i = 0; i < names.Length; i++)
-            {
-                int filter = i;
-                var tab = CityUiKit.Rect("CaseFilter" + i, filters);
-                CityUiKit.RowFraction(tab, i / 3f, (i + 1) / 3f, 4);
-                CatalogButton(tab, names[i], () =>
-                {
-                    caseFilter = filter;
-                    RenderPage();
-                }, caseFilter == i ? CatalogGreen : CatalogCase, 12);
-                if (caseFilter != i)
-                {
-                    tab.GetComponentInChildren<TMP_Text>().color = CatalogInk;
-                }
-            }
-
-            var progress = game.Investigations.GetProgress(CaseId);
-            bool completed = progress?.isCompleted == true;
-            bool active = !completed && (progress != null || game.Dialogue.IsActive);
-            if (caseFilter == 1 && !active || caseFilter == 2 && !completed)
-            {
-                var empty = Panel(page, "EmptyCases", 247, 100, CatalogCard, true);
-                Say(empty, 15, 28, caseFilter == 1 ? "Пока нет активных дел" : "Пока нет раскрытых дел", 18, true, CatalogInk);
-                Say(empty, 49, 32, "Открой «Все дела», чтобы посмотреть расследование.", 13, false, CatalogMuted);
-                return DrawCityTaskCards(364);
-            }
-
-            var config = game.Investigations.GetConfig(CaseId);
-            int clues = progress?.collectedClues.Count ?? 0;
-            int days = Mathf.Min(progress?.paymentDays.Count ?? 0, config.requiredPaymentDays);
-            int target = config.requiredClueIds.Length + config.requiredPaymentDays;
-            var card = Panel(page, "CaseCard", 246, 162, CatalogCard, true);
-            var artwork = At(card, "CaseArt", 10, 11, 92, 140);
-            kit.Box(artwork, CatalogGold);
-            Pic(At(artwork, "Folder", 11, 34, 70, 70), CityIcons.Art("case_folder"), Color.white);
-            var chip = At(card, "CaseStatus", 112, 10, 104, 22);
-            kit.Box(chip, active || completed ? CatalogMint : CatalogGold);
-            Write(chip, completed ? "Раскрыто" : active ? "Активно" : "Новое дело", 11, true, CatalogDarkGreen, TextAlignmentOptions.Center);
-            Say(card, 37, 45, config.title, 19, true, CatalogInk, left: 112, right: 22);
-            Say(card, 83, 39, config.description.Trim(), 12, false, CatalogMuted, left: 112, right: 20);
-            Say(card, 123, 24, $"{clues + days}/{target}", 13, true, CatalogDarkGreen, left: 112, right: 20);
-            var track = Slot(card, "CaseProgress", 138, 5, 152, 26);
-            kit.Box(track, CatalogCase);
-            var fill = CityUiKit.Rect("Fill", track);
-            CityUiKit.Stretch(fill);
-            fill.anchorMax = new Vector2((clues + days) / (float)target, 1);
-            kit.Box(fill, CatalogGreen);
-            Pic(AtRight(card, "Arrow", 8, 52, 12, 16), CityIcons.Get("icon_chevron"), CatalogDarkGreen);
-            Tappable(card, card.GetComponent<UnityEngine.UI.Image>(), OpenCase);
-            return DrawCityTaskCards(425);
         }
 
         private float DrawCityTaskCards(float y)

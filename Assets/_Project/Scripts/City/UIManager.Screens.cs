@@ -67,7 +67,8 @@ namespace DeloUlybki.City
             TextAlignmentOptions align = TextAlignmentOptions.Left)
         {
             var label = kit.Text(rect, text, size, bold, color, align);
-            if (bold && (view == ScreenView.Home || view == ScreenView.Benefit))
+            if (bold && (view == ScreenView.Home || view == ScreenView.Benefit ||
+                (view == ScreenView.Tasks && !caseDetails)))
             {
                 label.font = kit.Heading;
             }
