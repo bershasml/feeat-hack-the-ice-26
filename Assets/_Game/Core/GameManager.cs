@@ -36,6 +36,7 @@ namespace Ulybograd.Core
         public DecorationService Decorations { get; private set; }
         public QuestSystem Quests { get; private set; }
         public BureauNotifications Notifications { get; private set; }
+        public BackendService Backend { get; private set; }
         private float nextRouteCheck;
 
         public bool HasSeenOnboarding => data.onboardingSeen;
@@ -137,6 +138,8 @@ namespace Ulybograd.Core
             City = new CityService(
                 Investigations, investigationConfigs);
             Notifications = new BureauNotifications(this);
+            Backend = gameObject.AddComponent<BackendService>();
+            Backend.Initialize(data);
         }
 
         private void Start()

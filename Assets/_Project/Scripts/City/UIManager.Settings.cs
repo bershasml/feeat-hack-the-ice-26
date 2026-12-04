@@ -107,6 +107,7 @@ namespace DeloUlybki.City
         private string nameDraft = "";
         private bool showSmileHow;
         private bool showPrivacy;
+        private TMP_Text backendStatusLabel;
         private int openFaq = -1;
 
         private static readonly string[] FaqQuestions =
@@ -149,6 +150,7 @@ namespace DeloUlybki.City
             y = Section("Аккаунт", y, DrawAccountCard);
             y = Section("Оплата улыбкой", y, DrawSmileCard);
             y = Section("Уведомления Лупика", y, DrawNotifyCard);
+            y = Section("Демосервер", y, DrawBackendCard);
             y = Section("Звук и вид", y, DrawLookCard);
             y = Section("Обучение", y, card =>
             {
@@ -332,6 +334,42 @@ namespace DeloUlybki.City
             return y;
         }
 
+        private float DrawBackendCard(RectTransform card)
+        {
+            var backend = game.Backend;
+            backendStatusLabel = Write(Slot(card, "BackendStatus", 12, 24, 16, 16),
+                backend.Status, 13, true, kit.Ink);
+            var input = CreateInput(Slot(card, "BackendAddress", 42, 44, 16, 16),
+                backend.Address, "http://192.168.1.10:8000", 64, TouchScreenKeyboardType.URL);
+            kit.Button(Slot(card, "BackendApply", 94, 42, 16, 16), "Применить адрес", () =>
+            {
+                if (backend.Configure(input.text))
+                {
+                    input.text = backend.Address;
+                    RefreshBackendStatus();
+                }
+                else
+                {
+                    ShowNote("Укажи адрес сервера в локальной сети");
+                }
+            }, false, 14);
+            Write(Slot(card, "BackendHint", 144, 38, 16, 16),
+                "Пустой адрес отключает синхронизацию.", 11, false, kit.Muted);
+            return 182f;
+        }
+
+        private void RefreshBackendStatus()
+        {
+            if (view == ScreenView.Settings && backendStatusLabel != null)
+            {
+                string status = game.Backend.Status;
+                if (backendStatusLabel.text != status)
+                {
+                    backendStatusLabel.text = status;
+                }
+            }
+        }
+
         private float DrawLookCard(RectTransform card)
         {
             var music = RowItem(card, 0, null, "Музыка", "", false);
@@ -410,7 +448,7 @@ namespace DeloUlybki.City
             y += 56f;
             if (showPrivacy)
             {
-                const string text = "Прогресс игры хранится на этом устройстве. Полный текст политики конфиденциальности появится в полной версии приложения.";
+                const string text = "Прогресс игры хранится на этом устройстве. При включённом демосервере игровой прогресс также отправляется в локальную сеть под случайным идентификатором.";
                 float textHeight = TextHeight(text, 13, 318);
                 Write(Slot(card, "Privacy", y, textHeight, 16, 16), text, 13, false, BodyText);
                 y += textHeight + 12f;
@@ -548,7 +586,8 @@ namespace DeloUlybki.City
             return slider;
         }
 
-        private TMP_InputField CreateInput(RectTransform rect, string value, string hint)
+        private TMP_InputField CreateInput(RectTransform rect, string value, string hint,
+            int characterLimit = 16, TouchScreenKeyboardType keyboardType = TouchScreenKeyboardType.Default)
         {
             var background = kit.Box(rect, Color.white, true, true);
             var area = CityUiKit.Rect("TextArea", rect);
@@ -567,7 +606,8 @@ namespace DeloUlybki.City
             input.placeholder = placeholder;
             input.targetGraphic = background;
             input.lineType = TMP_InputField.LineType.SingleLine;
-            input.characterLimit = 16;
+            input.characterLimit = characterLimit;
+            input.keyboardType = keyboardType;
             input.text = value;
             rect.gameObject.SetActive(true);
             return input;

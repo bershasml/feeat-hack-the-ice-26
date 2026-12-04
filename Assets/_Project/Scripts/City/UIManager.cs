@@ -178,6 +178,7 @@ namespace DeloUlybki.City
         {
             if (!initialized || quests == null) return;
             ApplyNotificationRoute();
+            RefreshBackendStatus();
             float time = Time.unscaledTime;
             if (time >= dayCheck)
             {

@@ -9,6 +9,7 @@ namespace Ulybograd.Core.Services
     public static class SaveService
     {
         private static readonly object SaveGate = new object();
+        internal static long Revision { get; private set; }
 
         private static string SavePath =>
             Path.Combine(Application.persistentDataPath, "save.json");
@@ -40,6 +41,7 @@ namespace Ulybograd.Core.Services
                         File.Replace(pending, SavePath, null);
                     else
                         File.Move(pending, SavePath);
+                    Revision++;
                     return true;
                 }
                 catch (Exception e)
@@ -121,6 +123,7 @@ namespace Ulybograd.Core.Services
             {
                 File.Delete(SavePath);
                 File.Delete(SavePath + ".tmp");
+                BackendService.ForgetProfile();
                 Debug.Log("Save deleted.");
             }
         }

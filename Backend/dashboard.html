@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Бюро улыбок · Демопанель</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #183d31; background: #fbf8ee; }
+    body { max-width: 68rem; margin: auto; padding: 1.5rem; }
+    h1, h2, p { margin: 0 0 .6rem; }
+    header { margin-bottom: 1.5rem; }
+    a { color: #185b43; }
+    form, article { background: #fffdf6; border: 1px solid #d5e4d7; border-radius: 1rem; padding: 1rem; }
+    form { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+    input, button { font: inherit; min-height: 2.5rem; padding-inline: .7rem; border-radius: .4rem; box-sizing: border-box; }
+    input { border: 1px solid #708a7d; max-width: 100%; }
+    button { background: #185b43; border: 0; color: white; cursor: pointer; }
+    #status { margin-block: 1rem; }
+    #players { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: .75rem; }
+    dl { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: .45rem .65rem; margin-bottom: 0; }
+    dt { font-weight: 600; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Бюро улыбок</h1>
+    <p>Демопанель прогресса. Все платежи и бонусы тестовые.</p>
+    <a href="/docs">Swagger API</a>
+  </header>
+  <form id="login">
+    <label for="token">Токен панели</label>
+    <input id="token" type="password" autocomplete="off" required maxlength="128">
+    <button>Показать данные</button>
+  </form>
+  <p id="status" role="status">Введите токен из файла .data/dashboard-token.txt.</p>
+  <main id="players" aria-label="Демонстрационные игроки"></main>
+  <script>
+    const form = document.querySelector('#login');
+    const input = document.querySelector('#token');
+    const status = document.querySelector('#status');
+    const players = document.querySelector('#players');
+    const clueNames = {match3_clue: 'Витрина', words_clue: 'Словесный шифр', academy_clue: 'Академия'};
+    let token = sessionStorage.getItem('bureau-dashboard-token') || '';
+    let refreshing = false;
+
+    function renderPlayer(player) {
+      const card = document.createElement('article');
+      const heading = document.createElement('h2');
+      heading.textContent = player.name;
+      card.append(heading);
+      const fields = document.createElement('dl');
+      const item = (key, value) => {
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = key;
+        dd.textContent = value;
+        fields.append(dt, dd);
+      };
+      const investigation = player.investigation;
+      item('Демоподключение', player.smile_connected ? 'Подключено' : 'Не подключено');
+      item('Платёжные дни', player.payment_day_count);
+      item('История оплат', player.payment_days.join(', ') || 'Пока пусто');
+      item('Расследование', investigation.completed ? 'Завершено' : investigation.started_on ? 'Идёт' : 'Не начато');
+      item('Улики', investigation.clues.map(id => clueNames[id]).join(', ') || 'Пока нет');
+      item('Дни акции', investigation.offer_payment_day_count + ' / ' + investigation.required_payment_days);
+      item('Награда за дело', player.rewards.some(r => r.reward === 'investigation') ? '100 монет и 50 XP получены' : 'Пока не получена');
+      item('Тестовые Спасибо', player.test_thanks_balance);
+      if (player.progress.coins !== undefined) {
+        item('Игровой прогресс', player.progress.coins + ' монет · ' + player.progress.xp + ' XP');
+      }
+      card.append(fields);
+      return card;
+    }
+
+    async function refresh() {
+      if (!token || refreshing) return;
+      refreshing = true;
+      const requestedToken = token;
+      try {
+        const response = await fetch('/dashboard/data', {headers: {Authorization: 'Bearer ' + requestedToken}, cache: 'no-store'});
+        if (response.status === 401 && requestedToken === token) {
+          token = '';
+          sessionStorage.removeItem('bureau-dashboard-token');
+          players.replaceChildren();
+          status.textContent = 'Токен панели не принят.';
+          return;
+        }
+        if (!response.ok) throw Error('API');
+        const data = await response.json();
+        if (requestedToken !== token) return;
+        players.replaceChildren(...data.players.map(renderPlayer));
+        status.textContent = 'Демонстрационных профилей: ' + data.players.length;
+      } catch {
+        status.textContent = 'Сервер недоступен. Проверим снова через несколько секунд.';
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      token = input.value.trim();
+      sessionStorage.setItem('bureau-dashboard-token', token);
+      input.value = '';
+      refresh();
+    });
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
