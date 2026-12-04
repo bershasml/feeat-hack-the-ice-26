@@ -110,7 +110,7 @@ namespace DeloUlybki.City
             ApplyMotionSetting();
 
             continueButton.onClick.AddListener(OpenCase);
-            Find<Button>("CasesTile").onClick.AddListener(() => Navigate(ScreenView.Tasks));
+            Find<Button>("CasesTile").onClick.AddListener(OpenCaseList);
             Find<Button>("RewardsTile").onClick.AddListener(ShowAchievements);
             Find<Button>("ChallengeCard").onClick.AddListener(() => Navigate(ScreenView.Challenges));
             miniGames.CityCompleted += CompleteMiniGame;
@@ -204,6 +204,16 @@ namespace DeloUlybki.City
         private void OnBack()
         {
             if (transitions.Busy) return;
+            if (caseCelebration != null)
+            {
+                CloseCaseCelebration();
+                return;
+            }
+            if (view == ScreenView.Tasks && caseDetails)
+            {
+                OpenCaseList();
+                return;
+            }
             if (OnboardingActive)
             {
                 EndOnboarding(false);
@@ -285,7 +295,7 @@ namespace DeloUlybki.City
             nav.SetAsLastSibling();
             // Пять вкладок как на макете: Главная, Дела, Карта, Команда, Профиль
             WireTab(0, "Главная", "nav_home", () => Navigate(ScreenView.Home));
-            WireTab(1, "Дела", "catalog-nav-cases", () => Navigate(ScreenView.Tasks));
+            WireTab(1, "Дела", "catalog-nav-cases", OpenCaseList);
             WireTab(2, "Карта", "catalog-nav-map", () => Navigate(ScreenView.Map));
             WireTab(3, "Бонусы", "bonus-nav", () => OpenBonuses(BonusTab.ForYou));
             WireTab(4, "Профиль", "catalog-nav-profile", () =>
@@ -418,7 +428,7 @@ namespace DeloUlybki.City
             }
         }
 
-        private bool CanNavigate => !transitions.Busy && !miniGames.IsOpen && !OnboardingActive;
+        private bool CanNavigate => !transitions.Busy && !miniGames.IsOpen && !OnboardingActive && caseCelebration == null;
 
         private void Navigate(ScreenView target)
         {
@@ -558,22 +568,7 @@ namespace DeloUlybki.City
             scroll.StopMovement();
         }
 
-        private float DrawTasks()
-        {
-            Heading("Мои дела");
-            float y = DrawCase(60f);
-            Label("Задания города", y, 36, 19, true);
-            y += 40f;
-            foreach (var info in CityLocations.All)
-            {
-                var row = Row(info.Id.ToString(), y, 62);
-                bool done = quests.IsDone(info.Id);
-                kit.Button(row, $"{info.Name} / {info.Quest}\n{(done ? "Выполнено" : "20 монет + 10 XP")}",
-                    () => OpenBuilding(info.Id), false, 15);
-                y += 70f;
-            }
-            return y + 8;
-        }
+        private float DrawTasks() => caseDetails ? DrawCase(45f) : DrawCaseDirectory();
 
         private float DrawAchievements(float startY)
         {
@@ -729,6 +724,10 @@ namespace DeloUlybki.City
         private float DrawBuilding()
         {
             CityLocationInfo info = CityLocations.Get(location);
+            if (location == CityLocation.Bureau)
+            {
+                return DrawBureauBuilding(info);
+            }
             Heading(info.Name);
             var back = Row("MapBack", 58, 38);
             kit.Button(back, "К карте", () => Navigate(ScreenView.Map));

@@ -64,11 +64,95 @@ namespace DeloUlybki.City
             return card;
         }
 
+        private float DrawBureauBuilding(CityLocationInfo info)
+        {
+            var heading = Panel(page, "BureauHeader", 4, 75, CatalogMint, false);
+            IconAt(heading, "map_bureau", CatalogDarkGreen, 12, 16, 38);
+            Say(heading, 7, 36, "Бюро", 29, true, CatalogInk, left: 62, right: 99);
+            Say(heading, 43, 20, "Детективное агентство", 12, false, CatalogMuted, left: 62, right: 89);
+            kit.Button(AtRight(heading, "MapBack", 9, 19, 78, 36), "К карте", () => Navigate(ScreenView.Map), false, 13);
+
+            var tabs = Panel(page, "BuildingTabs", 89, 45, CatalogCard, true);
+            Tab(tabs, "Задания", 0f, buildingTab == BuildingTab.Quests, () => SelectBuildingTab(BuildingTab.Quests), 1f / 3f);
+            Tab(tabs, "Бонусы", 1f / 3f, buildingTab == BuildingTab.Bonuses, () => SelectBuildingTab(BuildingTab.Bonuses), 1f / 3f);
+            Tab(tabs, "Кабинет", 2f / 3f, buildingTab == BuildingTab.Decorations, () => SelectBuildingTab(BuildingTab.Decorations), 1f / 3f);
+            if (buildingTab == BuildingTab.Decorations)
+            {
+                return DrawCabinet();
+            }
+
+            if (buildingTab == BuildingTab.Bonuses)
+            {
+                var promo = Panel(page, "BureauOffer", 146, 126, CatalogMint, false);
+                Pic(AtRight(promo, "Gift", 8, 11, 62, 55), CityIcons.Art("bonus-gift"), Color.white);
+                Say(promo, 9, 25, "Предложение Бюро", 13, true, CatalogDarkGreen, left: 12, right: 70);
+                Say(promo, 34, 30, "50 тестовых бонусов Спасибо", 19, true, CatalogInk, left: 12, right: 66);
+                kit.Button(Slot(promo, "BureauSmileOffer", 76, 40, 12, 12), "Условия предложения", OpenSmilePayOffer, true, 14);
+                bool gift = quests.CanClaimGift;
+                bool opened = quests.IsChestClaimed(location);
+                bool chest = !opened && quests.IsDone(location);
+                DrawBureauBonus(284, "DailyGift", "Ежедневный бонус", $"{QuestSystem.GiftCoins} монет",
+                    gift ? "Забрать" : "Получено", gift, () => ShowOutcome(quests.ClaimGift()));
+                DrawBureauBonus(374, "Chest", "Сундук Бюро", $"{QuestSystem.ChestCoins} монет за задание",
+                    opened ? "Открыт" : chest ? "Открыть" : "Закрыт", chest, () => ShowOutcome(quests.ClaimChest(location)));
+                return DrawBureauStatus(469);
+            }
+
+            var quest = Panel(page, "BureauQuest", 146, 201, CatalogCard, true);
+            var picture = AtRight(quest, "DeskPreview", 12, 11, 83, 111).gameObject.AddComponent<UnityEngine.UI.RawImage>();
+            picture.texture = Resources.Load<Texture2D>("DeloMiniGames/desk");
+            picture.raycastTarget = false;
+            Say(quest, 11, 20, "БЮРО НАХОДОК", 11, true, CatalogDarkGreen, left: 13, right: 100);
+            Say(quest, 39, 55, info.Quest, 21, true, CatalogInk, left: 13, right: 100);
+            bool done = quests.IsDone(location);
+            bool retry = unsavedResult != null;
+            Say(quest, 98, 36, done ? "Задание выполнено" : $"{QuestSystem.QuestCoins} монет + {QuestSystem.QuestXp} XP · 1 энергия",
+                12, true, CatalogDarkGreen, left: 13, right: 100);
+            var play = kit.Button(Slot(quest, "Launch", 145, 44, 12, 12),
+                retry ? "Повторить сохранение" : done ? "Играть снова" : "Играть", retry ? RetryResult : LaunchMiniGame, true, 17);
+            play.interactable = retry || done || quests.Energy > 0;
+            float y = 359;
+            var archive = Panel(page, "BureauArchive", y, 90, CatalogMint, false);
+            Pic(At(archive, "Lupik", 9, 9, 67, 67), CityIcons.Art(LupikArt(LupikMood.Confident)), Color.white);
+            Say(archive, 9, 31, "Архив улик", 19, true, CatalogDarkGreen, left: 81, right: 25);
+            Say(archive, 41, 37, "Бесплатная головоломка · найди шесть пар", 13, false, CatalogInk, left: 81, right: 23);
+            Pic(AtRight(archive, "Arrow", 9, 30, 12, 18), CityIcons.Get("icon_chevron"), CatalogDarkGreen);
+            Tappable(archive, archive.GetComponent<UnityEngine.UI.Image>(), game.OpenArchive);
+            y += 103;
+            if (!play.interactable)
+            {
+                y = DrawLupikTip(y, "Энергию пополнит первая демооплата дня. В бесплатные головоломки можно играть без энергии.", LupikMood.Thinking);
+                kit.Button(Row("FreePuzzlesFromBureau", y, 42), "Бесплатные головоломки", () => Navigate(ScreenView.Puzzles));
+                y += 52;
+            }
+            return DrawBureauStatus(y);
+        }
+
+        private void DrawBureauBonus(float y, string id, string title, string detail, string action, bool enabled, System.Action click)
+        {
+            var card = Panel(page, id + "Card", y, 78, CatalogCard, true);
+            Say(card, 8, 27, title, 17, true, CatalogInk, left: 12, right: 114);
+            Say(card, 39, 23, detail, 13, false, CatalogMuted, left: 12, right: 114);
+            kit.Button(AtRight(card, id, 9, 19, 100, 40), action, click, enabled, 13).interactable = enabled;
+        }
+
+        private float DrawBureauStatus(float y)
+        {
+            if (string.IsNullOrEmpty(status))
+            {
+                return y + 8;
+            }
+            var feedback = Panel(page, "BuildingReward", y, 44, CatalogMint, false);
+            Say(feedback, 0, 44, status, 14, true, CatalogDarkGreen, left: 10, right: 10);
+            return y + 53;
+        }
+
         private float DrawCabinet()
         {
-            Label("Кабинет детектива", 160, 36, 20, true);
-            var scene = Row("CabinetDisplay", 203, 206);
+            Say(page, 148, 31, "Стол детектива", 22, true, CatalogInk);
+            var scene = Row("CabinetDisplay", 185, 206);
             kit.Box(scene, HeroFill, true);
+            FillCardArtwork(scene, "final-case-paper");
             DrawShelf(scene, 78);
             DrawShelf(scene, 173);
 
@@ -89,10 +173,12 @@ namespace DeloUlybki.City
             }
             if (!hasDisplay)
             {
-                kit.Text(scene, "Пока здесь пусто", 16, false, kit.Muted);
+                Pic(AtRight(scene, "Lupik", 12, 13, 55, 55), CityIcons.Art(LupikArt(LupikMood.Confident)), Color.white);
+                Say(scene, 95, 51, "Здесь появятся предметы из твоего инвентаря.", 15, true, CatalogDarkGreen,
+                    TextAlignmentOptions.Center, 24, 24);
             }
 
-            float y = 421;
+            float y = 400;
             Label("Инвентарь", y, 38, 20, true);
             y += 44;
             y = DrawDecorationStatus(y);

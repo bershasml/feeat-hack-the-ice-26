@@ -18,7 +18,7 @@ namespace DeloUlybki.City
         {
             var notifications = game.Notifications;
             if (notifications.PendingRoute == NotificationRoute.None ||
-                OnboardingActive || transitions.Busy || unsavedResult != null)
+                OnboardingActive || transitions.Busy || unsavedResult != null || caseCelebration != null)
             {
                 return;
             }
@@ -31,7 +31,16 @@ namespace DeloUlybki.City
             switch (notifications.TakeRoute())
             {
                 case NotificationRoute.Home: Navigate(ScreenView.Home); break;
-                case NotificationRoute.Case: Navigate(ScreenView.Tasks); break;
+                case NotificationRoute.Case:
+                    if (game.Investigations.GetProgress(CaseId) == null)
+                    {
+                        OpenCaseList();
+                    }
+                    else
+                    {
+                        OpenCase();
+                    }
+                    break;
                 case NotificationRoute.Benefit: OpenSmilePayOffer(); break;
                 case NotificationRoute.Puzzles: Navigate(ScreenView.Puzzles); break;
                 case NotificationRoute.Cabinet: OpenCabinet(); break;

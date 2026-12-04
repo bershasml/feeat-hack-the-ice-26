@@ -19,10 +19,18 @@ namespace DeloMiniGames
             var c = hidden.Current;
             hiddenMiss = null;
             hiddenMissAnimation = null;
-            Label(root, "ПОИСК ПРЕДМЕТОВ", .055f, .084f, .89f, .024f, 24, Muted, TextAnchor.MiddleLeft);
-            Label(root, c.title, .055f, .112f, .89f, .057f, 52, ink, TextAnchor.MiddleLeft);
-            Label(root, hidden.Returned ? c.ending : c.request, .055f, .177f, .89f, .083f, 30, ink, TextAnchor.MiddleLeft);
-            hiddenScene = Box(root, "Cafe", .05f, .265f, .90f, .50625f);
+            Label(root, "ПОИСК ПРЕДМЕТОВ", .05f, .081f, .90f, .024f, 23, Muted, TextAnchor.MiddleLeft);
+            Label(root, c.title, .05f, .105f, .90f, .052f, 55, ink, TextAnchor.MiddleLeft);
+            var brief = PaperCard(root, "HiddenBrief", .05f, .161f, .90f, .080f, Card);
+            var briefText = Label(brief, hidden.Returned ? c.ending : c.request, .026f, .05f, .948f, .90f, 26, ink, TextAnchor.MiddleLeft);
+            briefText.fontSizeMin = 11;
+            Rect area = ((RectTransform)transform).rect;
+            float aspect = area.height > 0 ? area.width / area.height : 9f / 16f;
+            float pictureWidth = Mathf.Min(.90f, .485f / aspect);
+            float pictureHeight = pictureWidth * aspect;
+            const float pictureY = .252f;
+            float itemsY = pictureY + pictureHeight + .017f;
+            hiddenScene = Box(root, "Cafe", (.999f - pictureWidth) * .5f, pictureY, pictureWidth, pictureHeight);
             Picture(hiddenScene, "cafe");
             hiddenScene.GetComponent<Image>().raycastTarget = true;
             var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
@@ -44,24 +52,26 @@ namespace DeloMiniGames
                 }
             }
 
-            Label(root, "Найди на картинке", .055f, .774f, .60f, .026f, 29, ink, TextAnchor.MiddleLeft);
-            Label(root, hidden.Found.Count + " / " + c.targets.Length, .75f, .774f, .19f, .026f, 26, green);
+            Label(root, "Найди на картинке", .05f, itemsY, .66f, .025f, 29, ink, TextAnchor.MiddleLeft);
+            var count = PaperCard(root, "HiddenCount", .77f, itemsY, .18f, .027f, SoftGreen);
+            Label(count, $"{hidden.Found.Count} / {c.targets.Length}", .03f, 0, .94f, 1, 25, green);
             for (int i = 0; i < c.targets.Length; i++)
             {
                 string id = c.targets[i];
                 bool found = hidden.Found.Contains(id);
                 float x = .05f + i * .303f;
-                var tile = PaperCard(root, "Target " + id, x, .805f, .286f, .071f, found ? SoftGreen : Card);
+                var tile = PaperCard(root, "Target " + id, x, itemsY + .033f, .286f, .067f, found ? SoftGreen : Card);
                 Picture(Box(tile, "Thumbnail", .17f, .04f, .66f, .59f), "find_" + id);
                 Label(tile, (found ? "+ " : "") + hidden.Item(id).name, 0, .64f, 1, .34f, 24);
             }
-            var progress = Rounded(Box(root, "FoundProgress", .055f, .881f, .89f, .009f), SoftGreen);
+            var progress = Rounded(Box(root, "FoundProgress", .05f, itemsY + .109f, .90f, .007f), SoftGreen);
             Rounded(Box(progress.rectTransform, "Fill", 0, 0, hidden.Found.Count / (float)c.targets.Length, 1), green);
-            hiddenLupik = Lupik(root, .055f, .895f, .10f, .051f, hidden.Ready ? "happy" :
+            float feedbackY = Mathf.Max(.828f, itemsY + .12f);
+            hiddenLupik = Lupik(root, .055f, feedbackY, .10f, .049f, hidden.Ready ? "happy" :
                 hidden.Found.Count > 0 ? "surprised" : hidden.HintCount > 0 ? "confident" : "thinking");
-            hiddenFeedback = Label(root, status, .16f, .896f, .78f, .046f, 25, Muted, TextAnchor.MiddleLeft);
+            hiddenFeedback = Label(root, status, .16f, feedbackY, .78f, .049f, 25, Muted, TextAnchor.MiddleLeft);
             string action = hidden.Returned ? "Следующий вызов" : hidden.Ready ? c.returnLabel : "Попросить подсказку";
-            ButtonAt(action, .12f, .947f, .76f, .05f, () =>
+            ButtonAt(action, .05f, .929f, .90f, .056f, () =>
             {
                 if (hidden.Returned)
                 {
@@ -91,7 +101,7 @@ namespace DeloMiniGames
                 {
                     SetMood(hiddenLupik, "confident");
                 }
-            });
+            }, hidden.Returned || hidden.Ready);
         }
 
         private void FindHidden(HiddenItem item)

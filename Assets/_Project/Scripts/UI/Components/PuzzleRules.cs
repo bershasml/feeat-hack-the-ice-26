@@ -18,14 +18,24 @@ namespace DeloUlybki.UI.Components
 
             var shade = Place(parent, "PuzzleRules", 0, 0, 1, 1);
             AddImage(shade, new Color(.06f, .17f, .13f, .72f));
-            var card = Place(shade, "RulesCard", .07f, .26f, .86f, .74f);
+            bool hidden = id == "HiddenObjects";
+            var card = hidden
+                ? Place(shade, "RulesCard", .10f, .30f, .90f, .70f)
+                : Place(shade, "RulesCard", .07f, .26f, .86f, .74f);
             AddImage(card, BureauStyle.Cream, shape);
+            if (hidden)
+            {
+                card.gameObject.AddComponent<Mask>();
+                var background = AddImage(Place(card, "Paper", 0, 0, 1, 1), Color.white);
+                background.sprite = BureauStyle.Art("final-reward-paper");
+                background.raycastTarget = false;
+            }
             var portrait = AddImage(Place(card, "Lupik", .33f, .64f, .67f, .94f), Color.white);
-            portrait.sprite = BureauStyle.Art("lupik-confident");
+            portrait.sprite = BureauStyle.Art(hidden ? "lupik-surprised" : "lupik-confident");
             portrait.preserveAspect = true;
             portrait.raycastTarget = false;
-            AddText(Place(card, "RulesTitle", .07f, .51f, .93f, .65f), title, font, 49);
-            AddText(Place(card, "RulesText", .08f, .28f, .92f, .50f), instructions, font, 36);
+            AddText(Place(card, "RulesTitle", .07f, .51f, .93f, .65f), title, font, hidden ? 45 : 49);
+            AddText(Place(card, "RulesText", .08f, .29f, .92f, .50f), instructions, font, hidden ? 31 : 36);
 
             void Dismiss()
             {

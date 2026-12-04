@@ -46,6 +46,19 @@ namespace DeloMiniGames
         public void Open(MiniGameKind game, string externalTaskId = "", int variant = 0, DateTime? day = null)
         {
             kind = game; taskId = externalTaskId; status = ""; reported = false;
+            var panelFitter = GetComponent<AspectRatioFitter>();
+            if (panelFitter != null)
+            {
+                bool fill = kind == MiniGameKind.HiddenObjects;
+                panelFitter.enabled = !fill;
+                if (fill)
+                {
+                    var viewport = (RectTransform)transform;
+                    viewport.anchorMin = Vector2.zero;
+                    viewport.anchorMax = Vector2.one;
+                    viewport.offsetMin = viewport.offsetMax = Vector2.zero;
+                }
+            }
             if (kind == MiniGameKind.HiddenObjects)
             {
                 hidden = new HiddenGame(Load<HiddenContent>("hidden_cases"));
@@ -234,10 +247,18 @@ namespace DeloMiniGames
         {
             ClearRoot();
             root = Box((RectTransform)transform, "MiniGame", 0, 0, 1, 1);
-            var fitter = root.gameObject.AddComponent<AspectRatioFitter>();
-            fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fitter.aspectRatio = 1080f / 1920f;
-            Fill(root, Paper);
+            if (kind != MiniGameKind.HiddenObjects)
+            {
+                var fitter = root.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fitter.aspectRatio = 1080f / 1920f;
+            }
+            var background = Fill(root, Paper);
+            if (kind == MiniGameKind.HiddenObjects)
+            {
+                background.sprite = BureauStyle.Art("final-case-paper");
+                background.color = Color.white;
+            }
             if (kind == MiniGameKind.Match3)
             {
                 DrawStoneHeader();
