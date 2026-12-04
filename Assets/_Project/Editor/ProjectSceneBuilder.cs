@@ -30,7 +30,7 @@ namespace DeloUlybki.Editor
 
         // Меняется при правках генератора: после рекомпиляции сцена
         // пересоберётся сама, без ручного запуска меню.
-        private const string BuilderVersion = "sber-auth-6";
+        private const string BuilderVersion = "sber-auth-7";
         private const string BuilderVersionKey = "DeloUlybki.SceneBuilderVersion";
 
         private const string FontsDir = "Assets/_Project/Fonts";
@@ -407,7 +407,7 @@ namespace DeloUlybki.Editor
             BuildHowItWorks(howItWorksPanel, navigator, regular, bold);
             BuildRegisterScreen(registerPanel, bootstrap, navigator, regular, bold);
             BuildSmsScreen(confirmPanel, bootstrap, navigator, regular, bold);
-            BuildAuthScreen(loginPanel, bootstrap, navigator, AuthScreenController.Mode.Login, regular, bold);
+            BuildSberEntry(loginPanel, bootstrap, navigator, regular, bold, script);
             TMP_FontAsset heading = EnsureFontAsset(FontHeadingPath, FontHeadingAsset) ?? bold;
             BuildMain(mainPanel, bootstrap, navigator, regular, bold);
             mainPanel.transform.Find("Title").GetComponent<TMP_Text>().font = heading;
@@ -616,7 +616,7 @@ namespace DeloUlybki.Editor
             so.FindProperty("nextButton").objectReferenceValue = next;
             so.FindProperty("skipButton").objectReferenceValue = skip;
             so.FindProperty("nextScreenId").stringValue = ScreenIds.HowItWorks;
-            so.FindProperty("skipScreenId").stringValue = ScreenIds.Register;
+            so.FindProperty("skipScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("backScreenId").stringValue = ScreenIds.Welcome;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -665,8 +665,8 @@ namespace DeloUlybki.Editor
             so.FindProperty("navigator").objectReferenceValue = navigator;
             so.FindProperty("nextButton").objectReferenceValue = done;
             so.FindProperty("skipButton").objectReferenceValue = skip;
-            so.FindProperty("nextScreenId").stringValue = ScreenIds.Register;
-            so.FindProperty("skipScreenId").stringValue = ScreenIds.Register;
+            so.FindProperty("nextScreenId").stringValue = ScreenIds.Login;
+            so.FindProperty("skipScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("backScreenId").stringValue = ScreenIds.PayIntro;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -876,87 +876,76 @@ namespace DeloUlybki.Editor
         // Register / Login
         // ------------------------------------------------------------------
 
-        private static void BuildAuthScreen(
+        // Экран входа по Сбер ID (макет Figma, холст 390x844).
+        private static void BuildSberEntry(
             GameObject panel,
             AppBootstrap app,
             ScreenNavigator navigator,
-            AuthScreenController.Mode mode,
             TMP_FontAsset regular,
-            TMP_FontAsset bold)
+            TMP_FontAsset bold,
+            TMP_FontAsset script)
         {
-            bool isRegister = mode == AuthScreenController.Mode.Register;
-            string title = isRegister ? "Регистрация" : "Вход";
-            string subtitle = isRegister ? "Создавай свой мир\nв Бюро Улыбок" : "С возвращением\nв Бюро улыбок";
-            string submitText = isRegister ? "Продолжить" : "Войти";
-            string secondaryText = isRegister
-                ? "Уже есть аккаунт? Войти"
-                : "Нет аккаунта? Зарегистрироваться";
+            var controller = panel.AddComponent<SberEntryController>();
 
-            var controller = panel.AddComponent<AuthScreenController>();
+            Image logo = CreateImage(
+                "Logo", panel.transform, BureauStyle.Art("bureau-mark"), White,
+                Image.Type.Simple, false);
+            logo.preserveAspect = true;
+            SetTopCenter(logo.rectTransform, 0f, 70f, 122f, 118f);
 
-            Button back = CreateBackButton(panel.transform, bold);
-            SetTopLeft(back.GetComponent<RectTransform>(), 30f, 56f, 48f, 48f);
+            TextMeshProUGUI logoText = CreateText(
+                "LogoText", panel.transform, "БЮРО\nУЛЫБОК", 36f, Hex("19412E"),
+                TextAlignmentOptions.Center, script);
+            logoText.lineSpacing = -8f;
+            SetTopCenter(logoText.rectTransform, 0f, 192f, 300f, 88f);
 
-            TextMeshProUGUI titleText = CreateText(
-                "Title", panel.transform, title, 32f, DarkGreen,
-                TextAlignmentOptions.Left, bold, FontStyles.Bold);
-            SetTopLeft(titleText.rectTransform, 30f, 128f, 330f, 44f);
+            TextMeshProUGUI tagline = CreateText(
+                "Tagline", panel.transform, "Раскрой дело. Найди улыбку", 16f, Hex("19412E"),
+                TextAlignmentOptions.Center, bold);
+            SetTopCenter(tagline.rectTransform, 0f, 288f, 342f, 24f);
 
-            TextMeshProUGUI subtitleText = CreateText(
-                "Subtitle", panel.transform, subtitle, 18f, DarkGreen,
-                TextAlignmentOptions.TopLeft, regular);
-            subtitleText.lineSpacing = 6f;
-            SetTopLeft(subtitleText.rectTransform, 30f, 184f, 330f, 60f);
+            TextMeshProUGUI hint = CreateText(
+                "Hint", panel.transform, "Используйте свой Сбер ID для входа", 14f, GrayText,
+                TextAlignmentOptions.Center, regular);
+            SetTopCenter(hint.rectTransform, 0f, 486f, 342f, 22f);
 
-            TMP_InputField email = CreateInputField(
-                "EmailInput", panel.transform, "Email", false, regular);
-            SetTopLeft(email.GetComponent<RectTransform>(), 30f, 278f, 330f, 60f);
+            Button signIn = CreateButton(
+                "SberButton", panel.transform, "Войти по Сбер ID",
+                Green, Color.clear, 0f, White, 17f, bold, FontStyles.Bold);
+            SetTopCenter(signIn.GetComponent<RectTransform>(), 0f, 535f, 342f, 56f);
+            Stretch((RectTransform)signIn.transform.Find("Label"), 42f, 0f, 0f, 0f);
 
-            TMP_InputField password = CreateInputField(
-                "PasswordInput", panel.transform, "Password", true, regular);
-            SetTopLeft(password.GetComponent<RectTransform>(), 30f, 354f, 330f, 60f);
+            Image sign = CreateImage("Sign", signIn.transform, BureauStyle.Art("sber-sign"), White, Image.Type.Simple, false);
+            sign.preserveAspect = true;
+            sign.rectTransform.anchorMin = sign.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            sign.rectTransform.sizeDelta = new Vector2(24f, 24f);
+            sign.rectTransform.anchoredPosition = new Vector2(-76f, 0f);
 
-            Button submit = CreateButton(
-                "SubmitButton", panel.transform, submitText,
-                Green, Color.clear, 0f, Cream, 20f, bold, FontStyles.Bold);
-            SetTopLeft(submit.GetComponent<RectTransform>(), 30f, 452f, 330f, 66f);
+            Button create = CreateLinkButton(
+                "CreateButton", panel.transform, "Создать Сбер ID", 15f, Hex("19412E"), regular);
+            SetTopCenter(create.GetComponent<RectTransform>(), 0f, 613f, 342f, 34f);
 
             TextMeshProUGUI feedback = CreateText(
-                "Feedback", panel.transform, string.Empty, 15f, Hex("D9534F"),
+                "Feedback", panel.transform, string.Empty, 13f, Hex("D9534F"),
                 TextAlignmentOptions.Center, regular);
-            SetTopLeft(feedback.rectTransform, 30f, 524f, 330f, 20f);
+            SetTopCenter(feedback.rectTransform, 0f, 652f, 342f, 20f);
 
-            // Разделитель: две линии с зазором, как в макете.
-            Image dividerLeft = CreateImage(
-                "DividerLeft", panel.transform, null, DividerColor, Image.Type.Simple, false);
-            SetTopLeft(dividerLeft.rectTransform, 45f, 556f, 118f, 2f);
-
-            Image dividerRight = CreateImage(
-                "DividerRight", panel.transform, null, DividerColor, Image.Type.Simple, false);
-            SetTopRight(dividerRight.rectTransform, 30f, 556f, 118f, 2f);
-
-            Button secondary = CreateButton(
-                "SecondaryButton", panel.transform, secondaryText,
-                Cream, Hex("E9E9E9"), 2f, Hex("E9E9E9"), 17f, regular, FontStyles.Normal);
-            SetTopLeft(secondary.GetComponent<RectTransform>(), 30f, 596f, 330f, 66f);
+            TextMeshProUGUI footer = CreateText(
+                "Footer", panel.transform, "Сбер ID — единый аккаунт\nдля сервисов Сбера и партнёров",
+                11.5f, GrayText, TextAlignmentOptions.Center, regular);
+            SetBottomCenter(footer.rectTransform, 0f, 60f, 342f, 36f);
+            CreateDemoNote(panel.transform, regular);
 
             var so = new SerializedObject(controller);
             so.FindProperty("app").objectReferenceValue = app;
             so.FindProperty("navigator").objectReferenceValue = navigator;
-            so.FindProperty("mode").enumValueIndex = (int)mode;
-            so.FindProperty("mainScreenId").stringValue = ScreenIds.Main;
-            so.FindProperty("loginScreenId").stringValue = ScreenIds.Login;
-            so.FindProperty("registerScreenId").stringValue = ScreenIds.Register;
-            so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Welcome;
-            so.FindProperty("emailInput").objectReferenceValue = email;
-            so.FindProperty("passwordInput").objectReferenceValue = password;
-            so.FindProperty("submitButton").objectReferenceValue = submit;
-            so.FindProperty("backButton").objectReferenceValue = back;
-            so.FindProperty("secondaryButton").objectReferenceValue = secondary;
+            so.FindProperty("signInButton").objectReferenceValue = signIn;
+            so.FindProperty("createButton").objectReferenceValue = create;
             so.FindProperty("feedbackText").objectReferenceValue = feedback;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // Форма «Сбер ID»: имя и телефон.
         private static void BuildRegisterScreen(
             GameObject panel,
             AppBootstrap app,
@@ -966,112 +955,53 @@ namespace DeloUlybki.Editor
         {
             var controller = panel.AddComponent<RegisterScreenController>();
 
-            Image blob = CreateImage(
-                "Blob", panel.transform, _hill, new Color(0.86f, 0.95f, 0.89f, 0.65f),
-                Image.Type.Simple, false);
-            SetTopLeft(blob.rectTransform, -150f, 620f, 380f, 380f);
-
             Button back = CreateBackButton(panel.transform, bold);
-            SetTopLeft(back.GetComponent<RectTransform>(), 24f, 44f, 44f, 44f);
-
-            Image logo = CreateImage(
-                "Logo", panel.transform, BureauStyle.Art("bureau-mark"), White,
-                Image.Type.Simple, false);
-            logo.preserveAspect = true;
-            SetTopCenter(logo.rectTransform, 0f, 92f, 58f, 58f);
+            SetTopCenter(back.GetComponent<RectTransform>(), -151f, 44f, 42f, 42f);
 
             TextMeshProUGUI titleText = CreateText(
-                "Title", panel.transform, "Sber ID", 32f, DarkGreen,
+                "Title", panel.transform, "Сбер ID", 30f, Hex("1F5944"),
                 TextAlignmentOptions.Left, bold, FontStyles.Bold);
-            SetTopLeft(titleText.rectTransform, 24f, 158f, 342f, 44f);
+            SetTopCenter(titleText.rectTransform, 0f, 132f, 342f, 42f);
 
             TextMeshProUGUI subtitleText = CreateText(
                 "Subtitle", panel.transform,
-                "Создайте профиль и войдите в приложение.\nВаши расследования сохранятся.",
-                14f, GrayText, TextAlignmentOptions.TopLeft, regular);
-            subtitleText.lineSpacing = 3f;
-            SetTopLeft(subtitleText.rectTransform, 24f, 206f, 342f, 46f);
+                "Создайте или войдите в\nаккаунт, чтобы начать\nрасследования",
+                17f, Hex("1F5944"), TextAlignmentOptions.TopLeft, regular);
+            SetTopCenter(subtitleText.rectTransform, 0f, 176f, 342f, 76f);
 
             TMP_InputField nameIn = CreateInputField(
                 "NameInput", panel.transform, "Имя", false, regular);
             nameIn.contentType = TMP_InputField.ContentType.Standard;
             nameIn.keyboardType = TouchScreenKeyboardType.Default;
             nameIn.characterLimit = 30;
-            SetTopLeft(nameIn.GetComponent<RectTransform>(), 24f, 266f, 342f, 58f);
+            SetTopCenter(nameIn.GetComponent<RectTransform>(), 0f, 262f, 342f, 55f);
+            StyleSberField(nameIn);
 
             TMP_InputField phoneIn = CreateInputField(
-                "PhoneInput", panel.transform, "+7 ___-___-__-__", false, regular);
+                "PhoneInput", panel.transform, "+7 (___) ___-__-__", false, regular);
             phoneIn.contentType = TMP_InputField.ContentType.Standard;
             phoneIn.keyboardType = TouchScreenKeyboardType.PhonePad;
             phoneIn.gameObject.AddComponent<PhoneMaskInput>();
-            SetTopLeft(phoneIn.GetComponent<RectTransform>(), 24f, 336f, 342f, 58f);
+            SetTopCenter(phoneIn.GetComponent<RectTransform>(), 0f, 326f, 342f, 55f);
+            StyleSberField(phoneIn);
+
+            Button submit = CreateButton(
+                "SubmitButton", panel.transform, "Продолжить",
+                Green, Color.clear, 0f, White, 17f, bold, FontStyles.Bold);
+            SetTopCenter(submit.GetComponent<RectTransform>(), 0f, 393f, 342f, 56f);
 
             TextMeshProUGUI feedback = CreateText(
                 "Feedback", panel.transform, string.Empty, 13f, Hex("D9534F"),
                 TextAlignmentOptions.Center, regular);
-            SetTopLeft(feedback.rectTransform, 24f, 400f, 342f, 18f);
-
-            Button submit = CreateButton(
-                "SubmitButton", panel.transform, "Продолжить",
-                Green, Color.clear, 0f, Cream, 18f, bold, FontStyles.Bold, true);
-            SetTopLeft(submit.GetComponent<RectTransform>(), 24f, 426f, 342f, 58f);
-
-            // Разделитель «или»: линия — слово — линия.
-            Image dividerLeft = CreateImage(
-                "DividerLeft", panel.transform, null, Hex("D8E3DC"), Image.Type.Simple, false);
-            SetTopLeft(dividerLeft.rectTransform, 24f, 516f, 130f, 1.5f);
-
-            TextMeshProUGUI orText = CreateText(
-                "OrLabel", panel.transform, "или", 13f, GrayText,
-                TextAlignmentOptions.Center, regular);
-            SetTopLeft(orText.rectTransform, 165f, 504f, 60f, 24f);
-
-            Image dividerRight = CreateImage(
-                "DividerRight", panel.transform, null, Hex("D8E3DC"), Image.Type.Simple, false);
-            SetTopLeft(dividerRight.rectTransform, 236f, 516f, 130f, 1.5f);
-
-            Button sber = CreateButton(
-                "SberButton", panel.transform, string.Empty,
-                White, LightGreen, 1.5f, DarkGreen, 16f, bold, FontStyles.Bold, true);
-            SetTopLeft(sber.GetComponent<RectTransform>(), 24f, 544f, 342f, 58f);
-
-            GameObject sberMark = CreateRoundedBox(
-                "Mark", sber.transform, _circleFill, _circleFill, Green, Green);
-            RectTransform sberMarkRect = sberMark.GetComponent<RectTransform>();
-            sberMarkRect.anchorMin = sberMarkRect.anchorMax = new Vector2(0f, 0.5f);
-            sberMarkRect.pivot = new Vector2(0.5f, 0.5f);
-            sberMarkRect.anchoredPosition = new Vector2(54f, 0f);
-            sberMarkRect.sizeDelta = new Vector2(26f, 26f);
-
-            Image sberMarkCheck = CreateImage(
-                "Check", sberMark.transform, BureauStyle.Art("sber-sign"), White,
-                Image.Type.Simple, false);
-            sberMarkCheck.preserveAspect = true;
-            Stretch(sberMarkCheck.rectTransform, 2f, 2f, 2f, 2f);
-
-            TextMeshProUGUI sberLabel = CreateText(
-                "SberLabel", sber.transform, "Демовход по Sber ID", 16f, DarkGreen,
-                TextAlignmentOptions.MidlineLeft, bold, FontStyles.Bold);
-            sberLabel.rectTransform.anchorMin = Vector2.zero;
-            sberLabel.rectTransform.anchorMax = Vector2.one;
-            sberLabel.rectTransform.offsetMin = new Vector2(78f, 0f);
-            sberLabel.rectTransform.offsetMax = new Vector2(-16f, 0f);
-
-            Button create = CreateLinkButton(
-                "CreateButton", panel.transform, "Создать Sber ID", 14f, Green, bold);
-            SetTopLeft(create.GetComponent<RectTransform>(), 24f, 612f, 342f, 28f);
+            SetTopCenter(feedback.rectTransform, 0f, 451f, 342f, 18f);
 
             TextMeshProUGUI legal = CreateText(
                 "Legal", panel.transform,
-                "Это демонстрация входа. Подключения к сервисам Сбера нет.",
-                10.5f, GrayText, TextAlignmentOptions.Center, regular);
-            legal.lineSpacing = 2f;
-            SetTopLeft(legal.rectTransform, 26f, 716f, 338f, 34f);
-
-            TextMeshProUGUI legalHint = CreateText(
-                "LegalHint", panel.transform, "Данные профиля сохраняются на этом устройстве.",
-                10.5f, Hex("8FA69B"), TextAlignmentOptions.Center, regular);
-            SetTopLeft(legalHint.rectTransform, 26f, 758f, 338f, 18f);
+                "Продолжая использовать Сбер ID,\nя принимаю <color=#21A038><b>условия оферты</b></color> и\n" +
+                "ознакамливаюсь с <color=#21A038><b>документами\nПартнеров</b></color>",
+                13f, GrayText, TextAlignmentOptions.TopLeft, regular);
+            SetTopCenter(legal.rectTransform, 0f, 472f, 332f, 80f);
+            CreateDemoNote(panel.transform, regular);
 
             var so = new SerializedObject(controller);
             so.FindProperty("app").objectReferenceValue = app;
@@ -1080,13 +1010,31 @@ namespace DeloUlybki.Editor
             so.FindProperty("phoneInput").objectReferenceValue = phoneIn;
             so.FindProperty("submitButton").objectReferenceValue = submit;
             so.FindProperty("backButton").objectReferenceValue = back;
-            so.FindProperty("sberButton").objectReferenceValue = sber;
-            so.FindProperty("createButton").objectReferenceValue = create;
             so.FindProperty("feedbackText").objectReferenceValue = feedback;
             so.FindProperty("confirmScreenId").stringValue = ScreenIds.Confirm;
-            so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Welcome;
+            // «Назад» ведёт на экран входа по Сбер ID
+            so.FindProperty("welcomeScreenId").stringValue = ScreenIds.Login;
             so.FindProperty("mainScreenId").stringValue = ScreenIds.Main;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // Поле формы по макету: скруглённый прямоугольник и отступ слева.
+        private static void StyleSberField(TMP_InputField input)
+        {
+            input.GetComponent<Image>().sprite = _roundLargeFill;
+            Image outline = input.transform.Find("Outline").GetComponent<Image>();
+            outline.sprite = _roundLargeOutline2;
+            outline.color = Hex("E6E6E6");
+            Stretch(input.textViewport, 64f, 18f, 0f, 0f);
+        }
+
+        // Короткая пометка внизу: это не настоящий вход Сбера.
+        private static void CreateDemoNote(Transform parent, TMP_FontAsset regular)
+        {
+            TextMeshProUGUI note = CreateText(
+                "DemoNote", parent, "Демоверсия: подключения к сервисам Сбера нет",
+                10f, Hex("8FA69B"), TextAlignmentOptions.Center, regular);
+            SetBottomCenter(note.rectTransform, 0f, 28f, 342f, 18f);
         }
 
         // Галочка: белый квадрат с обводкой и зелёной отметкой

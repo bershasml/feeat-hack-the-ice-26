@@ -250,6 +250,9 @@ namespace DeloUlybki.Editor
             Click("DoneButton");
             Log("flow: after how=" + nav.CurrentScreenId);
 
+            Click("CreateButton");
+            Log("flow: after sber entry=" + nav.CurrentScreenId);
+
             GameObject registerPanel = GameObject.Find("RegisterPanel");
             if (registerPanel != null)
             {
