@@ -31,7 +31,6 @@ namespace DeloMiniGames
         private readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         private readonly Color ink = BureauStyle.Ink;
         private readonly Color green = BureauStyle.Button;
-        private readonly Color boardGreen = new Color32(202, 213, 200, 255);
         private readonly Color pale = BureauStyle.Mint;
         private RectTransform root;
         private MiniGameKind kind;
@@ -233,8 +232,15 @@ namespace DeloMiniGames
             fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fitter.aspectRatio = 1080f / 1920f;
             Fill(root, Paper);
-            DrawPuzzleHeader();
-            ButtonAt("Закрыть", .72f, .014f, .24f, .05f, RequestClose, false);
+            if (kind == MiniGameKind.Match3)
+            {
+                DrawStoneHeader();
+            }
+            else
+            {
+                DrawPuzzleHeader();
+                ButtonAt("Закрыть", .72f, .014f, .24f, .05f, RequestClose, false);
+            }
             switch (kind)
             {
                 case MiniGameKind.HiddenObjects: DrawHidden(); break;

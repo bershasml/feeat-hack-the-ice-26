@@ -192,7 +192,7 @@ public final class BureauAndroid {
     }
 
     public static synchronized boolean testNotification(Context context) {
-        return show(context, "test", "Проверка связи с Бюро. Нажми, чтобы открыть «Выгоду».", "benefit");
+        return show(context, "test", "Проверка связи с Бюро. Нажми, чтобы открыть «Бонусы».", "benefit");
     }
 
     private static boolean postOnce(Context context, String key, String tag, String body, String route) {

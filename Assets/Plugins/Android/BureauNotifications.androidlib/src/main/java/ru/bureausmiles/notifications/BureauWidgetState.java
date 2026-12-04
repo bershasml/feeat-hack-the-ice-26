@@ -37,7 +37,7 @@ final class BureauWidgetState {
 
     private static BureauWidgetState fromSnapshot(JSONObject state, long lastActivity, long now) {
         if (state.optBoolean("demoRewardReady")) {
-            return new BureauWidgetState("Лупик: есть награда!", "Тестовые бонусы Спасибо", "Открыть «Выгоду»", "benefit", R.drawable.bureau_lupik_happy);
+            return new BureauWidgetState("Лупик: есть награда!", "Тестовые бонусы Спасибо", "Открыть «Бонусы»", "benefit", R.drawable.bureau_lupik_happy);
         }
         if (state.optBoolean("rewardReady")) {
             return new BureauWidgetState("Лупик: дело раскрыто!", "Доступны монеты и опыт", "Забрать награду", "case", R.drawable.bureau_lupik_happy);
@@ -67,7 +67,7 @@ final class BureauWidgetState {
                 ? "Лупик: пора закрывать дело" : "Лупик: дело продвигается";
             return new BureauWidgetState(title, "Демодни: " + promoDays + "/" + requiredPromoDays
                 + " · Улики: " + clues + "/" + requiredClues,
-                needPayment ? "Открыть «Выгоду»" : "Открыть дело", needPayment ? "benefit" : "case",
+                needPayment ? "Открыть «Бонусы»" : "Открыть дело", needPayment ? "benefit" : "case",
                 R.drawable.bureau_lupik_confident);
         }
         return new BureauWidgetState("Лупик: ищем зацепки", "Улики: " + clues + " из " + requiredClues,

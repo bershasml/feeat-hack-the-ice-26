@@ -1,5 +1,6 @@
 
 using System.Collections;
+using DeloUlybki.City;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -9,7 +10,7 @@ using DeloUlybki.UI.Components;
 
 namespace Ulybograd.Features.MiniGames.Memory
 {
-    public class MemoryController : MonoBehaviour
+    public partial class MemoryController : MonoBehaviour
     {
         [SerializeField] private GridLayoutGroup grid;
         [SerializeField] private Button cardPrefab;
@@ -29,12 +30,11 @@ namespace Ulybograd.Features.MiniGames.Memory
         private bool victoryHandled;
         private bool[] openFaces, matchedFaces;
         private Coroutine[] cardAnimations;
-        private Image victoryLupik;
         private GameObject rulesOverlay;
 
-        private static readonly Color ClosedColor = BureauStyle.Mint;
-        private static readonly Color OpenColor = BureauStyle.Cream;
-        private static readonly Color MatchedColor = new Color32(168, 223, 191, 255);
+        private static readonly Color ClosedColor = new Color32(29, 85, 65, 255);
+        private static readonly Color OpenColor = ArchiveWhite;
+        private static readonly Color MatchedColor = new Color32(174, 222, 186, 255);
 
         private void Update()
         {
@@ -67,7 +67,7 @@ namespace Ulybograd.Features.MiniGames.Memory
                     child.SetAsFirstSibling();
                 }
             }
-            CreateVictoryPortrait();
+            ConfigureArchive(safe);
             NewGame();
             rulesOverlay = PuzzleRules.Show(safe, resultText.font, cardPrefab.image.sprite, "Memory", "Архив улик",
                 "Открой две карточки. Одинаковые предметы остаются на поле. Найди все шесть пар.");
@@ -85,9 +85,10 @@ namespace Ulybograd.Features.MiniGames.Memory
                 CreateBoard();
             }
 
-            resultText.text = "";
+            Guide("Запоминай, где лежат улики.", "thinking");
             resultText.rectTransform.localScale = Vector3.one;
-            victoryLupik.gameObject.SetActive(false);
+            lupik.rectTransform.localScale = Vector3.one;
+            progressAnimation = null;
             PuzzleFeedback.For(this).Stop();
             Refresh(false);
         }
@@ -96,6 +97,9 @@ namespace Ulybograd.Features.MiniGames.Memory
         {
             buttons = new Button[game.CardCount];
             cardIcons = new Image[game.CardCount];
+            backMedals = new Image[game.CardCount];
+            pairBadges = new Image[game.CardCount];
+            pairFlashes = new Image[game.CardCount];
             openFaces = new bool[game.CardCount];
             matchedFaces = new bool[game.CardCount];
             cardAnimations = new Coroutine[game.CardCount];
@@ -115,6 +119,10 @@ namespace Ulybograd.Features.MiniGames.Memory
 
                 buttons[i] = button;
                 button.name = "Card " + index;
+                var card = (RectTransform)button.transform;
+                backMedals[i] = ArchiveImage(ArchiveBox(card, "ArchiveSeal", .18f, .18f, .64f, .64f), ArchiveWhite, CityIcons.Circle);
+                backMedals[i].preserveAspect = true;
+                pairFlashes[i] = ArchiveImage(ArchiveBox(card, "PairFlash", 0, 0, 1, 1), Color.clear, cardPrefab.image.sprite, true);
                 var icon = new GameObject("Item", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
                 icon.rectTransform.SetParent(button.transform, false);
                 icon.rectTransform.anchorMin = new Vector2(.14f, .14f);
@@ -123,6 +131,10 @@ namespace Ulybograd.Features.MiniGames.Memory
                 icon.preserveAspect = true;
                 icon.raycastTarget = false;
                 cardIcons[i] = icon;
+                var badge = ArchiveBox(card, "PairBadge", .735f, .075f, .205f, .205f);
+                pairBadges[i] = ArchiveImage(badge, ArchiveGreen, CityIcons.Circle);
+                pairBadges[i].preserveAspect = true;
+                ArchiveArt(badge, "Star", BureauStyle.Art("bonus-star"), .25f, .24f, .50f, .50f);
             }
         }
 
@@ -139,6 +151,7 @@ namespace Ulybograd.Features.MiniGames.Memory
             PuzzleFeedback.For(this).Play(game.IsWon ? 4 : found ? 2 : 0);
             if (found)
             {
+                Guide("Пара найдена! Продолжай искать улики.", "happy");
                 PuzzleFeedback.Buzz();
             }
 
@@ -148,6 +161,7 @@ namespace Ulybograd.Features.MiniGames.Memory
             }
             else if (game.IsWaiting)
             {
+                Guide("Улики разные. Запомни, где они лежат.", "surprised");
                 StartCoroutine(CloseCards());
             }
         }
@@ -158,6 +172,7 @@ namespace Ulybograd.Features.MiniGames.Memory
             yield return new WaitForSecondsRealtime(closeDelay);
 
             game.CloseUnmatched();
+            Guide("Попробуй найти следующую пару.", "confident");
 
             Refresh(true);
         }
@@ -189,10 +204,24 @@ namespace Ulybograd.Features.MiniGames.Memory
                 }
             }
 
-            progressText.text =
-                $"Пары  {game.FoundPairs}/{game.PairCount}";
-
-            attemptsText.text = $"Попытки  {game.Attempts}";
+            progressText.text = $"{game.FoundPairs} / {game.PairCount}";
+            attemptsText.text = game.Attempts.ToString();
+            float target = game.FoundPairs / (float)game.PairCount;
+            float start = progressFill.rectTransform.anchorMax.x;
+            if (progressAnimation != null)
+            {
+                StopCoroutine(progressAnimation);
+                progressAnimation = null;
+            }
+            if (animate && start != target && !PuzzleFeedback.ReducedMotion)
+            {
+                progressAnimation = StartCoroutine(PuzzleFeedback.Tween(.24f, t =>
+                    progressFill.rectTransform.anchorMax = new Vector2(Mathf.Lerp(start, target, t), 1)));
+            }
+            else
+            {
+                progressFill.rectTransform.anchorMax = new Vector2(target, 1);
+            }
         }
 
         private void PaintCard(int index)
@@ -204,6 +233,12 @@ namespace Ulybograd.Features.MiniGames.Memory
                 : cardBack;
             cardIcons[index].sprite = sprite;
             cardIcons[index].enabled = sprite != null;
+            float inset = open ? .095f : .245f;
+            cardIcons[index].rectTransform.anchorMin = Vector2.one * inset;
+            cardIcons[index].rectTransform.anchorMax = Vector2.one * (1 - inset);
+            backMedals[index].enabled = !open;
+            pairBadges[index].gameObject.SetActive(matched);
+            pairFlashes[index].color = Color.clear;
             var text = button.GetComponentInChildren<TMP_Text>();
             text.text = sprite != null ? "" : open ? (game.GetCard(index) + 1).ToString() : "?";
             text.color = BureauStyle.Ink;
@@ -229,23 +264,11 @@ namespace Ulybograd.Features.MiniGames.Memory
                 {
                     float pulse = Mathf.Sin(t * Mathf.PI);
                     rect.localScale = Vector3.one * (1 + pulse * .12f);
-                    buttons[index].image.color = Color.Lerp(MatchedColor, Color.white, pulse * .62f);
+                    buttons[index].image.color = Color.Lerp(MatchedColor, ArchiveGold, pulse * .60f);
+                    pairFlashes[index].color = new Color(1, .85f, .45f, pulse * .44f);
                 });
             }
             cardAnimations[index] = null;
-        }
-
-        private void CreateVictoryPortrait()
-        {
-            victoryLupik = new GameObject("VictoryLupik", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            var rect = victoryLupik.rectTransform;
-            rect.SetParent(resultText.rectTransform, false);
-            rect.anchorMin = new Vector2(0, 0);
-            rect.anchorMax = new Vector2(.18f, 1);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            victoryLupik.sprite = BureauStyle.Art("lupik-happy");
-            victoryLupik.preserveAspect = true;
-            victoryLupik.raycastTarget = false;
         }
 
         private void HandleVictory()
@@ -255,12 +278,11 @@ namespace Ulybograd.Features.MiniGames.Memory
                 return;
             }
             victoryHandled = true;
-            resultText.text = "Все пары найдены!";
-            victoryLupik.gameObject.SetActive(true);
+            Guide("Все пары найдены!", "happy");
             StartCoroutine(PuzzleFeedback.Tween(.42f, t =>
             {
                 resultText.rectTransform.localScale = Vector3.one * (.85f + t * .15f);
-                victoryLupik.color = new Color(1, 1, 1, t);
+                lupik.rectTransform.localScale = Vector3.one * (1 + .16f * Mathf.Sin(t * Mathf.PI));
             }));
 
             GameManager manager = GameManager.Instance;

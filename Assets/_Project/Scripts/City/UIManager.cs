@@ -46,6 +46,7 @@ namespace DeloUlybki.City
         private string deferredToast;
         private float retryToastAt;
         private Action logout;
+        private string playerName;
         private ScreenView view;
         private ScreenView beforeSettings;
         private CityLocation location;
@@ -64,9 +65,10 @@ namespace DeloUlybki.City
         private float dayCheck;
         private float toastEnds;
 
-        public void SetUp(CityMapArtwork cityArtwork, Button settings, Action logout)
+        public void SetUp(CityMapArtwork cityArtwork, Button settings, Action logout, string displayName = "детектив")
         {
             this.logout = logout;
+            playerName = displayName;
             root = (RectTransform)transform;
             game = GameManager.Instance;
             quests = game.Quests;
@@ -272,13 +274,18 @@ namespace DeloUlybki.City
             nav.pivot = new Vector2(.5f, 0);
             nav.sizeDelta = new Vector2(0, 76);
             nav.anchoredPosition = Vector2.zero;
+            var background = nav.GetComponent<Image>();
+            background.sprite = null;
+            background.color = Color.white;
+            nav.Find("Outline").gameObject.SetActive(false);
+            CityUiKit.Image(Slot(nav, "TopDivider", 0, 1, 0, 0), new Color32(221, 227, 216, 255));
             nav.SetAsLastSibling();
             // Пять вкладок как на макете: Главная, Дела, Карта, Команда, Профиль
             WireTab(0, "Главная", "nav_home", () => Navigate(ScreenView.Home));
-            WireTab(1, "Дела", "nav_cases", () => Navigate(ScreenView.Tasks));
-            WireTab(2, "Карта", "nav_map", () => Navigate(ScreenView.Map));
-            WireTab(3, "Выгода", "icon_gift", () => Navigate(ScreenView.Benefit));
-            WireTab(4, "Профиль", "nav_profile", () =>
+            WireTab(1, "Дела", "catalog-nav-cases", () => Navigate(ScreenView.Tasks));
+            WireTab(2, "Карта", "catalog-nav-map", () => Navigate(ScreenView.Map));
+            WireTab(3, "Бонусы", "bonus-nav", () => OpenBonuses(BonusTab.ForYou));
+            WireTab(4, "Профиль", "catalog-nav-profile", () =>
             {
                 if (view != ScreenView.Profile) showAchievements = false;
                 Navigate(ScreenView.Profile);
@@ -299,7 +306,8 @@ namespace DeloUlybki.City
             var label = button.GetComponentInChildren<TMP_Text>();
             label.text = title;
             label.fontSize = 11;
-            label.fontStyle = FontStyles.Bold;
+            label.font = kit.Heading;
+            label.fontStyle = FontStyles.Normal;
             var labelRect = label.rectTransform;
             labelRect.anchorMin = new Vector2(0, 0);
             labelRect.anchorMax = new Vector2(1, 0);
@@ -313,7 +321,7 @@ namespace DeloUlybki.City
             pill.anchorMin = pill.anchorMax = new Vector2(.5f, 1);
             pill.pivot = new Vector2(.5f, 1);
             pill.anchoredPosition = new Vector2(0, -3);
-            pill.sizeDelta = new Vector2(54, 30);
+            pill.sizeDelta = new Vector2(40, 27);
             navPills[index] = kit.Box(pill, new Color32(0xDD, 0xEE, 0xDF, 255));
 
             // Иконка
@@ -322,7 +330,7 @@ namespace DeloUlybki.City
             icon.pivot = new Vector2(.5f, 1);
             icon.anchoredPosition = new Vector2(0, -7);
             icon.sizeDelta = new Vector2(22, 22);
-            navIcons[index] = CityUiKit.Image(icon, kit.Muted, CityIcons.Get(iconName));
+            navIcons[index] = CityUiKit.Image(icon, kit.Muted, index == 0 ? CityIcons.Get(iconName) : CityIcons.Art(iconName));
             navIcons[index].preserveAspect = true;
 
             button.onClick.AddListener(() => click());
@@ -503,14 +511,15 @@ namespace DeloUlybki.City
             for (int i = 0; i < navLabels.Length; i++)
             {
                 if (navLabels[i] == null) continue;
-                Color tint = i == selected ? kit.Accent : kit.Muted;
+                Color tint = i == selected ? CatalogHeroGreen : CatalogMuted;
                 navLabels[i].color = tint;
                 if (navIcons[i] != null)
                 {
-                    navIcons[i].color = i == 1 || i == 2 || i == 3 ? Color.white : tint;
+                    navIcons[i].color = tint;
                 }
                 if (navPills[i] != null) navPills[i].enabled = i == selected;
             }
+            scroll.viewport.GetComponent<Image>().color = view == ScreenView.Benefit ? CatalogPage : kit.Cream;
             if (scroll.gameObject.activeSelf) RenderPage();
         }
 
@@ -596,8 +605,11 @@ namespace DeloUlybki.City
         private float DrawChallenges()
         {
             Heading("Игровые награды");
-            float y = 66f;
+            return DrawChallengeCards(66f);
+        }
 
+        private float DrawChallengeCards(float y)
+        {
             var card = Row("Weekly", y, 176);
             kit.Box(card, Color.white, true);
             LabelIn(card, "Челлендж недели", 10, 22, 17, true, kit.Ink, TextAlignmentOptions.Left);

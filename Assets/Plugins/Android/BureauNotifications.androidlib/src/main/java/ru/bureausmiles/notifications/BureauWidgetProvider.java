@@ -30,7 +30,7 @@ public final class BureauWidgetProvider extends AppWidgetProvider {
 
     private static String shortAction(BureauWidgetState state) {
         switch (state.route) {
-            case "benefit": return "К выгоде";
+            case "benefit": return "К бонусам";
             case "cabinet": return "В кабинет";
             default: return "Начать расследование".equals(state.action) ? "Начать дело" : state.action;
         }

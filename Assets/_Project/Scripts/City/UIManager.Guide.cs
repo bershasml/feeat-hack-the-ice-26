@@ -48,7 +48,7 @@ namespace DeloUlybki.City
                 }
                 if (game.Rewards.CanClaimDemoReward())
                 {
-                    return ("Забрать тестовые бонусы", "Тестовые бонусы уже доступны в «Выгоде».", () => Navigate(ScreenView.Benefit));
+                    return ("Забрать тестовые бонусы", "Тестовые бонусы уже доступны в разделе «Бонусы».", OpenSmilePayOffer);
                 }
                 return ("Открыть головоломки", "", () => Navigate(ScreenView.Puzzles));
             }
@@ -71,7 +71,7 @@ namespace DeloUlybki.City
             {
                 return ("Посмотреть условия демооплаты",
                     "Для дела нужны дни с оплатой. В игры можно играть без подключения.",
-                    () => Navigate(ScreenView.Benefit));
+                    OpenSmilePayOffer);
             }
             return (game.Emulator.HasPaidCurrentDay() ? "К следующему платёжному дню" : "К оплате улыбкой",
                 "Демоотметка засчитывается один раз за день.",

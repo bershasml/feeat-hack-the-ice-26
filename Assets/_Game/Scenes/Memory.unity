@@ -728,14 +728,17 @@ MonoBehaviour:
   attemptsText: {fileID: 426549446}
   resultText: {fileID: 1323521589}
   itemSprites:
-  - {fileID: 21300000, guid: 74c58f66e16c497580bad927564052ca, type: 3}
-  - {fileID: 21300000, guid: 9efa2201bea1400184e66ad0d45bb787, type: 3}
-  - {fileID: 21300000, guid: 09401040b2114ae7a74c3b518179f395, type: 3}
-  - {fileID: 21300000, guid: 45d4e5c6792d40cba61ce9a6e279d860, type: 3}
-  - {fileID: 21300000, guid: 58392ea6113b4f11ba6d61067b5e8477, type: 3}
-  - {fileID: 21300000, guid: e7ddb3cfb35e42b5ae251bd39c4ade65, type: 3}
+  - {fileID: -7153920644049958861, guid: 93915b253659f254f813ba7cd181cbe8, type: 3}
+  - {fileID: -7829159625480517439, guid: 1f3dff3df365cd648bec2ef41b3f2090, type: 3}
+  - {fileID: -4501705196710329198, guid: 16f596ee211158049ac4ba7e38ca2045, type: 3}
+  - {fileID: 4470744193093885999, guid: 2c845edde6710e342bedffddbaa04e06, type: 3}
+  - {fileID: -8743211366832172577, guid: dd8a83e81c4bdcf44bf788044ac02782, type: 3}
+  - {fileID: -4406827576368548005, guid: 98a429c852fb91140af7e53f570692a3, type: 3}
   cardBack: {fileID: 21300000, guid: 637c0934e7bb4dbc97b057a4f9437193, type: 3}
   closeDelay: 0.8
+  archivePill: {fileID: 21300000, guid: 57ff54b3c26ace84c96a0fcc9e77b6e0, type: 3}
+  archivePillOutline: {fileID: 21300000, guid: ca27259e07587ef4c9f2ec2e19b61dcb, type: 3}
+  archiveBold: {fileID: 11400000, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
 --- !u!4 &694641648
 Transform:
   m_ObjectHideFlags: 0

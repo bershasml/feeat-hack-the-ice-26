@@ -206,7 +206,7 @@ namespace Ulybograd.Features.Notifications
             Publish();
             if (Enabled && Available)
             {
-                bridge.Post("payment:" + day, "Отметка о демооплате в журнале. Проверь прогресс в «Выгоде».", "benefit");
+                bridge.Post("payment:" + day, "Отметка о демооплате в журнале. Проверь прогресс в разделе «Бонусы».", "benefit");
             }
             NotifyReward();
         }
@@ -238,7 +238,7 @@ namespace Ulybograd.Features.Notifications
             if (state.rewardReady || state.demoRewardReady)
             {
                 string text = state.demoRewardReady
-                    ? "Дело раскрыто. Тестовые бонусы Спасибо ждут в «Выгоде»."
+                    ? "Дело раскрыто. Тестовые бонусы Спасибо ждут в разделе «Бонусы»."
                     : "Дело раскрыто. Забери монеты и опыт в папке расследования.";
                 bridge.Post("reward:" + state.caseKey, text, state.demoRewardReady ? "benefit" : "case");
             }

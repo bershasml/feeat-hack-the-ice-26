@@ -82,7 +82,7 @@ namespace DeloUlybki.City
             {
                 case NotificationRoute.Home: Navigate(ScreenView.Home); break;
                 case NotificationRoute.Case: Navigate(ScreenView.Tasks); break;
-                case NotificationRoute.Benefit: Navigate(ScreenView.Benefit); break;
+                case NotificationRoute.Benefit: OpenSmilePayOffer(); break;
                 case NotificationRoute.Puzzles: Navigate(ScreenView.Puzzles); break;
                 case NotificationRoute.Cabinet: OpenCabinet(); break;
             }

@@ -66,6 +66,10 @@ namespace DeloUlybki.City
             TextAlignmentOptions align = TextAlignmentOptions.Left)
         {
             var label = kit.Text(rect, text, size, bold, color, align);
+            if (bold && (view == ScreenView.Home || view == ScreenView.Benefit))
+            {
+                label.font = kit.Heading;
+            }
             label.rectTransform.offsetMin = Vector2.zero;
             label.rectTransform.offsetMax = Vector2.zero;
             return label;
@@ -131,9 +135,9 @@ namespace DeloUlybki.City
         }
 
         // Ссылка «Все ›» справа от заголовка секции
-        private void SeeAll(RectTransform parent, float right, float y, Action click)
+        private void SeeAll(RectTransform parent, float right, float y, Action click, string name = "All")
         {
-            var rect = AtRight(parent, "All", right, y, 64, 26);
+            var rect = AtRight(parent, name, right, y, 64, 26);
             var hit = CityUiKit.Image(rect, new Color(1, 1, 1, 0), null, true);
             Tappable(rect, hit, click);
             var text = Write(rect, "Все", 13, true, kit.Accent, TextAlignmentOptions.Right);
@@ -163,43 +167,34 @@ namespace DeloUlybki.City
         private float DrawHome()
         {
             int streak = quests.Streak;
+            var config = game.Investigations.GetConfig(CaseId);
             var investigation = game.Investigations.GetProgress(CaseId);
             int found = investigation?.collectedClues.Count ?? 0;
 
-            // Шапка: логотип слева, колокольчик справа
-            var header = Slot(page, "Header", 6, 44);
-            Pic(At(header, "Logo", 0, 0, 134, 44), CityIcons.Art("bureau-logo"), Color.white);
+            DrawCatalogHeader(26, true);
+            Say(page, 87, 34, "Привет, " + playerName + "!", 25, true, CatalogInk).richText = false;
+            Say(page, 116, 20, investigation?.isCompleted == true ? "Тайна пропавших улыбок раскрыта" :
+                "Сегодня тебя ждёт новое расследование", 13, false, CatalogMuted);
 
-            // Колокольчик: открывает «Команду»; зелёная точка, если есть что забрать
-            var bell = AtRight(header, "Bell", 0, 0, 44, 44);
-            Tappable(bell, kit.Box(bell, Color.white, true), () => Navigate(ScreenView.Benefit));
-            IconCenter(bell, "hud_bell", Color.white, 22);
-            if (quests.CanClaimGift || quests.CanClaimChallenge || quests.CanClaimCashback)
-                Disc(AtRight(bell, "Dot", 9, 8, 10, 10), kit.Accent);
-
-            Say(page, 62, 36, "Привет, Детектив!", 26, true, kit.Ink);
-            Say(page, 98, 20, investigation?.isCompleted == true ? "Тайна пропавших улыбок раскрыта" : "Город ждёт твоей помощи", 13, false, kit.Muted);
-
-            // Полоса: серия / опыт / улики
-            var strip = Panel(page, "Stats", 130, 48, Color.white, true);
-            Stat(strip, 0, "stat_flame", Color.white, streak + " " + Days(streak) + " подряд");
+            var strip = Panel(page, "Stats", 134, 48, Color.white, false, 18, 20);
+            Stat(strip, 0, "stat_flame", Color.white, streak + " " + Days(streak) + "\nподряд");
             Stat(strip, 1, "stat_star", Color.white, game.XP + " XP");
             Stat(strip, 2, "stat_clue", Color.white, found + " " + Plural(found, "улика", "улики", "улик"));
 
-            // «Дело дня»
-            var hero = Panel(page, "DailyCase", 192, 196, HeroFill, false);
-            SayAt(hero, 16, 14, 220, 16, "РАССЛЕДОВАНИЕ  ·  +50 XP", 10, true, kit.Accent);
-            SayAt(hero, 16, 34, 190, 66, "Тайна пропавших улыбок", 23, true, kit.Ink);
-            string description = investigation == null ? "Собери 3 улики и отметь 3 дня с оплатой"
+            var hero = Panel(page, "DailyCase", 195, 186, CatalogCase, false);
+            SayAt(hero, 18, 13, 215, 18, $"ДЕЛО ДНЯ  ·  +{config.rewardXp} XP", 11, true, CatalogMuted);
+            SayAt(hero, 18, 36, 190, 63, config.title, 25, true, CatalogInk);
+            int neededClues = config.requiredClueIds.Length;
+            string description = investigation == null ? $"Найди {neededClues} {Plural(neededClues, "улику", "улики", "улик")} и раскрой тайну"
                 : investigation.isCompleted ? "Дело раскрыто"
-                : $"Улики {found}/3 · Дни с оплатой {investigation.paymentDays.Count}/3";
-            SayAt(hero, 16, 102, 190, 32, description, 12, false, BodyText);
-            Sprite folder = CityIcons.Art("case_folder");
-            if (folder != null) Pic(AtRight(hero, "Art", 12, 14, 124, 124), folder, Color.white);
+                : $"Улики {found}/{neededClues} · Дни с оплатой {investigation.paymentDays.Count}/{config.requiredPaymentDays}";
+            SayAt(hero, 18, 105, 238, 26, description, 13, false, CatalogMuted);
+            Pic(AtRight(hero, "Art", 14, 19, 108, 96), CityIcons.Art("case_folder"), Color.white);
+
             var next = GetHomeAction(investigation);
-            var go = Slot(hero, "Go", 142, 44, 16, 16);
+            var go = Slot(hero, "Go", 132, 44, 16, 16);
             string actionLabel = OnboardingActive ? "Начать расследование" : next.Label;
-            homeCaseButton = kit.Button(go, actionLabel, () =>
+            homeCaseButton = CatalogButton(go, actionLabel, () =>
             {
                 if (!OnboardingActive)
                 {
@@ -209,56 +204,84 @@ namespace DeloUlybki.City
                 {
                     EndOnboarding(true);
                 }
-            }, true, 15);
-            Pic(AtRight(go, "Arrow", 16, 14, 16, 16), CityIcons.Get("icon_chevron"), Color.white);
+            }, CatalogHeroGreen, 15);
+            Pic(AtRight(go, "Arrow", 15, 14, 16, 16), CityIcons.Get("icon_chevron"), Color.white);
 
-            // Уровень
-            int guideOffset = !OnboardingActive && GuideEnabled && next.Hint.Length > 0 ? 101 : 0;
-            if (guideOffset > 0)
+            var level = Panel(page, "Level", 392, 86, Color.white, false);
+            homeLevelCard = level;
+            var star = At(level, "StarBox", 14, 15, 48, 48);
+            kit.Box(star, CatalogGold);
+            IconCenter(star, "star_solid", Color.white, 27);
+            SayAt(level, 74, 12, 240, 24, "Уровень " + quests.Level + " · " + game.Experience.Rank, 17, true, CatalogInk);
+            int toNext = 100 - quests.LevelProgress;
+            SayAt(level, 74, 35, 240, 20, $"Ещё {toNext} XP до уровня {quests.Level + 1}", 12, false, CatalogMuted);
+            Bar(level, 70, 8, 16, 86, quests.LevelProgress / 100f, CatalogLevel);
+            Write(AtRight(level, "Xp", 10, 65, 75, 17), quests.LevelProgress + " / 100 XP", 10, true, CatalogMuted, TextAlignmentOptions.Right);
+
+            var offers = Panel(page, "HomeBonuses", 486, 178, CatalogCard, true);
+            var stripe = At(offers, "Accent", 2, 0, 7, 178);
+            kit.Box(stripe, CatalogAmber);
+            SayAt(offers, 20, 10, 211, 18, "БОНУСЫ ДЛЯ ТЕБЯ", 10, true, CatalogDarkGreen);
+            SayAt(offers, 20, 28, 210, 52, "Награды и\nпредложения", 23, true, CatalogInk);
+            SayAt(offers, 20, 83, 207, 35, "Предложения партнёров и особые награды за расследования", 12, false, CatalogMuted);
+            CatalogGift(AtRight(offers, "Gift", 26, 18, 58, 58));
+            CatalogButton(Slot(offers, "BrowseBonuses", 123, 42, 20, 24), "Смотреть бонусы",
+                () => OpenBonuses(BonusTab.ForYou), CatalogGreen, 14);
+
+            Say(page, 664, 24, "Твоё бюро", 19, true, CatalogInk);
+            var tiles = Slot(page, "Tiles", 695, 80, 15, 16);
+            Tile(tiles, 0, "Мои дела", "nav_cases", SoftGreen, kit.Accent, () => Navigate(ScreenView.Tasks));
+            Tile(tiles, 1, "Город", "nav_map", new Color32(235, 228, 248, 255), CatalogMuted, () => Navigate(ScreenView.Map));
+            Tile(tiles, 2, "Награды", "icon_gift", CatalogGold, Gold, () => OpenBonuses(BonusTab.Game));
+            Tile(tiles, 3, "Персонажи", "characters", new Color32(226, 237, 249, 255), new Color32(60, 120, 166, 255), OpenCollection);
+
+            var shortcuts = Slot(page, "DecorationShortcuts", 786, 46);
+            HomeShortcut(shortcuts, 0, "Игры", () => Navigate(ScreenView.Puzzles));
+            HomeShortcut(shortcuts, 1, "Магазин", OpenShop);
+            HomeShortcut(shortcuts, 2, "Кабинет", OpenCabinet);
+
+            float y = 846;
+            if (!OnboardingActive && GuideEnabled && next.Hint.Length > 0)
             {
                 LupikMood mood = investigation == null ? LupikMood.Thinking :
                     investigation.isCompleted || game.Investigations.CanComplete() ? LupikMood.Happy : LupikMood.Confident;
-                DrawLupikTip(400, next.Hint, mood);
+                y = DrawLupikTip(y, next.Hint, mood);
             }
-            var level = Panel(page, "Level", 404 + guideOffset, 84, Color.white, true);
-            homeLevelCard = level;
-            var star = At(level, "StarBox", 14, 16, 52, 52);
-            kit.Box(star, GoldFill);
-            IconCenter(star, "star_solid", Color.white, 28);
-            SayAt(level, 80, 14, 200, 22, "Уровень " + quests.Level + " · " + game.Experience.Rank, 16, true, kit.Ink);
-            int toNext = 100 - quests.LevelProgress;
-            SayAt(level, 80, 36, 220, 16, "Ещё " + toNext + " XP до уровня " + (quests.Level + 1), 11, false, kit.Muted);
-            Bar(level, 62, 8, 80, 96, quests.LevelProgress / 100f, kit.Accent);
-            var xp = AtRight(level, "Xp", 14, 56, 76, 20);
-            Write(xp, quests.LevelProgress + " / 100 XP", 10, false, kit.Muted, TextAlignmentOptions.Right);
-
-            // Твоё бюро
-            Say(page, 506 + guideOffset, 26, "Твоё бюро", 19, true, kit.Ink);
-            var tiles = Slot(page, "Tiles", 540 + guideOffset, 80);
-            Tile(tiles, 0, "Мои дела", "nav_cases", new Color32(0xD6, 0xF0, 0xE3, 255), kit.Accent, () => Navigate(ScreenView.Tasks));
-            Tile(tiles, 1, "Город", "nav_map", new Color32(0xE6, 0xE1, 0xF9, 255), new Color32(0x8E, 0x6B, 0xD9, 255), () => Navigate(ScreenView.Map));
-            Tile(tiles, 2, "Награды", "icon_gift", new Color32(0xFD, 0xEB, 0xD0, 255), new Color32(0xF0, 0x95, 0x3A, 255), ShowAchievements);
-            Tile(tiles, 3, "Игры", "nav_puzzles", new Color32(0xC9, 0xE6, 0xFA, 255), new Color32(0x0C, 0x8C, 0xE9, 255),
-                () => Navigate(ScreenView.Puzzles));
-
-            var shortcuts = Slot(page, "DecorationShortcuts", 630 + guideOffset, 46);
-            Tab(shortcuts, "Магазин", 0f, false, OpenShop);
-            Tab(shortcuts, "Кабинет", .5f, false, OpenCabinet);
-
-            // Достижения
-            Say(page, 694 + guideOffset, 26, "Достижения", 19, true, kit.Ink);
-            SeeAll(page, 20, 694 + guideOffset, ShowAchievements);
-            var cards = Slot(page, "Cards", 728 + guideOffset, 66);
-            QuestSystem.Achievement shown = null;
+            Say(page, y, 26, "Достижения", 19, true, CatalogInk);
+            SeeAll(page, 20, y, ShowAchievements);
+            var cards = Slot(page, "Cards", y + 34, 66);
+            var shown = QuestSystem.Achievements[0];
             foreach (var item in QuestSystem.Achievements)
-                if (quests.IsUnlocked(item)) { shown = item; break; }
-            if (shown == null) shown = QuestSystem.Achievements[0];
+            {
+                if (quests.IsUnlocked(item))
+                {
+                    shown = item;
+                    break;
+                }
+            }
             bool unlocked = quests.IsUnlocked(shown);
             HomeBadge(cards, 0, "star_solid", Gold, GoldFill, false, shown.Title,
                 unlocked ? "Получено" : quests.AchievementProgress(shown) + " из " + shown.Target);
             HomeBadge(cards, 1, "stat_flame", Color.white, Color.white, true, "Серия " + streak + " " + Days(streak),
                 Mathf.Min(streak, 7) + " из 7 · так держать!");
-            return 818 + guideOffset;
+            return y + 117;
+        }
+
+        private void HomeShortcut(RectTransform row, int index, string label, Action open)
+        {
+            var rect = CityUiKit.Rect(label, row);
+            CityUiKit.RowFraction(rect, index / 3f, (index + 1) / 3f, 4);
+            kit.Button(rect, label, open);
+        }
+
+        private void OpenCollection()
+        {
+            showAchievements = false;
+            Navigate(ScreenView.Profile);
+            if (view == ScreenView.Profile)
+            {
+                ScrollToCatalogItem("Collection");
+            }
         }
 
         private void Stat(RectTransform strip, int index, string icon, Color tint, string text)
@@ -279,7 +302,8 @@ namespace DeloUlybki.City
             iconRect.anchoredPosition = new Vector2(10, 0);
             iconRect.sizeDelta = new Vector2(20, 20);
             Pic(iconRect, CityIcons.Get(icon), tint);
-            var label = kit.Text(cell, text, 12, true, kit.Ink, TextAlignmentOptions.Left);
+            var label = kit.Text(cell, text, 12, true, CatalogInk, TextAlignmentOptions.Left);
+            label.font = kit.Heading;
             label.rectTransform.offsetMin = new Vector2(34, 0);
             label.rectTransform.offsetMax = new Vector2(-2, 0);
         }

@@ -12,60 +12,57 @@ namespace DeloMiniGames
     public sealed partial class MiniGamesPanel
     {
         private const int Side = Match3Game.Size;
-        private static readonly string[] MatchArt = { "card", "wallet", "receipt", "coffee", "bag", "smile", "smile" };
-        private static readonly Color HintColor = new Color32(190, 151, 64, 255);
-        private static readonly Color SelectedColor = new Color32(112, 152, 82, 255);
-        private static readonly Color CrossColor = new Color32(42, 116, 116, 255);
+        private static readonly string[] MatchArt = { "green", "gold", "blue", "rose", "purple", "smile", "smile" };
+        private static readonly Color StoneSlot = new Color32(216, 220, 207, 255);
+        private static readonly Color StoneBoard = new Color32(232, 230, 218, 255);
+        private static readonly Color StoneButton = new Color32(32, 151, 68, 255);
+        private static readonly Color StoneBorder = new Color32(142, 171, 151, 255);
+        private static readonly Color HintColor = new Color32(235, 193, 102, 255);
+        private static readonly Color SelectedColor = new Color32(102, 143, 99, 255);
+
+        [SerializeField] private Sprite matchPill;
+        [SerializeField] private Sprite matchPillOutline;
 
         private RectTransform matchGrid, matchLayer, matchEffects;
         private Image[] matchTiles;
         private Image[] matchSlots;
         private Button[] matchHits;
         private int[] matchHint = Array.Empty<int>();
-        private TMP_Text matchStatus, matchScore, matchMoves, matchCoffee, matchBags, matchSoundLabel, matchHapticsLabel;
+        private TMP_Text matchStatus, matchScore, matchMoves, matchRose, matchPurple, matchCollected;
+        private TMP_Text matchSoundLabel, matchHapticsLabel;
         private Image matchProgress, matchLupik;
         private Button matchHelp, matchRestart;
         private Coroutine matchAnimation;
         private bool matchBusy;
         private float matchLastInput;
+
         private void DrawMatch()
         {
-            Label(root, shopOrder ? "ЗАДАНИЕ МАГАЗИНА" : "ЗАДАНИЕ КАФЕ", .055f, .086f, .89f, .024f, 24, Muted, TextAnchor.MiddleLeft);
-            Label(root, "Витрина", .055f, .111f, .89f, .05f, 58, ink, TextAnchor.MiddleLeft);
-            Label(root, shopOrder ? "Собери заказ для витрины" : "Собери кофе и пакеты для гостей",
-                .055f, .16f, .89f, .043f, 29, Muted, TextAnchor.MiddleLeft);
-            PaperCard(root, "OrderGoals", .05f, .21f, .90f, .107f, Card);
-            Label(root, "ОСТАЛОСЬ СОБРАТЬ", .085f, .218f, .50f, .025f, 23, green, TextAnchor.MiddleLeft);
-            Rounded(Box(root, "MovesPill", .665f, .225f, .25f, .078f), SoftGreen);
-            Label(root, "ХОДЫ", .69f, .23f, .20f, .022f, 23, Muted);
-            matchSoundLabel = ButtonAt("", .054f, .323f, .27f, .036f, () =>
-            {
-                PlayerPrefs.SetInt(PuzzleFeedback.SoundKey, PuzzleFeedback.Sound ? 0 : 1);
-                PlayerPrefs.Save();
-                MatchPreferences();
-            }, false).GetComponentInChildren<TMP_Text>();
-#if UNITY_ANDROID && !UNITY_EDITOR
-            matchHapticsLabel = ButtonAt("", .340f, .323f, .28f, .036f, () =>
-            {
-                PlayerPrefs.SetInt(PuzzleFeedback.HapticsKey, PuzzleFeedback.Haptics ? 0 : 1);
-                PlayerPrefs.Save();
-                MatchPreferences();
-            }, false).GetComponentInChildren<TMP_Text>();
-#endif
-            MatchPreferences();
-            Picture(Box(root, "Coffee", .085f, .250f, .11f, .054f), "tile_coffee");
-            matchCoffee = Label(root, "", .20f, .252f, .11f, .049f, 37);
-            Picture(Box(root, "Bag", .34f, .250f, .11f, .054f), "tile_bag");
-            matchBags = Label(root, "", .46f, .252f, .11f, .049f, 37);
-            matchMoves = Label(root, "", .70f, .252f, .18f, .047f, 48);
-            matchScore = Label(root, "", .65f, .323f, .30f, .036f, 27);
+            Label(root, shopOrder ? "ДЕЛО № 002 · МАГАЗИН" : "ДЕЛО № 002 · КАБИНЕТ АРХИВАРИУСА",
+                .055f, .086f, .89f, .026f, 25, Muted, TextAnchor.MiddleLeft).font = boldFont;
+            Label(root, "Каменная загадка", .055f, .116f, .89f, .055f, 65, ink, TextAnchor.MiddleLeft);
+            Label(root, "Собери нужные камни, пока есть ходы.",
+                .055f, .167f, .89f, .030f, 30, Muted, TextAnchor.MiddleLeft);
 
-            RectTransform progress = Box(root, "OrderProgress", .33f, .891f, .60f, .012f);
-            Label(root, "Прогресс заказа", .065f, .879f, .255f, .035f, 25, green, TextAnchor.MiddleLeft);
-            Rounded(progress, SoftGreen);
-            matchProgress = Fill(Box(progress, "Fill", 0, 0, 1, 1), green);
-            PaperCard(root, "BoardBorder", .05f, .366f, .90f, .509f, new Color32(232, 230, 218, 255));
-            matchGrid = Box(root, "Board", .07f, .378f, .86f, .48375f);
+            var goals = PaperCard(root, "StoneGoals", .05f, .201f, .90f, .093f, Card);
+            Label(goals, "ЦЕЛЬ РАССЛЕДОВАНИЯ", .046f, .09f, .59f, .22f, 25, green, TextAnchor.MiddleLeft).font = boldFont;
+            StonePicture(goals, "RoseGoal", 3, .052f, .36f, .11f, .50f);
+            matchRose = Label(goals, "", .176f, .37f, .10f, .48f, 45, ink, TextAnchor.MiddleLeft);
+            StonePicture(goals, "PurpleGoal", 4, .319f, .36f, .11f, .50f);
+            matchPurple = Label(goals, "", .442f, .37f, .10f, .48f, 45, ink, TextAnchor.MiddleLeft);
+            var moves = Box(goals, "MovesPill", .685f, .18f, .266f, .64f);
+            Rounded(moves, SoftGreen);
+            Label(moves, "ХОДЫ", .115f, .08f, .78f, .34f, 23, Muted, TextAnchor.MiddleLeft).font = boldFont;
+            matchMoves = Label(moves, "", .115f, .40f, .78f, .52f, 53, green, TextAnchor.MiddleLeft);
+
+            var board = PaperCard(root, "BoardBorder", .05f, .306f, .90f, .514f, StoneBoard);
+            var rule = Label(board, "Три одинаковых камня в ряд", .044f, .014f, .625f, .060f, 25, green, TextAnchor.MiddleLeft);
+            rule.font = boldFont;
+            rule.fontSizeMin = 11;
+            rule.textWrappingMode = TextWrappingModes.NoWrap;
+            matchScore = Label(board, "", .722f, .014f, .232f, .060f, 24, Muted);
+            matchScore.alignment = TextAlignmentOptions.MidlineRight;
+            matchGrid = Box(root, "Board", .092f, .346f, .816f, .459f);
             matchGrid.gameObject.AddComponent<RectMask2D>();
             matchSlots = new Image[Side * Side];
             matchTiles = new Image[Side * Side];
@@ -74,7 +71,7 @@ namespace DeloMiniGames
             {
                 RectTransform slot = Box(matchGrid, "Slot " + i, 0, 0, 0, 0);
                 SetCell(slot, i % Side, i / Side, .035f);
-                matchSlots[i] = Rounded(slot, boardGreen);
+                matchSlots[i] = Rounded(slot, StoneSlot);
             }
             matchLayer = Box(matchGrid, "Pieces", 0, 0, 1, 1);
             for (int i = 0; i < matchTiles.Length; i++)
@@ -91,15 +88,95 @@ namespace DeloMiniGames
                 matchHits[i].transition = Selectable.Transition.None;
                 target.gameObject.AddComponent<Match3Swipe>().Bind(matchGrid, MatchCanPlay, delta => SwipeMatchTile(cell, delta));
             }
-            matchLupik = Lupik(root, .05f, .908f, .084f, .047f, "thinking");
-            matchStatus = Label(root, "Смахни фишку или нажми две соседние", .15f, .911f, .80f, .038f, 25, ink, TextAnchor.MiddleLeft);
-            matchHelp = ButtonAt("Подсказка", .05f, .954f, .43f, .044f, ShowMatchHint, false);
-            matchRestart = ButtonAt("Новая игра", .52f, .954f, .43f, .044f, RestartMatch);
+            Label(root, "Камни", .054f, .824f, .156f, .035f, 29, ink, TextAnchor.MiddleLeft).font = boldFont;
+            RectTransform progress = Box(root, "StoneProgress", .227f, .836f, .54f, .012f);
+            Rounded(progress, StoneSlot);
+            matchProgress = Fill(Box(progress, "Fill", 0, 0, 1, 1), StoneButton);
+            matchProgress.sprite = matchPill;
+            if (matchPill != null)
+            {
+                matchProgress.type = Image.Type.Sliced;
+            }
+            matchCollected = Label(root, "", .80f, .825f, .15f, .033f, 29, green, TextAnchor.MiddleLeft);
+            matchCollected.font = boldFont;
+
+            matchHelp = DrawStoneButton("Подсказка", "Подсказка", .05f, .865f, .428f, .060f, ShowMatchHint, false);
+            matchRestart = DrawStoneButton("Новая игра", "Новая партия", .514f, .865f, .436f, .060f, RestartMatch, true);
+            var portraitFrame = Box(root, "LupikFrame", .05f, .938f, .107f, .060f);
+            var portraitDisc = Fill(portraitFrame, SoftGreen);
+            portraitDisc.sprite = DeloUlybki.City.CityIcons.Circle;
+            portraitDisc.preserveAspect = true;
+            matchLupik = Lupik(portraitFrame, .1f, .06f, .8f, .88f, "thinking");
+            matchStatus = Label(root, "Лупик: собери три одинаковых камня в ряд!", .184f, .947f, .764f, .040f,
+                28, Muted, TextAnchor.MiddleLeft);
             matchHint = Array.Empty<int>();
             matchLastInput = Time.unscaledTime;
             UpdateMatchCounters(match.Coffee, match.Bags, match.Score, (match.Goal - match.Coffee - match.Bags) / (float)match.Goal);
             SetMatchInput(true);
         }
+
+        private void DrawStoneHeader()
+        {
+            var logo = Fill(Box(root, "BureauLogo", .05f, .012f, .322f, .052f), Color.white);
+            logo.sprite = BureauStyle.Art("catalog-logo");
+            logo.preserveAspect = true;
+            Fill(Box(root, "Divider", .05f, .076f, .90f, .0016f), CardLine);
+
+            matchSoundLabel = DrawStoneButton("MatchSound", "", .504f, .021f, .171f, .039f, () =>
+            {
+                PlayerPrefs.SetInt(PuzzleFeedback.SoundKey, PuzzleFeedback.Sound ? 0 : 1);
+                PlayerPrefs.Save();
+                MatchPreferences();
+            }, false, 24).GetComponentInChildren<TMP_Text>();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            matchHapticsLabel = DrawStoneButton("MatchVibration", "", .683f, .021f, .178f, .039f, () =>
+            {
+                PlayerPrefs.SetInt(PuzzleFeedback.HapticsKey, PuzzleFeedback.Haptics ? 0 : 1);
+                PlayerPrefs.Save();
+                MatchPreferences();
+            }, false, 24).GetComponentInChildren<TMP_Text>();
+#endif
+            MatchPreferences();
+
+            var close = Click(root, "Закрыть", .87f, .016f, .080f, .045f, Card, RequestClose);
+            var closeImage = close.GetComponent<Image>();
+            closeImage.sprite = DeloUlybki.City.CityIcons.Circle;
+            closeImage.preserveAspect = true;
+            Label(close, "×", 0, 0, 1, 1, 55, ink);
+        }
+
+        private Button DrawStoneButton(string name, string text, float x, float y, float w, float h,
+            Action action, bool primary, int fontSize = 32)
+        {
+            var rect = Click(root, name, x, y, w, h, primary ? StoneButton : Card, action);
+            var image = rect.GetComponent<Image>();
+            image.sprite = matchPill != null ? matchPill : buttonShape;
+            if (image.sprite != null)
+            {
+                image.type = Image.Type.Sliced;
+            }
+            if (!primary && matchPillOutline != null)
+            {
+                var outline = Fill(Box(rect, "Border", 0, 0, 1, 1), StoneBorder);
+                outline.sprite = matchPillOutline;
+                outline.type = Image.Type.Sliced;
+            }
+
+            var label = Label(rect, text, .055f, 0, .89f, 1, fontSize, primary ? Color.white : green);
+            label.font = boldFont;
+            label.fontSizeMin = 10;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            return rect.GetComponent<Button>();
+        }
+
+        private void StonePicture(RectTransform parent, string name, int type, float x, float y, float w, float h)
+        {
+            var icon = Fill(Box(parent, name, x, y, w, h), Color.white);
+            icon.sprite = StoneSprite(type);
+            icon.preserveAspect = true;
+        }
+
+        private static Sprite StoneSprite(int type) => BureauStyle.Art("stone-" + MatchArt[type]);
 
         private static void SetCell(RectTransform rect, float col, float row, float inset)
         {
@@ -114,7 +191,7 @@ namespace DeloMiniGames
             SetCell(rect, cell % Side, cell / Side, .085f);
             var image = Fill(rect, type == Match3Game.CrossSmile ? new Color32(172, 253, 239, 255) : Color.white);
             image.preserveAspect = true;
-            image.sprite = Art("tile_" + MatchArt[type]);
+            image.sprite = StoneSprite(type);
             if (type == Match3Game.CrossSmile)
             {
                 Label(rect, "+", .69f, .03f, .3f, .3f, 35, Color.white);
@@ -227,10 +304,10 @@ namespace DeloMiniGames
             }
             if (move.Shuffled)
             {
-                matchStatus.text = "Витрина перемешивается";
+                matchStatus.text = "Лупик: перемешиваю камни";
                 yield return AnimateMatchShuffle();
             }
-            matchStatus.text = message.Length > 0 ? message : "Собирай фишки для заказа";
+            matchStatus.text = message.Length > 0 ? message : "Лупик: продолжай собирать нужные камни";
             SetMood(matchLupik, match.Won ? "happy" : match.Lost ? "thinking" : move.Accepted ? "confident" : "surprised");
             matchMoves.text = match.MovesLeft.ToString();
             matchMoves.color = match.MovesLeft <= 4 ? ErrorColor : green;
@@ -297,7 +374,7 @@ namespace DeloMiniGames
                 matchTiles[cell].gameObject.SetActive(false);
                 Destroy(matchTiles[cell].gameObject);
                 matchTiles[cell] = cascade.Specials.TryGetValue(cell, out int special) ? MakeMatchTile(cell, special) : null;
-                matchSlots[cell].color = boardGreen;
+                matchSlots[cell].color = StoneSlot;
             }
             var old = (Image[])matchTiles.Clone();
             foreach (var fall in cascade.Falls)
@@ -362,8 +439,8 @@ namespace DeloMiniGames
             Fill(banner, match.Won ? green : ink);
             var group = banner.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
-            Label(banner, match.Won ? "Заказ собран!" : "Ходы закончились", .04f, .07f, .92f, .46f, 50, Color.white);
-            Label(banner, match.Won ? (reward.Length > 0 ? reward : "Витрина готова") : "Попробуй ещё раз",
+            Label(banner, match.Won ? "Камни собраны!" : "Ходы закончились", .04f, .07f, .92f, .46f, 50, Color.white);
+            Label(banner, match.Won ? (reward.Length > 0 ? reward : "Все нужные камни собраны") : "Попробуй ещё раз",
                 .04f, .52f, .92f, .38f, 28, Color.white);
             MatchTone(match.Won ? 4 : 1);
             yield return MatchTween(.23f, t =>
@@ -375,8 +452,9 @@ namespace DeloMiniGames
 
         private void UpdateMatchCounters(int coffee, int bags, int score, float progress)
         {
-            matchCoffee.text = coffee.ToString();
-            matchBags.text = bags.ToString();
+            matchRose.text = coffee.ToString();
+            matchPurple.text = bags.ToString();
+            matchCollected.text = $"{Mathf.RoundToInt(progress * match.Goal)} / {match.Goal}";
             matchMoves.text = match.MovesLeft.ToString();
             matchMoves.color = match.MovesLeft <= 4 ? ErrorColor : green;
             matchScore.text = "Очки: " + score;
@@ -400,7 +478,7 @@ namespace DeloMiniGames
             for (int i = 0; i < matchSlots.Length; i++)
             {
                 matchSlots[i].color = Array.IndexOf(matchHint, i) >= 0 ? HintColor :
-                    i == match.Selected ? SelectedColor : boardGreen;
+                    i == match.Selected ? SelectedColor : StoneSlot;
                 matchTiles[i].rectTransform.localScale = Vector3.one * (i == match.Selected ? .86f : 1);
             }
         }
@@ -418,11 +496,11 @@ namespace DeloMiniGames
             {
                 SetMatchInput(false);
                 var shuffle = new Match3Game.Move { Shuffled = true };
-                matchAnimation = StartCoroutine(AnimateMatchMove(shuffle, "Витрина перемешалась", ""));
+                matchAnimation = StartCoroutine(AnimateMatchMove(shuffle, "Поле перемешалось", ""));
                 return;
             }
             PaintMatchSlots();
-            matchStatus.text = matchHint.Length == 1 ? "Нажми на «Улыбку»" : "Поменяй местами выделенные фишки";
+            matchStatus.text = matchHint.Length == 1 ? "Нажми на «Улыбку»" : "Лупик: поменяй местами выделенные камни";
         }
 
         private void RestartMatch()

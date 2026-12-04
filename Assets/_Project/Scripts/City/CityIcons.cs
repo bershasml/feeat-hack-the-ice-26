@@ -27,6 +27,7 @@ namespace DeloUlybki.City
                 "nav_map" => "map-tab",
                 "icon_gift" => "rewards",
                 "nav_puzzles" => "puzzles",
+                "characters" => "characters",
                 _ => null
             };
             return designIcon != null ? BureauStyle.Icon(designIcon) : Load("CityIcons/" + name, true);

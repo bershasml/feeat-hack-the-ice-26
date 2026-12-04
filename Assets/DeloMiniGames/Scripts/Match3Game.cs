@@ -283,14 +283,14 @@ namespace DeloMiniGames
             }
             if (LastMove.Shuffled)
             {
-                return "Витрина перемешалась";
+                return "Поле перемешалось";
             }
             if (boostType == CrossSmile)
             {
                 return "«Улыбка+» очистит ряд и столбец";
             }
             return boostType == Smile ? "Нажми на «Улыбку», чтобы очистить ряд" :
-                usedSmile ? "«Улыбка» очистила витрину" : "";
+                usedSmile ? "«Улыбка» очистила ряд" : "";
         }
 
         private void Remove(HashSet<int> removed, Dictionary<int, int> specials)

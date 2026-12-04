@@ -112,7 +112,7 @@ namespace DeloUlybki.City
                     break;
                 case OnboardingStep.Navigation:
                     tutorialCard = DrawTourCard("Здесь находится\nглавное меню!",
-                        "Внизу можно открыть главную, дела, карту, «Выгоду» и профиль.", .335f, .51f, .61f, .224f);
+                        "Внизу можно открыть главную, дела, карту, «Бонусы» и профиль.", .335f, .51f, .61f, .224f);
                     CreateTutorialArrow();
                     TourNext(tutorialContent, "Понятно!", .280f, .807f, .44f, .063f);
                     break;
