@@ -14,8 +14,15 @@ namespace DeloUlybki.UI.Components
         {
             PlayerPrefs.SetInt(SoundKey, enabled ? 1 : 0);
             PlayerPrefs.Save();
+            BureauAudio.RefreshEffects();
         }
         public static bool Haptics => PlayerPrefs.GetInt(HapticsKey, 1) != 0;
+        public static void SetHaptics(bool enabled)
+        {
+            PlayerPrefs.SetInt(HapticsKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
         public static bool ReducedMotion => PlayerPrefs.GetInt("delo_ulybki.reduce_motion", 0) != 0;
 
         private AudioSource source;
@@ -28,6 +35,7 @@ namespace DeloUlybki.UI.Components
 
         public void Stop()
         {
+            BureauAudio.StopPuzzle(this);
             if (source != null)
             {
                 source.Stop();
@@ -56,11 +64,13 @@ namespace DeloUlybki.UI.Components
             paint(1);
         }
 
-        private static AudioClip MakeTone(int index)
+        internal static AudioClip MakePuzzleTone(int index) =>
+            MakeTone("MiniGame " + index, Notes[index], index == 4 ? .072f : .055f);
+
+        internal static AudioClip MakeTone(string name, float[] notes, float duration)
         {
             const int rate = 22050;
-            int noteLength = Mathf.RoundToInt(rate * (index == 4 ? .072f : .055f));
-            float[] notes = Notes[index];
+            int noteLength = Mathf.RoundToInt(rate * duration);
             var samples = new float[noteLength * notes.Length];
             for (int i = 0; i < samples.Length; i++)
             {
@@ -70,15 +80,24 @@ namespace DeloUlybki.UI.Components
                 float phase = 2 * Mathf.PI * notes[i / noteLength] * withinNote / rate;
                 samples[i] = (Mathf.Sin(phase) + .20f * Mathf.Sin(phase * 2)) * .24f * envelope;
             }
-            AudioClip clip = AudioClip.Create("MiniGame " + index, samples.Length, 1, rate, false);
+            AudioClip clip = AudioClip.Create(name, samples.Length, 1, rate, false);
             clip.SetData(samples, 0);
             return clip;
         }
 
-        public void Play(int index)
+        internal static int FallbackIndex(int index) => index == 5 ? 3 : index == 6 ? 1 : index;
+
+        public void Play(int index) => Play(index, PuzzleAudioGroup.Match3);
+
+        internal void Play(int index, PuzzleAudioGroup group)
         {
             if (!Sound)
             {
+                return;
+            }
+            if (BureauAudio.HasInstance)
+            {
+                BureauAudio.PlayPuzzle(this, index, group);
                 return;
             }
             if (source == null)
@@ -87,11 +106,14 @@ namespace DeloUlybki.UI.Components
                 source.playOnAwake = false;
                 clips = new AudioClip[Notes.Length];
             }
+            index = FallbackIndex(index);
             if (clips[index] == null)
             {
-                clips[index] = MakeTone(index);
+                clips[index] = MakePuzzleTone(index);
             }
-            source.PlayOneShot(clips[index]);
+            source.clip = clips[index];
+            source.volume = BureauAudio.EffectsVolume;
+            source.Play();
         }
 
         private void OnDestroy()

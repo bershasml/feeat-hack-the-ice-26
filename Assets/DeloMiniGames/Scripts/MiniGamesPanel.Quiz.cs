@@ -63,7 +63,7 @@ namespace DeloMiniGames
                 var summary = PaperCard(root, "QuizResult", .05f, .24f, .90f, .45f, Card);
                 var portrait = Lupik(summary, .32f, .05f, .36f, .48f, passed ? "happy" : "thinking");
                 StartCoroutine(Pop(portrait.rectTransform, 1.14f, .32f));
-                PuzzleFeedback.For(this).Play(passed ? 4 : 1);
+                PuzzleFeedback.For(this).Play(passed ? 4 : 6, PuzzleAudioGroup.Quiz);
                 Label(summary, passed ? "Проверка пройдена" : "Попробуй ещё раз", .06f, .57f, .88f, .15f, 44);
                 Label(summary, $"Верных ответов: {quizScore} из {Questions.Length}", .06f, .76f, .88f, .14f, 33);
                 ButtonAt(passed ? "Вернуться в город" : "Пройти ещё раз", .10f, .75f, .80f, .065f, () =>
@@ -106,7 +106,7 @@ namespace DeloMiniGames
                         quizScore++;
                     }
                     Draw();
-                    PuzzleFeedback.For(this).Play(correct ? 2 : 1);
+                    PuzzleFeedback.For(this).Play(correct ? 2 : 1, PuzzleAudioGroup.Quiz);
                     PuzzleFeedback.Buzz();
                 }, false);
                 button.transition = Selectable.Transition.None;

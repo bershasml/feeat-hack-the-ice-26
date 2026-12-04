@@ -36,7 +36,7 @@ final class BureauWidgetState {
     }
 
     private static BureauWidgetState fromSnapshot(JSONObject state, long lastActivity, long now) {
-        if (state.optBoolean("demoRewardReady")) {
+        if (state.has("promoPaymentStreak") && state.optBoolean("demoRewardReady")) {
             return new BureauWidgetState("Лупик: есть награда!", "Тестовые бонусы Спасибо", "Открыть «Бонусы»", "benefit", R.drawable.bureau_lupik_happy);
         }
         if (state.optBoolean("rewardReady")) {
@@ -44,6 +44,13 @@ final class BureauWidgetState {
         }
         if (lastActivity > 0 && now - lastActivity >= TimeUnit.DAYS.toMillis(3)) {
             return new BureauWidgetState("Лупик: давно не виделись!", "Головоломки бесплатны", "Поиграть", "puzzles", R.drawable.bureau_lupik_thinking);
+        }
+        int requiredPromoDays = state.optInt("requiredPromoPaymentDays", 3);
+        int promoStreak = Math.min(state.optInt("promoPaymentStreak"), requiredPromoDays);
+        boolean needPayment = state.has("promoPaymentStreak") && state.optBoolean("promoNeedsPayment");
+        String streakText = "Лучшая серия: " + promoStreak + "/" + requiredPromoDays;
+        if (state.optBoolean("caseCompleted") && needPayment) {
+            return new BureauWidgetState("Лупик: собери серию", streakText + " подряд", "Открыть «Бонусы»", "benefit", R.drawable.bureau_lupik_confident);
         }
         if (state.optBoolean("caseCompleted")) {
             int installed = state.optInt("installedDecorations");
@@ -59,13 +66,10 @@ final class BureauWidgetState {
         int requiredClues = state.optInt("requiredClues", 3);
         int days = state.optInt("paymentDays");
         int requiredDays = state.optInt("requiredPaymentDays", 3);
-        int requiredPromoDays = state.optInt("requiredPromoPaymentDays", 3);
-        int promoDays = state.optInt("promoPaymentDays");
         if (days > 0) {
-            boolean needPayment = state.optBoolean("promoNeedsPayment");
             String title = days >= requiredDays && clues >= requiredClues
                 ? "Лупик: пора закрывать дело" : "Лупик: дело продвигается";
-            return new BureauWidgetState(title, "Демодни: " + promoDays + "/" + requiredPromoDays
+            return new BureauWidgetState(title, streakText
                 + " · Улики: " + clues + "/" + requiredClues,
                 needPayment ? "Открыть «Бонусы»" : "Открыть дело", needPayment ? "benefit" : "case",
                 R.drawable.bureau_lupik_confident);

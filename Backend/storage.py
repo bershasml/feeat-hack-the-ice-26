@@ -108,18 +108,30 @@ def case_status(db, player):
     player_id = player["id"]
     started = player["case_started_on"]
     clues = {r["clue_id"] for r in db.execute("SELECT clue_id FROM clues WHERE player_id = ?", (player_id,))}
-    days = [r["day"] for r in payment_rows(db, player_id) if r["counted_in_case"]]
+    payments = payment_rows(db, player_id)
+    days = [row["day"] for row in payments if row["counted_in_case"]]
     offer_days = 0
+    best_streak = 0
     if started:
         start = date.fromisoformat(started)
-        offer_days = sum(0 <= (date.fromisoformat(day) - start).days < OFFER_DAYS for day in days)
+        streak = 0
+        previous = None
+        for row in payments:
+            day = date.fromisoformat(row["day"])
+            if not 0 <= (day - start).days < OFFER_DAYS:
+                continue
+            offer_days += 1
+            streak = streak + 1 if previous is not None and (day - previous).days == 1 else 1
+            best_streak = max(best_streak, streak)
+            previous = day
     completed = bool(player["case_completed"])
     return {
         "id": CASE_ID, "title": "Тайна пропавших улыбок", "started_on": started,
         "completed": completed, "required_clues": list(CLUES),
         "clues": [clue for clue in CLUES if clue in clues],
         "payment_days": days, "payment_day_count": len(days), "required_payment_days": REQUIRED_DAYS,
-        "offer_payment_day_count": offer_days, "offer_duration_days": OFFER_DAYS,
+        "offer_payment_day_count": offer_days, "offer_payment_streak": best_streak,
+        "offer_duration_days": OFFER_DAYS,
         "can_complete": bool(started and not completed and len(clues) == len(CLUES) and len(days) >= REQUIRED_DAYS),
     }
 
@@ -138,7 +150,7 @@ def player_state(db, player):
         "smile_connected": bool(player["smile_connected"]), "payment_days": payments,
         "payment_day_count": len(payments), "investigation": case, "rewards": claims,
         "can_claim_investigation_reward": case["completed"] and "investigation" not in claimed,
-        "can_claim_demo_reward": (case["completed"] and case["offer_payment_day_count"] >= REQUIRED_DAYS
+        "can_claim_demo_reward": (case["completed"] and case["offer_payment_streak"] >= REQUIRED_DAYS
                                   and "demo_thanks" not in claimed),
         "test_thanks_balance": sum(receipt["test_thanks"] for receipt in claims),
         "progress": json.loads(player["progress"]),
@@ -175,7 +187,7 @@ def complete_case(db, player):
     return True
 
 
-def record_reward(db, player, kind):
+def record_reward(db, player, kind, *, legacy_import=False):
     player_id = player["id"]
     receipt = db.execute("SELECT claimed_at FROM rewards WHERE player_id = ? AND kind = ?", (player_id, kind)).fetchone()
     if receipt is not None:
@@ -183,8 +195,11 @@ def record_reward(db, player, kind):
     case = case_status(db, player)
     if not case["completed"]:
         raise HTTPException(409, "Complete the investigation first")
-    if kind == "demo_thanks" and case["offer_payment_day_count"] < REQUIRED_DAYS:
-        raise HTTPException(409, "Requires three different payment days within 14 days from the start")
+    if kind == "demo_thanks" and case["offer_payment_streak"] < REQUIRED_DAYS:
+        start = date.fromisoformat(case["started_on"])
+        legacy_days = sum(0 <= (date.fromisoformat(day) - start).days < OFFER_DAYS for day in case["payment_days"])
+        if not legacy_import or legacy_days < REQUIRED_DAYS:
+            raise HTTPException(409, "Requires three consecutive payment days within the first 14 days")
     db.execute("INSERT INTO rewards (player_id, kind) VALUES (?, ?)", (player_id, kind))
     receipt = db.execute("SELECT claimed_at FROM rewards WHERE player_id = ? AND kind = ?", (player_id, kind)).fetchone()
     return {"reward": kind, "newly_recorded": True, "claimed_at": receipt["claimed_at"], **REWARDS[kind]}
@@ -217,7 +232,7 @@ def sync_snapshot(db, player, incoming: Snapshot):
         if incoming.case_reward_claimed:
             record_reward(db, player, "investigation")
         if incoming.demo_reward_claimed:
-            record_reward(db, player, "demo_thanks")
+            record_reward(db, player, "demo_thanks", legacy_import=incoming.demo_reward_claim_rule == 1)
 
     progress = incoming.model_dump(mode="json", include={
         "coins", "xp", "energy", "level", "completed_quests", "onboarding_seen",

@@ -1,4 +1,5 @@
 import hmac
+import json
 import os
 import secrets
 from pathlib import Path
@@ -10,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 
-from models import CaseStart, ClaimInput, ClueInput, DemoAuth, PaymentInput, Snapshot
+from models import MAX_ENERGY, CaseStart, ClaimInput, ClueInput, DemoAuth, PaymentInput, Snapshot
 from storage import (
     Storage, add_clue, case_status, complete_case, player_row, player_state,
     record_reward, start_case, sync_snapshot,
@@ -100,8 +101,13 @@ def create_app(db_path=None):
                 "INSERT OR IGNORE INTO payments (player_id, day, counted_in_case) VALUES (?, ?, ?)",
                 (player_id, day, int(counted)),
             )
-            db.execute("UPDATE players SET smile_connected = 1 WHERE id = ?", (player_id,))
-            return {"day": day, "newly_registered": cursor.rowcount == 1, **player_state(db, player_row(db, player_id))}
+            registered = cursor.rowcount == 1
+            if registered:
+                progress = json.loads(player["progress"])
+                progress["energy"] = MAX_ENERGY
+                db.execute("UPDATE players SET smile_connected = 1, progress = ? WHERE id = ?",
+                           (json.dumps(progress), player_id))
+            return {"day": day, "newly_registered": registered, **player_state(db, player_row(db, player_id))}
 
     @app.get("/investigations")
     def investigations(token: Token):

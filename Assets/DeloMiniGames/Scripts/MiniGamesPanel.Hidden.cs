@@ -75,7 +75,7 @@ namespace DeloMiniGames
                     {
                         status = "Дело закрыто. Вещи возвращены.";
                         Draw();
-                        PuzzleFeedback.For(this).Play(4);
+                        PuzzleFeedback.For(this).Play(4, PuzzleAudioGroup.Hidden);
                         PuzzleFeedback.Buzz();
                         StartCoroutine(Pop(hiddenLupik.rectTransform, 1.18f, .32f));
                         Report(c.id);
@@ -107,7 +107,7 @@ namespace DeloMiniGames
 
             status = hidden.Ready ? "Все вещи найдены!" : "Найдено: " + item.name;
             Draw();
-            PuzzleFeedback.For(this).Play(hidden.Ready ? 4 : 2);
+            PuzzleFeedback.For(this).Play(hidden.Ready ? 4 : 2, PuzzleAudioGroup.Hidden);
             PuzzleFeedback.Buzz();
             StartCoroutine(Spotlight(item));
         }
@@ -148,7 +148,7 @@ namespace DeloMiniGames
         {
             hiddenFeedback.text = "Здесь ничего нет. Сверься со списком ниже.";
             SetMood(hiddenLupik, "thinking");
-            PuzzleFeedback.For(this).Play(1);
+            PuzzleFeedback.For(this).Play(1, PuzzleAudioGroup.Hidden);
         }
 
         private void MissHidden(PointerEventData data)

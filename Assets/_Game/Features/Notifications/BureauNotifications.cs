@@ -25,7 +25,7 @@ namespace Ulybograd.Features.Notifications
         public int ownedDecorations;
         public int installedDecorations;
         public int paymentDays;
-        public int promoPaymentDays;
+        public int promoPaymentStreak;
         public int promoDaysRemaining;
         public bool promoNeedsPayment;
         public bool caseCompleted;
@@ -158,7 +158,7 @@ namespace Ulybograd.Features.Notifications
                 remaining = Math.Max(0, (start.AddDays(RewardService.DemoDurationDays) - virtualDay).Days);
             }
 
-            int promoPayments = game.Rewards.GetDemoPaymentProgress();
+            int promoStreak = game.Rewards.GetDemoPaymentStreak();
             return new NativeBureauState
             {
                 caseKey = investigation == null ? "" : investigation.id + ":" + investigation.startedOn,
@@ -173,10 +173,10 @@ namespace Ulybograd.Features.Notifications
                 ownedDecorations = game.Decorations.OwnedCount,
                 installedDecorations = game.Decorations.InstalledCount,
                 paymentDays = investigation?.paymentDays.Count ?? 0,
-                promoPaymentDays = promoPayments,
+                promoPaymentStreak = promoStreak,
                 promoDaysRemaining = remaining,
-                promoNeedsPayment = investigation != null && !investigation.isCompleted &&
-                    remaining > 0 && promoPayments < RewardService.DemoRequiredDays,
+                promoNeedsPayment = investigation != null && game.Rewards.DemoBonusBalance == 0 &&
+                    remaining > 0 && promoStreak < RewardService.DemoRequiredDays,
                 caseCompleted = investigation?.isCompleted ?? false,
                 rewardReady = game.Rewards.CanClaimInvestigationReward(id),
                 demoRewardReady = game.Rewards.CanClaimDemoReward(),
@@ -206,7 +206,7 @@ namespace Ulybograd.Features.Notifications
             Publish();
             if (Enabled && Available)
             {
-                bridge.Post("payment:" + day, "Отметка о демооплате в журнале. Проверь прогресс в разделе «Бонусы».", "benefit");
+                bridge.Post("payment:" + day, "Демооплата в журнале, энергия пополнена. Следи за серией в «Бонусах».", "benefit");
             }
             NotifyReward();
         }
@@ -238,9 +238,10 @@ namespace Ulybograd.Features.Notifications
             if (state.rewardReady || state.demoRewardReady)
             {
                 string text = state.demoRewardReady
-                    ? "Дело раскрыто. Тестовые бонусы Спасибо ждут в разделе «Бонусы»."
+                    ? "Дело раскрыто, серия собрана. Тестовые бонусы Спасибо ждут в «Бонусах»."
                     : "Дело раскрыто. Забери монеты и опыт в папке расследования.";
-                bridge.Post("reward:" + state.caseKey, text, state.demoRewardReady ? "benefit" : "case");
+                string key = "reward:" + state.caseKey + (state.demoRewardReady ? ":promo" : "");
+                bridge.Post(key, text, state.demoRewardReady ? "benefit" : "case");
             }
         }
 

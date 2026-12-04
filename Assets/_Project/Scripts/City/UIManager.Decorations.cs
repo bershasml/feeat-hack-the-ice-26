@@ -1,4 +1,5 @@
 using TMPro;
+using DeloUlybki.UI.Components;
 using Ulybograd.Features.City;
 using UnityEngine;
 
@@ -144,6 +145,10 @@ namespace DeloUlybki.City
         {
             bool hadPlacementTip = game.Decorations.NeedsPlacementTip;
             var result = game.Decorations.Buy(item.Id);
+            if (result == DecorationResult.Saved)
+            {
+                BureauAudio.Play(BureauCue.Purchase);
+            }
             if (result == DecorationResult.Saved && !hadPlacementTip && game.Decorations.NeedsPlacementTip)
             {
                 page.anchoredPosition = Vector2.zero;
@@ -161,7 +166,12 @@ namespace DeloUlybki.City
 
         private void SetDecoration(DecorationItem item, bool installed)
         {
-            status = game.Decorations.SetInstalled(item.Id, installed) switch
+            var result = game.Decorations.SetInstalled(item.Id, installed);
+            if (result == DecorationResult.Saved)
+            {
+                BureauAudio.Play(BureauCue.Place);
+            }
+            status = result switch
             {
                 DecorationResult.Saved => installed ? "Предмет установлен" : "Предмет возвращён в инвентарь",
                 DecorationResult.SaveFailed => "Не удалось сохранить кабинет. Попробуй ещё раз",

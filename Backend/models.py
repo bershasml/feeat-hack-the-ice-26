@@ -13,6 +13,7 @@ REWARDS = {
 }
 REQUIRED_DAYS = 3
 OFFER_DAYS = 14
+MAX_ENERGY = 5
 
 
 def parse_day(value):
@@ -57,7 +58,7 @@ class ClaimInput(Payload):
 class Snapshot(Payload):
     coins: Counter = 0
     xp: Counter = 0
-    energy: Counter = 5
+    energy: Counter = MAX_ENERGY
     level: Counter = 1
     completed_quests: Counter = 0
     onboarding_seen: Flag = False
@@ -72,3 +73,4 @@ class Snapshot(Payload):
     case_completed: Flag = False
     case_reward_claimed: Flag = False
     demo_reward_claimed: Flag = False
+    demo_reward_claim_rule: Literal[1, 2] = 2

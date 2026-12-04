@@ -16,6 +16,7 @@ namespace Ulybograd.Core.Services
         public const int DemoRewardAmount = 50;
         public const int DemoRequiredDays = 3;
         public const int DemoDurationDays = 14;
+        public const int DemoStreakRuleVersion = 2;
         public const string DemoInvestigationId = "missing_smiles";
 
         public event Action OnRewardClaimed;
@@ -86,8 +87,7 @@ namespace Ulybograd.Core.Services
             return true;
         }
 
-        // Количество дней с оплатой за период акции
-        public int GetDemoPaymentProgress()
+        public int GetDemoPaymentStreak()
         {
             InvestigationData progress =
                 investigations.GetProgress(DemoInvestigationId);
@@ -102,20 +102,26 @@ namespace Ulybograd.Core.Services
                 return 0;
             }
 
-            DateTime end = start.AddDays(DemoDurationDays);
-
-            HashSet<DateTime> validDays = new HashSet<DateTime>();
-
-            foreach (string day in progress.paymentDays)
+            var validDays = new SortedSet<DateTime>();
+            foreach (string day in data.paymentDays)
             {
                 if (TryParseDate(day, out DateTime date) &&
-                    date >= start && date < end)
+                    (date - start).Days >= 0 && (date - start).Days < DemoDurationDays)
                 {
                     validDays.Add(date);
                 }
             }
 
-            return validDays.Count;
+            int best = 0;
+            int streak = 0;
+            DateTime? previous = null;
+            foreach (DateTime date in validDays)
+            {
+                streak = previous.HasValue && (date - previous.Value).Days == 1 ? streak + 1 : 1;
+                best = Math.Max(best, streak);
+                previous = date;
+            }
+            return best;
         }
 
         public bool CanClaimDemoReward()
@@ -126,7 +132,7 @@ namespace Ulybograd.Core.Services
             return !data.demoRewardClaimed &&
                 progress != null &&
                 progress.isCompleted &&
-                GetDemoPaymentProgress() >= DemoRequiredDays;
+                GetDemoPaymentStreak() >= DemoRequiredDays;
         }
 
         public bool TryClaimDemoReward()
@@ -136,11 +142,14 @@ namespace Ulybograd.Core.Services
                 return false;
             }
 
+            int previousRule = data.demoRewardClaimRule;
             data.demoRewardClaimed = true;
+            data.demoRewardClaimRule = DemoStreakRuleVersion;
 
             if (!SaveService.TryPersist(data, save))
             {
                 data.demoRewardClaimed = false;
+                data.demoRewardClaimRule = previousRule;
                 return false;
             }
 

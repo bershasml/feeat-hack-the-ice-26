@@ -148,7 +148,7 @@ namespace Ulybograd.Features.MiniGames.Memory
 
             Refresh(true);
             bool found = game.FoundPairs > previousPairs;
-            PuzzleFeedback.For(this).Play(game.IsWon ? 4 : found ? 2 : 0);
+            PuzzleFeedback.For(this).Play(game.IsWon ? 4 : found ? 2 : 0, PuzzleAudioGroup.Memory);
             if (found)
             {
                 Guide("Пара найдена! Продолжай искать улики.", "happy");

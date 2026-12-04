@@ -85,7 +85,7 @@ namespace DeloUlybki.City
         public event Action Changed;
         public event Action EconomyChanged;
         public string Day => TodayKey;
-        public int Energy => HasEnergyForDay ? player.energy : EnergyService.MaxEnergy;
+        public int Energy => player.energy;
         public int CompletedCount => Progress.achievements.Count(id => Achievements.Any(a => a.Id == id));
         public bool CanClaimGift => string.CompareOrdinal(Progress.lastGiftDay, TodayKey) < 0;
         public Achievement PendingAchievement => Achievements.FirstOrDefault(a => Progress.pendingToasts.Contains(a.Id));
@@ -114,7 +114,6 @@ namespace DeloUlybki.City
                 return string.CompareOrdinal(key, Progress.day) < 0 ? Progress.day : key;
             }
         }
-        private bool HasEnergyForDay => string.CompareOrdinal(TodayKey, player.lastEnergyResetDay) <= 0;
         private string WeekKey
         {
             get
@@ -284,11 +283,6 @@ namespace DeloUlybki.City
                 next.cityProgress.winsToday.Clear();
                 next.cityProgress.chestsToday.Clear();
             }
-            if (string.CompareOrdinal(key, next.lastEnergyResetDay) > 0)
-            {
-                next.lastEnergyResetDay = key;
-                next.energy = EnergyService.MaxEnergy;
-            }
             return next;
         }
 
@@ -320,7 +314,6 @@ namespace DeloUlybki.City
             player.coins = next.coins;
             player.xp = next.xp;
             player.energy = next.energy;
-            player.lastEnergyResetDay = next.lastEnergyResetDay;
             if (economyChanged) EconomyChanged?.Invoke();
             Changed?.Invoke();
             return QuestOutcome.Saved;

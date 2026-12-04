@@ -242,7 +242,7 @@ namespace DeloUlybki.City
         {
             var reward = game.Rewards;
             var progress = game.Investigations.GetProgress(CaseId);
-            int days = reward.GetDemoPaymentProgress();
+            int days = reward.GetDemoPaymentStreak();
             int required = RewardService.DemoRequiredDays;
             int window = RewardService.DemoDurationDays;
             int amount = RewardService.DemoRewardAmount;
@@ -258,10 +258,10 @@ namespace DeloUlybki.City
             Say(card, 9, 18, "ОПЛАТА УЛЫБКОЙ · ДЕМО", 10, true, CatalogDarkGreen, left: 14, right: 14);
             Say(card, 26, 31, $"{amount} тестовых бонусов Спасибо", 19, true, CatalogInk, left: 14, right: 14);
             Say(card, 60, 52,
-                $"Отметь {required} разных дня с демооплатой за первые {window} дней дела. Собери {requiredClues} {Plural(requiredClues, "улику", "улики", "улик")} и заверши расследование.",
+                $"Отмечай демооплату {required} дня подряд в первые {window} дней дела. Собери {requiredClues} {Plural(requiredClues, "улику", "улики", "улик")} и заверши расследование.",
                 13, false, CatalogInk, left: 14, right: 14);
             Say(card, 112, 19, "Бонусы появятся здесь. Банковские операции эмулируются.", 11, false, CatalogMuted, left: 14, right: 14);
-            Say(card, 135, 20, $"Дни оплаты в срок {days}/{required} · Улики {clues}/{requiredClues}", 13, true, CatalogDarkGreen,
+            Say(card, 135, 20, $"Лучшая серия {Math.Min(days, required)}/{required} · Улики {clues}/{requiredClues}", 13, true, CatalogDarkGreen,
                 left: 14, right: 14);
             Bar(card, 158, 6, 14, 14, days / (float)required, CatalogGreen);
             if (claimed)
@@ -284,13 +284,13 @@ namespace DeloUlybki.City
                     Refresh();
                 }, CatalogGreen, 13);
             }
-            else if (expired || progress?.isCompleted == true)
+            else if (expired)
             {
                 Say(card, 176, 38, "Срок акции по этому делу закончился", 13, true, CatalogMuted, left: 14, right: 14);
             }
             else if (progress != null && clues >= requiredClues && days < required)
             {
-                Say(card, 176, 38, "Отметь день демооплаты ниже", 13, true, CatalogDarkGreen, left: 14, right: 14);
+                Say(card, 176, 38, "Собери серию: отмечай демооплату каждый день", 13, true, CatalogDarkGreen, left: 14, right: 14);
             }
             else
             {

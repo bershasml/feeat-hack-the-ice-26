@@ -50,6 +50,14 @@ namespace DeloUlybki.City
                 {
                     return ("Забрать тестовые бонусы", "Тестовые бонусы уже доступны в разделе «Бонусы».", OpenSmilePayOffer);
                 }
+                if (game.Rewards.GetDemoPaymentStreak() < RewardService.DemoRequiredDays &&
+                    game.Rewards.DemoBonusBalance == 0 &&
+                    DateTime.TryParseExact(progress.startedOn, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out DateTime start) &&
+                    (game.Emulator.CurrentDate - start).Days < RewardService.DemoDurationDays)
+                {
+                    return ("Продолжить серию оплат", "Для бонусов нужны три демооплаты подряд в срок акции.", OpenSmilePayOffer);
+                }
                 return ("Открыть головоломки", "", () => Navigate(ScreenView.Puzzles));
             }
             if (game.Investigations.CanComplete())
@@ -74,7 +82,7 @@ namespace DeloUlybki.City
                     OpenSmilePayOffer);
             }
             return (game.Emulator.HasPaidCurrentDay() ? "К следующему платёжному дню" : "К оплате улыбкой",
-                "Демоотметка засчитывается один раз за день.",
+                "Первая демооплата дня пополняет энергию. Для бонусов нужны три дня подряд.",
                 () => FocusCaseAction("PaymentDemo"));
         }
 

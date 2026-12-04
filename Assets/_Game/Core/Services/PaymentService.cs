@@ -36,7 +36,9 @@ namespace Ulybograd.Core.Services
                 return false;
             }
 
+            int previousEnergy = data.energy;
             data.paymentDays.Add(day);
+            data.energy = EnergyService.MaxEnergy;
 
             // Поиск активного расследования
             InvestigationData investigation =
@@ -56,6 +58,7 @@ namespace Ulybograd.Core.Services
             if (!SaveService.TryPersist(data, save))
             {
                 data.paymentDays.Remove(day);
+                data.energy = previousEnergy;
                 if (addToCase)
                 {
                     investigation.paymentDays.Remove(day);

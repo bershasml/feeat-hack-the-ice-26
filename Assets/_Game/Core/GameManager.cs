@@ -1,5 +1,6 @@
 using System;
 using DeloUlybki.City;
+using DeloUlybki.UI.Components;
 using Ulybograd.Core.Data;
 using Ulybograd.Core.Services;
 using Ulybograd.Features.Investigations;
@@ -122,10 +123,9 @@ namespace Ulybograd.Core
 
             Debug.Log("GameManager initialized");
 
-            EnergySystem = new EnergyService(data, today: () => Emulator.CurrentDate);
+            EnergySystem = new EnergyService(data);
             Experience = new ExperienceService(data);
 
-            EnergySystem.RefreshDailyEnergy();
             Quests = new QuestSystem(data, SaveService.TrySave, () => Emulator.CurrentDate);
             Payments.OnPaymentRegistered += HandlePayment;
             Emulator.OnDateChanged += HandleDay;
@@ -138,6 +138,7 @@ namespace Ulybograd.Core
             City = new CityService(
                 Investigations, investigationConfigs);
             Notifications = new BureauNotifications(this);
+            gameObject.AddComponent<BureauAudio>().Bind(this);
             Backend = gameObject.AddComponent<BackendService>();
             Backend.Initialize(data);
         }
@@ -170,14 +171,6 @@ namespace Ulybograd.Core
             }
         }
 
-        private void OnApplicationFocus(bool hasFocus)
-        {
-            if (hasFocus && Instance == this)
-            {
-                EnergySystem?.RefreshDailyEnergy();
-            }
-        }
-
         private void OnApplicationPause(bool paused)
         {
             Notifications?.OnActivity();
@@ -202,12 +195,12 @@ namespace Ulybograd.Core
 
         private void HandlePayment(string day)
         {
+            EnergySystem.PublishEnergy();
             Quests.RefreshPayments();
         }
 
         private void HandleDay(DateTime date)
         {
-            EnergySystem.RefreshDailyEnergy(date);
             Quests.RefreshPayments();
         }
 

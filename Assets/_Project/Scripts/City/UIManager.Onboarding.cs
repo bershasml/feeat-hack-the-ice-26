@@ -79,6 +79,7 @@ namespace DeloUlybki.City
 
         private void DrawOnboardingStep()
         {
+            BureauAudio.Play(BureauCue.Dialogue);
             if (tutorialRoot == null)
             {
                 tutorialRoot = CityUiKit.Rect("FirstRunTutorial", root);

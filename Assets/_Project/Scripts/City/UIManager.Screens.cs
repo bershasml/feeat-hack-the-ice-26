@@ -1,5 +1,6 @@
 using System;
 using TMPro;
+using DeloUlybki.UI.Components;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -110,7 +111,11 @@ namespace DeloUlybki.City
             target.raycastTarget = true;
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = target;
-            button.onClick.AddListener(() => click());
+            button.onClick.AddListener(() =>
+            {
+                click();
+                BureauAudio.Play(BureauCue.Button);
+            });
         }
 
         // Карточка: белая с рамкой или цветная без рамки

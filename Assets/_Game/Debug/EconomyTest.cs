@@ -20,7 +20,6 @@ namespace Ulybograd.DebugTools
             WalletService wallet =
                 new WalletService(data, _ => { });
 
-            energy.RefreshDailyEnergy();
 
             for (int i = 0; i < 7; i++)
             {
@@ -40,9 +39,9 @@ namespace Ulybograd.DebugTools
             Debug.Log("XP: " + experience.TotalXp);
             Debug.Log("Rank: " + experience.Rank);
 
-            energy.RefreshDailyEnergy(DateTime.Today.AddDays(1));
-
-            Debug.Log("Next day energy: " + energy.Remaining);
+            var payments = new PaymentService(data, _ => { });
+            payments.TryRegisterPayment(DateTime.Today.AddDays(1));
+            Debug.Log("Energy after payment: " + energy.Remaining);
 
             experience.AddXp(50);
 

@@ -125,8 +125,10 @@ namespace DeloUlybki.City
                     Refresh();
                 }, canClaim).interactable = canClaim;
                 y += 50;
-                int days = game.Rewards.GetDemoPaymentProgress();
-                Label($"Демоакция: {days} из 3 дней с оплатой за первые 14 дней дела. Бонус доступен после раскрытия.", y, 52, 14);
+                int days = game.Rewards.GetDemoPaymentStreak();
+                bool bonusReceived = game.Rewards.DemoBonusBalance > 0;
+                Label(bonusReceived ? "Демобонусы уже получены" :
+                    $"Лучшая серия: {Mathf.Min(days, RewardService.DemoRequiredDays)}/{RewardService.DemoRequiredDays} подряд за первые {RewardService.DemoDurationDays} дней дела. Бонус — после раскрытия.", y, 52, 14);
                 y += 54;
                 bool bank = game.Rewards.CanClaimDemoReward();
                 kit.Button(Row("DemoReward", y, 44), game.Rewards.DemoBonusBalance > 0
@@ -161,12 +163,12 @@ namespace DeloUlybki.City
             var progress = game.Investigations.GetProgress(CaseId);
             if (progress != null && !progress.isCompleted && progress.paymentDays.Count == 0 && progress.collectedClues.Count > 0)
             {
-                y = DrawLupikTip(y, "Нажми «Оплата улыбкой» для первой демоотметки. Для новой отметки перейди на следующий день.");
+                y = DrawLupikTip(y, "Первая демооплата дня пополнит энергию. Для бонуса отмечай оплату три дня подряд.");
             }
             var payment = Row("PaymentDemo", y, 112);
             kit.Box(payment, Color.white, true);
             LabelIn(payment, $"Демо · {game.Emulator.CurrentDate:dd.MM.yyyy}", 4, 23, 15, true, kit.Accent, TextAlignmentOptions.Left);
-            LabelIn(payment, "Банковские операции эмулируются", 27, 20, 13, false, kit.Ink, TextAlignmentOptions.Left);
+            LabelIn(payment, "Демо · первая оплата дня пополняет энергию", 27, 20, 13, false, kit.Ink, TextAlignmentOptions.Left);
             var actions = CityUiKit.Rect("Actions", payment);
             CityUiKit.TopRow(actions, 52, 48, 6, 6);
             var pay = CityUiKit.Rect("Pay", actions);
@@ -174,7 +176,7 @@ namespace DeloUlybki.City
             bool paid = game.Emulator.HasPaidCurrentDay();
             kit.Button(pay, paid ? "Оплата учтена" : "Оплата улыбкой", () =>
             {
-                caseMessage = game.Emulator.TryPay() ? "День оплаты зарегистрирован" : "Оплата не зарегистрирована";
+                caseMessage = game.Emulator.TryPay() ? "Демооплата учтена · энергия пополнена" : "Оплата не зарегистрирована";
                 Refresh();
             }, !paid, 14).interactable = !paid;
             var tomorrow = CityUiKit.Rect("NextDay", actions);

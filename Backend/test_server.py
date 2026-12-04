@@ -75,7 +75,13 @@ class DemoApiTest(unittest.TestCase):
         self.assertTrue(self.call("/smile/connect", {}, token)["smile_connected"])
         self.call("/rewards/claim", {"reward": "demo_thanks"}, token, 409)
         self.call("/payments/demo", {"day": "2026-04-31"}, token, 422)
-        self.call("/payments/demo", {"day": "2026-04-01"}, token)
+        self.call("/player/sync", {"energy": 0}, token)
+        first = self.call("/payments/demo", {"day": "2026-04-01"}, token)
+        self.assertEqual(first["progress"]["energy"], 5)
+        self.call("/player/sync", {"energy": 0, "emulator_day": "2026-04-02"}, token)
+        repeat = self.call("/payments/demo", {"day": "2026-04-01"}, token)
+        self.assertFalse(repeat["newly_registered"])
+        self.assertEqual(repeat["progress"]["energy"], 0)
         self.call("/investigations/start", {"started_on": "2026-04-02"}, token)
         self.call("/investigations/clue", {"clue_id": "unknown"}, token, 422)
         for name in CLUES:
@@ -86,10 +92,11 @@ class DemoApiTest(unittest.TestCase):
             payments = list(pool.map(lambda _: self.call("/payments/demo", {"day": "2026-04-02"}, token), range(8)))
         self.assertEqual(sum(payment["newly_registered"] for payment in payments), 1)
         self.call("/investigations/complete", {}, token, 409)
-        for day in ("2026-04-05", "2026-04-15"):
+        for day in ("2026-04-03", "2026-04-04"):
             self.call("/payments/demo", {"day": day}, token)
         completed = self.call("/investigations/complete", {}, token)
         self.assertEqual(completed["offer_payment_day_count"], 3)
+        self.assertEqual(completed["offer_payment_streak"], 3)
         self.assertTrue(completed["completed"])
         self.call("/payments/demo", {"day": "2026-04-16"}, token)
         self.assertEqual(self.call("/investigations", token=token)[0]["payment_day_count"], 3)
@@ -135,14 +142,46 @@ class DemoApiTest(unittest.TestCase):
         self.call("/rewards/claim", {"reward": "demo_thanks"}, token, 409)
 
         token = self.call("/auth/demo", {})["token"]
-        eligible = dict(late, demo_reward_claimed=True, payment_days=["2026-04-01", "2026-04-02", "2026-04-14"],
-                        case_payment_days=["2026-04-01", "2026-04-02", "2026-04-14"])
+        eligible = dict(late, demo_reward_claimed=True, payment_days=["2026-04-12", "2026-04-13", "2026-04-14"],
+                        case_payment_days=["2026-04-12", "2026-04-13", "2026-04-14"])
         for _ in range(2):
             player = self.call("/player/sync", eligible, token)
             self.assertEqual(player["test_thanks_balance"], 50)
             self.assertEqual(player["progress"]["coins"], 80)
             self.assertEqual(len(player["rewards"]), 2)
         self.call("/player/sync", dict(late, case_payment_days=["2026-04-16"]), token, 422)
+
+
+    def test_interrupted_streak_after_case_and_legacy_claim(self):
+        token = self.call("/auth/demo", {})["token"]
+        scattered_days = ["2026-04-01", "2026-04-03", "2026-04-05"]
+        snapshot = {
+            "case_started_on": "2026-04-01", "payment_days": scattered_days, "case_payment_days": scattered_days,
+            "clues": list(CLUES), "case_completed": True,
+        }
+        initial = self.call("/player/sync", snapshot, token)
+        self.assertEqual(initial["investigation"]["offer_payment_streak"], 1)
+        self.assertEqual(initial["investigation"]["payment_day_count"], 3)
+        self.call("/rewards/claim", {"reward": "demo_thanks"}, token, 409)
+        self.call("/player/sync", dict(snapshot, demo_reward_claimed=True), token, 409)
+        for day, expected in (("2026-04-07", 1), ("2026-04-08", 2), ("2026-04-09", 3), ("2026-04-11", 3)):
+            player = self.call("/payments/demo", {"day": day}, token)
+            self.assertEqual(player["investigation"]["offer_payment_streak"], expected)
+        state = self.call("/rewards/claim", {"reward": "demo_thanks"}, token)
+        self.assertTrue(state["newly_recorded"])
+
+        late_token = self.call("/auth/demo", {})["token"]
+        self.call("/player/sync", snapshot, late_token)
+        for day in ("2026-04-13", "2026-04-14", "2026-04-15"):
+            late = self.call("/payments/demo", {"day": day}, late_token)
+        self.assertEqual(late["investigation"]["offer_payment_streak"], 2)
+        self.call("/rewards/claim", {"reward": "demo_thanks"}, late_token, 409)
+
+        legacy = self.call("/auth/demo", {})["token"]
+        imported = self.call("/player/sync", dict(snapshot, demo_reward_claimed=True, demo_reward_claim_rule=1), legacy)
+        self.assertEqual(imported["test_thanks_balance"], 50)
+        self.assertEqual(imported["investigation"]["offer_payment_streak"], 1)
+        self.assertFalse(self.call("/rewards/claim", {"reward": "demo_thanks"}, legacy)["newly_recorded"])
 
 
 if __name__ == "__main__":

@@ -286,7 +286,7 @@ public final class BureauAndroid {
             } else if (now >= due) {
                 cancelAlarm(context, PROMO);
                 postOnce(context, key, PROMO,
-                    "Срок акции подходит к концу. Проверь, сколько дней с демооплатой осталось собрать.", "benefit");
+                    "Срок акции подходит к концу. Для тестовых бонусов нужны три демооплаты в трёх днях подряд.", "benefit");
             } else {
                 schedule(context, PROMO, due);
             }

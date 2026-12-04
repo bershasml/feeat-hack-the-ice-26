@@ -130,8 +130,7 @@ namespace DeloMiniGames
 #if UNITY_ANDROID && !UNITY_EDITOR
             matchHapticsLabel = DrawStoneButton("MatchVibration", "", .683f, .021f, .178f, .039f, () =>
             {
-                PlayerPrefs.SetInt(PuzzleFeedback.HapticsKey, PuzzleFeedback.Haptics ? 0 : 1);
-                PlayerPrefs.Save();
+                PuzzleFeedback.SetHaptics(!PuzzleFeedback.Haptics);
                 MatchPreferences();
             }, false, 24).GetComponentInChildren<TMP_Text>();
 #endif
@@ -347,7 +346,7 @@ namespace DeloMiniGames
             {
                 matchSlots[cell].color = HintColor;
             }
-            MatchTone(combo > 1 ? 3 : 2);
+            MatchTone(combo >= 3 ? 3 : combo == 2 ? 5 : 2);
             if (combo == 1)
             {
                 MatchBuzz();
@@ -441,7 +440,7 @@ namespace DeloMiniGames
             Label(banner, match.Won ? "Камни собраны!" : "Ходы закончились", .04f, .07f, .92f, .46f, 50, Color.white);
             Label(banner, match.Won ? (reward.Length > 0 ? reward : "Все нужные камни собраны") : "Попробуй ещё раз",
                 .04f, .52f, .92f, .38f, 28, Color.white);
-            MatchTone(match.Won ? 4 : 1);
+            MatchTone(match.Won ? 4 : 6);
             yield return MatchTween(.23f, t =>
             {
                 group.alpha = t;
@@ -511,7 +510,11 @@ namespace DeloMiniGames
             }
         }
 
-        private void OnDisable() => StopMatchView();
+        private void OnDisable()
+        {
+            BureauAudio.ClosePuzzle(this);
+            StopMatchView();
+        }
 
         private void StopMatchView()
         {

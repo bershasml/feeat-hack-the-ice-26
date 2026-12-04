@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Ulybograd.Features.MiniGames.Match3;
 
 namespace DeloMiniGames
 {
@@ -39,11 +40,6 @@ namespace DeloMiniGames
             public readonly List<Cascade> Cascades = new List<Cascade>();
         }
 
-        private static readonly int[] Opening = {
-            3,3,1,3,4,2, 0,2,3,4,1,0, 1,4,0,2,3,4,
-            2,0,4,1,2,3, 4,1,2,3,4,0, 0,3,1,4,0,2
-        };
-
         private readonly Random random;
         private readonly int coffeeGoal, bagGoal, moveLimit;
         public int[] Board { get; private set; }
@@ -63,13 +59,13 @@ namespace DeloMiniGames
             this.coffeeGoal = Math.Max(1, coffeeGoal);
             this.bagGoal = Math.Max(1, bagGoal);
             this.moveLimit = Math.Max(1, moveLimit);
-            random = seed.HasValue ? new Random(seed.Value) : new Random();
+            random = Match3Layout.CreateRandom(seed);
             Reset();
         }
 
         public void Reset()
         {
-            Board = (int[])Opening.Clone();
+            Shuffle();
             Coffee = coffeeGoal;
             Bags = bagGoal;
             Selected = -1;
@@ -246,7 +242,7 @@ namespace DeloMiniGames
         private string Resolve(List<List<int>> runs, int from, int to, bool usedSmile)
         {
             int boostType = 0;
-            while (runs.Count > 0 && LastMove.Cascades.Count < 16)
+            while (runs.Count > 0 && LastMove.Cascades.Count < Match3Layout.CascadeLimit)
             {
                 var removed = new HashSet<int>(runs.SelectMany(run => run));
                 var specials = new Dictionary<int, int>();
@@ -364,25 +360,16 @@ namespace DeloMiniGames
 
         private void Shuffle()
         {
-            for (int attempt = 0; attempt < 32; attempt++)
+            Board = new int[Size * Size];
+            for (int attempt = 0; attempt < Match3Layout.GenerationAttempts; attempt++)
             {
-                Board = new int[Size * Size];
-                for (int i = 0; i < Board.Length; i++)
-                {
-                    int tile;
-                    do
-                    {
-                        tile = random.Next(5);
-                    } while ((i % Size >= 2 && Board[i - 1] == tile && Board[i - 2] == tile) ||
-                        (i >= 2 * Size && Board[i - Size] == tile && Board[i - 2 * Size] == tile));
-                    Board[i] = tile;
-                }
+                Match3Layout.Fill(Board, Size, Smile, random, guaranteeMove: false);
                 if (FindMove(false).Length > 0)
                 {
                     return;
                 }
             }
-            Board = (int[])Opening.Clone();
+            Match3Layout.Fill(Board, Size, Smile, random, guaranteeMove: true);
         }
     }
 }

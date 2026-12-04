@@ -73,7 +73,7 @@ namespace DeloMiniGames
                     return;
                 }
             }
-            PuzzleFeedback.For(this).Play(0);
+            PuzzleFeedback.For(this).Play(0, PuzzleAudioGroup.Words);
             PaintWordDraft();
             RefreshWordText();
             SaveWord();
@@ -97,7 +97,7 @@ namespace DeloMiniGames
         {
             wordReaction.text = message;
             SetMood(wordLupik, "surprised");
-            PuzzleFeedback.For(this).Play(1);
+            PuzzleFeedback.For(this).Play(1, PuzzleAudioGroup.Words);
             PuzzleFeedback.Buzz();
             var row = wordRows[word.State.guesses.Count];
             if (wordShake != null)
@@ -133,7 +133,7 @@ namespace DeloMiniGames
             RefreshWordKeys();
             SetWordControls(true);
             RefreshWordText();
-            PuzzleFeedback.For(this).Play(word.Won ? 4 : 2);
+            PuzzleFeedback.For(this).Play(word.Won ? 4 : 2, PuzzleAudioGroup.Words);
             if (word.Won)
             {
                 PuzzleFeedback.Buzz();

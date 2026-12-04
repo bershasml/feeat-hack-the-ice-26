@@ -1,6 +1,7 @@
 using System;
 using DeloUlybki.UI.Components;
 using TMPro;
+using DeloUlybki.UI.Components;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -106,7 +107,11 @@ namespace DeloUlybki.City
             Image image = Box(rect, primary ? BureauStyle.Button : Color.white, !primary, true);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
-            button.onClick.AddListener(() => click());
+            button.onClick.AddListener(() =>
+            {
+                click();
+                BureauAudio.Play(BureauCue.Button);
+            });
             Text(rect, label, size, true, primary ? Color.white : Ink);
             return button;
         }

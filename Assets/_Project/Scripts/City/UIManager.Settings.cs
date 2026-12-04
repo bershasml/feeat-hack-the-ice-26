@@ -45,22 +45,15 @@ namespace DeloUlybki.City
         public static bool NotifyStreak { get => GetBool("notify_streak", true); set => SetBool("notify_streak", value); }
         public static bool NotifyDaily { get => GetBool("notify_daily", true); set => SetBool("notify_daily", value); }
         public static bool NotifyRewards { get => GetBool("notify_rewards", true); set => SetBool("notify_rewards", value); }
-        public static bool Music { get => GetBool("music", true); set => SetBool("music", value); }
+        public static bool Music { get => BureauAudio.MusicEnabled; set => BureauAudio.MusicEnabled = value; }
         public static bool Sounds
         {
             get => PuzzleFeedback.Sound;
             set => PuzzleFeedback.SetSound(value);
         }
 
-        public static float Volume
-        {
-            get => Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "volume", 1f));
-            set
-            {
-                PlayerPrefs.SetFloat(Prefix + "volume", Mathf.Clamp01(value));
-                PlayerPrefs.Save();
-            }
-        }
+        public static float MusicVolume { get => BureauAudio.MusicVolume; set => BureauAudio.MusicVolume = value; }
+        public static float EffectsVolume { get => BureauAudio.EffectsVolume; set => BureauAudio.EffectsVolume = value; }
 
         // 0 — обычный, 1 — крупный, 2 — очень крупный
         public static int TextSizeIndex
@@ -121,14 +114,13 @@ namespace DeloUlybki.City
         {
             "В демоверсии оплаты эмулируются. Игровые награды и тестовые бонусы можно посмотреть в разделе «Бонусы».",
             "За каждое выполненное задание в городе ты получаешь монеты и опыт. Опыт повышает уровень детектива.",
-            "Отмечай демооплату в разные дни. Задания не прибавляют платёжные дни."
+            "Первая демооплата дня пополняет энергию. Для тестовых бонусов нужна серия из трёх дней подряд в первые 14 дней дела."
         };
 
         // Применяет сохранённые настройки при запуске
         private void ApplySavedSettings()
         {
             CityUiKit.TextScale = SettingsPrefs.TextScale;
-            AudioListener.volume = SettingsPrefs.Volume;
         }
 
         private void ReplayOnboarding()
@@ -377,17 +369,17 @@ namespace DeloUlybki.City
             var sounds = RowItem(card, 56, null, "Звуки", "", true);
             Switch(sounds, 16, 14, SettingsPrefs.Sounds, value => SettingsPrefs.Sounds = value);
 
-            // Громкость
-            var volume = RowItem(card, 112, null, "Громкость", "", true, 70f);
-            CityUiKit.TopRow((RectTransform)volume.Find("Title"), 8, 22, 16, 16);
-            var sliderRect = Slot(volume, "Slider", 34, 28, 4, 4);
-            CreateSlider(sliderRect, SettingsPrefs.Volume, value =>
+            DrawAudioVolume(card, 112, "Громкость музыки", SettingsPrefs.MusicVolume,
+                value => SettingsPrefs.MusicVolume = value);
+            DrawAudioVolume(card, 182, "Громкость эффектов", SettingsPrefs.EffectsVolume, value =>
             {
-                SettingsPrefs.Volume = value;
-                AudioListener.volume = value;
+                SettingsPrefs.EffectsVolume = value;
+                BureauAudio.Play(BureauCue.Button);
             });
+            var haptics = RowItem(card, 252, null, "Вибрация", "", true);
+            Switch(haptics, 16, 14, PuzzleFeedback.Haptics, PuzzleFeedback.SetHaptics);
 
-            var motion = RowItem(card, 182, null, "Сокращённая анимация", "Если укачивает", true);
+            var motion = RowItem(card, 308, null, "Сокращённая анимация", "Если укачивает", true);
             Switch(motion, 16, 14, PlayerPrefs.GetInt(MotionKey, 0) != 0, value =>
             {
                 PlayerPrefs.SetInt(MotionKey, value ? 1 : 0);
@@ -396,7 +388,7 @@ namespace DeloUlybki.City
             });
 
             // Размер текста
-            var size = RowItem(card, 238, null, "Размер текста", "", true, 84f);
+            var size = RowItem(card, 364, null, "Размер текста", "", true, 84f);
             CityUiKit.TopRow((RectTransform)size.Find("Title"), 10, 22, 16, 16);
             var segments = Slot(size, "Sizes", 40, 36, 16, 16);
             string[] names = { "Обычный", "Крупный", "Очень крупный" };
@@ -412,7 +404,14 @@ namespace DeloUlybki.City
                     RenderPage();
                 }, SettingsPrefs.TextSizeIndex == index, 11);
             }
-            return 322f;
+            return 448f;
+        }
+
+        private void DrawAudioVolume(RectTransform card, float y, string title, float value, Action<float> changed)
+        {
+            var row = RowItem(card, y, null, title, "", true, 70f);
+            CityUiKit.TopRow((RectTransform)row.Find("Title"), 8, 22, 16, 16);
+            CreateSlider(Slot(row, "Slider", 34, 28, 4, 4), value, changed);
         }
 
         private float DrawHelpCard(RectTransform card)

@@ -1,6 +1,7 @@
 using System;
 using DeloMiniGames;
 using DeloUlybki.UI.HUD;
+using DeloUlybki.UI.Components;
 using DeloUlybki.UI.MiniGames;
 using TMPro;
 using Ulybograd.Core;
@@ -185,7 +186,6 @@ namespace DeloUlybki.City
                 dayCheck = time + 1f;
                 if (renderedDay != quests.Day)
                 {
-                    game.EnergySystem.RefreshDailyEnergy();
                     quests.RefreshPayments();
                 }
             }
@@ -488,7 +488,11 @@ namespace DeloUlybki.City
                 (view == ScreenView.Settings && beforeSettings == ScreenView.Building);
             if (leavingBuilding && next != ScreenView.Building && next != ScreenView.Settings)
                 DropUnsavedAttempt();
-            if (next != view) page.anchoredPosition = Vector2.zero;
+            if (next != view)
+            {
+                BureauAudio.Play(BureauCue.Section);
+                page.anchoredPosition = Vector2.zero;
+            }
             view = next;
             // Старые объекты главной остаются в сцене скрытыми, главная теперь рисуется в коде (DrawHome)
             foreach (var item in home) item.SetActive(false);
@@ -768,7 +772,7 @@ namespace DeloUlybki.City
                 var play = kit.Button(Row("Launch", 261, 58), action, playAction, true, 17);
                 play.interactable = retry || done || quests.Energy > 0 || info.ClueId != null;
                 Label(CityLocations.GameName(info.Game), 321, 33);
-                if (!play.interactable) Label("Энергия восстановится завтра", 355, 35);
+                if (!play.interactable) Label("Энергию пополнит первая демооплата за день", 355, 35);
             }
 
             if (status == "Награда за задание получена" || status == "Награда получена")
@@ -791,7 +795,7 @@ namespace DeloUlybki.City
                 }
                 else if (current.collectedClues.Count == 1 && current.collectedClues.Contains(info.ClueId))
                 {
-                    y = DrawLupikTip(y, "Первая улика в деле! За монеты можно купить вещи для кабинета. Энергия нужна для наград за игры, а XP повышает уровень.", LupikMood.Surprised);
+                    y = DrawLupikTip(y, "Первая улика в деле! За монеты можно купить вещи для кабинета. Первая демооплата дня пополняет энергию. XP повышает уровень.", LupikMood.Surprised);
                 }
                 if (current.collectedClues.Contains(info.ClueId))
                 {
@@ -914,6 +918,10 @@ namespace DeloUlybki.City
 
         private void ShowOutcome(QuestOutcome outcome)
         {
+            if (outcome == QuestOutcome.Saved)
+            {
+                BureauAudio.Play(BureauCue.Reward);
+            }
             switch (outcome)
             {
                 case QuestOutcome.Saved: status = buildingTab == BuildingTab.Quests ? "Награда за задание получена" : "Награда получена"; break;

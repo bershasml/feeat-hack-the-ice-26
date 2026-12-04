@@ -26,9 +26,7 @@ namespace Ulybograd.Features.MiniGames.Match3
 
             board = new int[Width, Height];
 
-            random = seed.HasValue
-                ? new Random(seed.Value)
-                : new Random();
+            random = Match3Layout.CreateRandom(seed);
 
             Generate();
         }
@@ -47,31 +45,20 @@ namespace Ulybograd.Features.MiniGames.Match3
         // Генерация поля без начальных совпадений
         private void Generate()
         {
-            do
+            var cells = new int[Width * Height];
+            for (int attempt = 0; attempt <= Match3Layout.GenerationAttempts; attempt++)
             {
-                for (int y = 0; y < Height; y++)
+                bool fallback = attempt == Match3Layout.GenerationAttempts;
+                Match3Layout.Fill(cells, Width, tileTypes, random, fallback);
+                for (int i = 0; i < cells.Length; i++)
                 {
-                    for (int x = 0; x < Width; x++)
-                    {
-                        int tile;
-
-                        do
-                        {
-                            tile = random.Next(tileTypes);
-                        }
-                        while (
-                            (x >= 2 &&
-                            board[x - 1, y] == tile &&
-                            board[x - 2, y] == tile) ||
-                            (y >= 2 &&
-                            board[x, y - 1] == tile &&
-                            board[x, y - 2] == tile));
-
-                        board[x, y] = tile;
-                    }
+                    board[i % Width, i / Width] = cells[i];
+                }
+                if (fallback || TryFindMove(out _, out _))
+                {
+                    return;
                 }
             }
-            while (!TryFindMove(out _, out _));
         }
 
         private void Swap(int x1, int y1, int x2, int y2)
@@ -195,7 +182,7 @@ namespace Ulybograd.Features.MiniGames.Match3
             }
 
             // Обработка каскадов
-            while (matches.Count > 0)
+            while (matches.Count > 0 && cascades < Match3Layout.CascadeLimit)
             {
                 removed += matches.Count;
                 cascades++;
@@ -209,7 +196,7 @@ namespace Ulybograd.Features.MiniGames.Match3
                 matches = FindMatches();
             }
 
-            if (!TryFindMove(out _, out _))
+            if (matches.Count > 0 || !TryFindMove(out _, out _))
             {
                 Generate();
             }

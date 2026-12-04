@@ -63,11 +63,11 @@
       item('История оплат', player.payment_days.join(', ') || 'Пока пусто');
       item('Расследование', investigation.completed ? 'Завершено' : investigation.started_on ? 'Идёт' : 'Не начато');
       item('Улики', investigation.clues.map(id => clueNames[id]).join(', ') || 'Пока нет');
-      item('Дни акции', investigation.offer_payment_day_count + ' / ' + investigation.required_payment_days);
+      item('Лучшая серия', Math.min(investigation.offer_payment_streak, investigation.required_payment_days) + ' / ' + investigation.required_payment_days + ' подряд');
       item('Награда за дело', player.rewards.some(r => r.reward === 'investigation') ? '100 монет и 50 XP получены' : 'Пока не получена');
       item('Тестовые Спасибо', player.test_thanks_balance);
       if (player.progress.coins !== undefined) {
-        item('Игровой прогресс', player.progress.coins + ' монет · ' + player.progress.xp + ' XP');
+        item('Игровой прогресс', player.progress.coins + ' монет · ' + player.progress.xp + ' XP · энергия ' + player.progress.energy);
       }
       card.append(fields);
       return card;

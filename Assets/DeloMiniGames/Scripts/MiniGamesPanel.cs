@@ -88,6 +88,7 @@ namespace DeloMiniGames
                 }
                 word.Open(word.DailyIndex);
             }
+            BureauAudio.OpenPuzzle(this);
             Draw();
             ShowPuzzleRules();
             if (kind == MiniGameKind.Word && word.Won && !string.IsNullOrEmpty(taskId))
@@ -102,6 +103,7 @@ namespace DeloMiniGames
 
         public void Close()
         {
+            BureauAudio.ClosePuzzle(this);
             ClearRoot();
             Closed?.Invoke();
         }
@@ -197,7 +199,11 @@ namespace DeloMiniGames
             Image image = Fill(rect, color); image.raycastTarget = true;
             Button button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
-            button.onClick.AddListener(() => action());
+            button.onClick.AddListener(() =>
+            {
+                action();
+                BureauAudio.Play(BureauCue.Button);
+            });
             return rect;
         }
         private Button ButtonAt(string value, float x, float y, float w, float h, Action action, bool primary = true)

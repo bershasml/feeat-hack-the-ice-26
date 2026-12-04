@@ -279,6 +279,7 @@ namespace Ulybograd.Core.Services
             public bool case_completed;
             public bool case_reward_claimed;
             public bool demo_reward_claimed;
+            public int demo_reward_claim_rule;
 
             public Snapshot(PlayerData data)
             {
@@ -300,6 +301,8 @@ namespace Ulybograd.Core.Services
                 case_completed = progress?.isCompleted ?? false;
                 case_reward_claimed = progress?.rewardClaimed ?? false;
                 demo_reward_claimed = data.demoRewardClaimed;
+                demo_reward_claim_rule = demo_reward_claimed && data.demoRewardClaimRule == 0
+                    ? 1 : RewardService.DemoStreakRuleVersion;
             }
 
             private static string[] Items(List<string> values) => values?.ToArray() ?? Array.Empty<string>();
