@@ -4,6 +4,7 @@ using DeloUlybki.UI.Components;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using Ulybograd.Core.Services;
 
 namespace DeloUlybki.City
 {
@@ -94,12 +95,22 @@ namespace DeloUlybki.City
         // Где лежит телефон/логин после входа (см. LocalAuthStub)
         private const string AuthIdKey = "delo_ulybki.auth.email";
 
-        private static readonly Color Danger = new Color32(0xD6, 0x45, 0x45, 255);
+        private static readonly Color SettingsCard = new Color32(255, 253, 245, 255);
+        private static readonly Color SettingsLine = new Color32(226, 230, 212, 255);
+        private static readonly Color SettingsGreen = new Color32(38, 119, 77, 255);
+        private static readonly Color Danger = new Color32(156, 56, 78, 255);
+
+        private const float SettingsRowHeight = 50f;
+        private const float SettingsInset = 16f;
 
         private bool editName;
         private string nameDraft = "";
-        private bool showSmileHow;
+        private string backendAddressDraft;
+        private bool showSmileHow = true;
         private bool showPrivacy;
+        private bool showAbout;
+        private float settingsScrollOffset;
+        private RectTransform settingsDialog;
         private TMP_Text backendStatusLabel;
         private int openFaq = -1;
 
@@ -107,14 +118,18 @@ namespace DeloUlybki.City
         {
             "Как работает оплата улыбкой?",
             "Зачем нужны задания и улики?",
-            "Как не потерять серию?"
+            "Как не потерять серию?",
+            "Как получить тестовые бонусы Спасибо?",
+            "Как восстанавливается энергия?"
         };
 
         private static readonly string[] FaqAnswers =
         {
-            "В демоверсии оплаты эмулируются. Игровые награды и тестовые бонусы можно посмотреть в разделе «Бонусы».",
-            "За каждое выполненное задание в городе ты получаешь монеты и опыт. Опыт повышает уровень детектива.",
-            "Первая демооплата дня пополняет энергию. Для тестовых бонусов нужна серия из трёх дней подряд в первые 14 дней дела."
+            "Подключи деморежим в «Бонусах». Отмечай демооплату в игре: она засчитывается один раз за игровой день. Реальных списаний и распознавания лица нет.",
+            "Городские задания дают монеты и опыт. Чтобы раскрыть дело, собери три улики в мини-играх и отметь оплату в три разных игровых дня после начала дела.",
+            $"В первые {RewardService.DemoDurationDays} игровых дней дела отмечай демооплату каждый день. Пропуск прерывает текущую серию, но до конца этого срока можно собрать новую. Игра учитывает лучшую серию.",
+            $"Раскрой дело и собери серию из {RewardService.DemoRequiredDays} дней подряд в первые {RewardService.DemoDurationDays} дней дела. Затем забери {RewardService.DemoRewardAmount} тестовых бонусов в разделе «Бонусы».",
+            $"Первая демооплата в каждый игровой день восстанавливает энергию до {EnergyService.MaxEnergy}. Повторная оплата в тот же день энергию не пополнит."
         };
 
         // Применяет сохранённые настройки при запуске
@@ -134,11 +149,8 @@ namespace DeloUlybki.City
 
         private float DrawSettings()
         {
-            Say(page, 6, 44, "Настройки", 32, true, kit.Ink);
-            var back = AtRight(page, "Back", 20, 12, 100, 36);
-            kit.Button(back, "Назад", () => { editName = false; SetView(beforeSettings); }, false, 13);
-
-            float y = 64f;
+            DrawSettingsHeader(false);
+            float y = 144f;
             y = Section("Аккаунт", y, DrawAccountCard);
             y = Section("Оплата улыбкой", y, DrawSmileCard);
             y = Section("Уведомления Лупика", y, DrawNotifyCard);
@@ -148,25 +160,70 @@ namespace DeloUlybki.City
             {
                 var row = RowItem(card, 0, "nav_home", "Пройти обучение заново", "Лупик покажет, где что находится", false);
                 row.name = "ReplayTutorial";
-                RowLink(row, 56, () => { editName = false; ReplayOnboarding(); });
-                var hints = RowItem(card, 56, null, "Подсказки Лупика", "Советы на главной и в зданиях", true);
-                Switch(hints, 16, 14, GuideEnabled, value =>
+                RowLink(row, SettingsRowHeight, () => { editName = false; ReplayOnboarding(); });
+                var hints = RowItem(card, SettingsRowHeight, "hud_bell", "Подсказки Лупика", "Советы на главной и в зданиях", true);
+                Switch(hints, GuideEnabled, value =>
                 {
                     PlayerPrefs.SetInt(GuideSkippedKey, value ? 0 : 1);
                     PlayerPrefs.Save();
                     Refresh();
                 });
-                return 112f;
+                return 2 * SettingsRowHeight;
             });
-            y = Section("Помощь", y, DrawHelpCard);
-            y = Section("Данные", y, DrawDataCard);
+            y = Section(null, y, card =>
+            {
+                var help = RowItem(card, 0, "settings:help", "Помощь и данные", "Вопросы, конфиденциальность и выход", false);
+                help.name = "OpenHelp";
+                RowLink(help, SettingsRowHeight, () =>
+                {
+                    settingsScrollOffset = page.anchoredPosition.y;
+                    editName = false;
+                    SetView(ScreenView.Help);
+                });
+                return SettingsRowHeight;
+            });
+            return y + 6;
+        }
 
-            var logoutRect = Slot(page, "Logout", y, 50);
-            kit.Button(logoutRect, "Выйти из аккаунта", LogoutFromSettings, false, 15);
+        private float DrawHelp()
+        {
+            DrawSettingsHeader(true);
+            float y = Section(null, 144, DrawHelpCard);
+            y = Section("Данные", y, DrawDataCard);
+            var logoutRect = Slot(page, "Logout", y + 4, 46, SettingsInset, SettingsInset);
+            var logoutButton = kit.Button(logoutRect, "Выйти из аккаунта", LogoutFromSettings, false, 15);
+            logoutButton.targetGraphic.color = new Color32(255, 248, 247, 255);
             logoutRect.GetComponentInChildren<TMP_Text>().color = Danger;
-            Say(page, y + 60, 20, "Бюро улыбок · версия " + Application.version, 11, false, kit.Muted,
-                TextAlignmentOptions.Center);
-            return y + 100f;
+            SettingsIcon(At(logoutRect, "Icon", 19, 13, 20, 20), "settings:logout", Danger);
+            return y + 66f;
+        }
+
+        private void DrawSettingsHeader(bool help)
+        {
+            var hero = Slot(page, "Header", 0, 142, 0, 0);
+            hero.gameObject.AddComponent<RectMask2D>();
+            Disc(AtRight(hero, "Leaf", -31, 42, 152, 107), new Color32(207, 229, 193, 133));
+            Disc(AtRight(hero, "Leaf", 82, 91, 105, 72), new Color32(208, 231, 199, 120));
+            Disc(AtRight(hero, "Leaf", 50, 39, 115, 68), new Color32(220, 234, 204, 140));
+            Pic(AtRight(hero, "Spark", 20, 73, 19, 19), CityIcons.Art("bonus-spark"), new Color32(143, 181, 111, 170));
+            Pic(AtRight(hero, "Lupik", 30, help ? 33 : 43, 151, 151),
+                CityIcons.Art(help ? "lupik-thinking" : "lupik-transparent-onboarding"), Color.white);
+            if (!help)
+                Pic(At(hero, "Logo", 17, 10, 113, 45), CityIcons.Art("catalog-logo"), Color.white);
+            Say(hero, help ? 69 : 67, 50, help ? "Помощь" : "Настройки", 31, true, CatalogInk,
+                left: SettingsInset, right: 155);
+            var back = AtRight(hero, "SettingsBack", SettingsInset, 10, 78, 35);
+            kit.Button(back, "Назад", help ? (Action)ReturnToSettings : CloseSettings, false, 13);
+        }
+
+        private void CloseSettings() => SetView(beforeSettings);
+
+        private void ReturnToSettings()
+        {
+            SetView(ScreenView.Settings);
+            Canvas.ForceUpdateCanvases();
+            float range = Mathf.Max(0, page.rect.height - scroll.viewport.rect.height);
+            page.anchoredPosition = Vector2.up * Mathf.Clamp(settingsScrollOffset, 0, range);
         }
 
         private void LogoutFromSettings()
@@ -177,52 +234,70 @@ namespace DeloUlybki.City
             logout();
         }
 
-        // ------------------------------------------------------------------
-        // Секции
-        // ------------------------------------------------------------------
-
         private float Section(string title, float y, Func<RectTransform, float> fill)
         {
-            Say(page, y, 24, title, 13, true, kit.Muted);
-            var card = Slot(page, "Section", y + 28, 100);
-            kit.Box(card, Color.white, true);
+            if (!string.IsNullOrEmpty(title))
+            {
+                Say(page, y, 23, title, 16, true, CatalogInk, left: SettingsInset + 3);
+                Pic(AtRight(page, "Spark", SettingsInset + 3, y + 5, 13, 13),
+                    CityIcons.Art("bonus-spark"), new Color32(168, 195, 146, 180));
+                y += 25;
+            }
+
+            var shadow = Slot(page, "Shadow", y + 2, 1, SettingsInset, SettingsInset);
+            kit.Box(shadow, new Color32(67, 98, 54, 23));
+            var card = Slot(page, "SettingsCard", y, 100, SettingsInset, SettingsInset);
+            kit.Box(card, SettingsCard, true);
             float height = fill(card);
-            CityUiKit.TopRow(card, y + 28, height, 20, 20);
-            return y + 28 + height + 18;
+            CityUiKit.TopRow(shadow, y + 2, height, SettingsInset, SettingsInset);
+            CityUiKit.TopRow(card, y, height, SettingsInset, SettingsInset);
+            return y + height + 12;
         }
 
         private float DrawAccountCard(RectTransform card)
         {
-            var avatarRect = At(card, "Avatar", 16, 16, 64, 64);
+            var avatarRect = At(card, "Avatar", 13, 10, 72, 72);
             Sprite avatar = CityIcons.Art("lupik-profile-avatar");
-            if (avatar != null) Pic(avatarRect, avatar, Color.white);
-            else Disc(avatarRect, SoftGreen);
-            SayAt(card, 92, 20, 220, 26, DisplayName, 20, true, kit.Ink).richText = false;
-            string phone = PlayerPrefs.GetString(AuthIdKey, "");
-            SayAt(card, 92, 48, 220, 20, string.IsNullOrEmpty(phone) ? "Гость" : phone, 13, false, kit.Muted);
+            Disc(avatarRect, SoftGreen);
+            if (avatar != null)
+            {
+                avatarRect.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                var picture = CityUiKit.Rect("AvatarImage", avatarRect);
+                CityUiKit.Stretch(picture);
+                Pic(picture, avatar, Color.white);
+            }
 
-            float y = 96f;
+            var name = Say(card, 18, 28, DisplayName, 21, true, CatalogInk, left: 95, right: 14);
+            name.richText = false;
+            string account = PlayerPrefs.GetString(AuthIdKey, "");
+            var login = Say(card, 45, 26, string.IsNullOrEmpty(account) ? "Гость" : account, 14, false, kit.Muted, left: 95, right: 14);
+            login.richText = false;
+            login.overflowMode = TextOverflowModes.Ellipsis;
+            login.textWrappingMode = TextWrappingModes.NoWrap;
+
+            const float y = 86f;
             if (!editName)
             {
-                var edit = Slot(card, "EditName", y, 40, 16, 16);
-                kit.Button(edit, "Изменить имя", () =>
+                var edit = Slot(card, "EditName", y, 39, 12, 12);
+                var button = kit.Button(edit, "Изменить имя", () =>
                 {
                     editName = true;
                     nameDraft = DisplayName;
                     RenderPage();
                 }, false, 14);
-                return y + 40 + 16;
+                button.targetGraphic.color = new Color32(246, 247, 233, 255);
+                return y + 49;
             }
 
-            var field = Slot(card, "NameField", y, 44, 16, 16);
+            var field = Slot(card, "NameField", y, 42, 12, 12);
             var input = CreateInput(field, nameDraft, "Как тебя зовут?");
             input.onValueChanged.AddListener(value => nameDraft = value);
-            var buttons = Slot(card, "NameButtons", y + 54, 40, 16, 16);
+            var buttons = Slot(card, "NameButtons", y + 50, 40, 12, 12);
             var cancel = CityUiKit.Rect("Cancel", buttons);
-            CityUiKit.RowFraction(cancel, 0, .5f, 4);
+            CityUiKit.RowFraction(cancel, 0, .5f, 3);
             kit.Button(cancel, "Отмена", () => { editName = false; RenderPage(); }, false, 14);
             var save = CityUiKit.Rect("Save", buttons);
-            CityUiKit.RowFraction(save, .5f, 1, 4);
+            CityUiKit.RowFraction(save, .5f, 1, 3);
             kit.Button(save, "Сохранить", () =>
             {
                 string value = (nameDraft ?? "").Trim();
@@ -230,114 +305,104 @@ namespace DeloUlybki.City
                 editName = false;
                 RenderPage();
             }, true, 14);
-            return y + 54 + 40 + 16;
+            return y + 100;
         }
 
-        // Статус и подключение берём из игры (демо-режим: операции банка эмулируются)
         private float DrawSmileCard(RectTransform card)
         {
             bool connected = game.IsSmilePayConnected;
-            var statusRow = RowItem(card, 0, "logo_mark", "Оплата улыбкой",
+            var statusRow = RowItem(card, 0, "art:bureau-mark", "Оплата улыбкой",
                 connected ? "Демо подключено" : "Пока не подключена", false);
-            Disc(AtRight(statusRow, "State", 16, 22, 12, 12), connected ? kit.Accent : kit.Muted);
+            Disc(AtRight(statusRow, "State", 17, 20, 10, 10), connected ? SettingsGreen : new Color32(159, 174, 156, 255));
 
-            var how = RowItem(card, 56, null, "Как это работает", "", true);
-            RowLink(how, 56, () => { showSmileHow = !showSmileHow; RenderPage(); });
-
-            float height = 112f;
+            var how = RowItem(card, SettingsRowHeight, null, "Как это работает", "", true, 42f);
+            RowLink(how, 42, () => { showSmileHow = !showSmileHow; RenderPage(); }, showSmileHow);
+            float y = SettingsRowHeight + 42;
             if (showSmileHow)
             {
                 const string steps = "После демоподключения отмечай дни с оплатой улыбкой. Условия тестовых бонусов указаны в разделе «Бонусы».";
-                float textHeight = TextHeight(steps, 14, 318);
-                Write(Slot(card, "Steps", height + 4, textHeight, 16, 16), steps, 14, false, BodyText);
-                height += textHeight + 8;
+                y = DrawSettingsParagraph(card, "SmileInstructions", y, steps);
             }
 
-            if (!connected)
-            {
-                var connect = Slot(card, "Connect", height + 4, 40, 16, 16);
-                kit.Button(connect, "Условия и подключение (демо)", OpenSmilePayOffer, true, 14);
-                height += 40 + 16;
-            }
-            return height;
+            var connect = Slot(card, "SmileOffer", y + 2, 39, 12, 12);
+            var button = kit.Button(connect, connected ? "Условия демонстрации" : "Условия и подключение (демо)",
+                OpenSmilePayOffer, true, 14);
+            button.targetGraphic.color = SettingsGreen;
+            return y + 51;
         }
 
-        // Настоящие уведомления и виджет — через сервис game.Notifications
         private float DrawNotifyCard(RectTransform card)
         {
             var notifications = game.Notifications;
+            float y = SettingsRowHeight;
             if (!notifications.Available)
             {
-                RowItem(card, 0, null, "Уведомления", "Доступны на Android-устройстве", false);
-                return 56f;
+                RowItem(card, 0, "hud_bell", "Уведомления", "Доступны на Android-устройстве", false);
+                RowItem(card, y, "settings:widget", "Виджет", "Доступен на Android-устройстве", true);
+                return y + SettingsRowHeight;
             }
 
             bool enabled = notifications.Enabled;
             bool allowed = notifications.Allowed;
-            var master = RowItem(card, 0, null, "Напоминания от Лупика", "Про серию, дело дня и награды", false);
+            var master = RowItem(card, 0, "hud_bell", "Напоминания от Лупика", "Про серию, дело дня и награды", false);
             master.name = "ToggleNotifications";
-            Switch(master, 16, 14, enabled, value =>
+            Switch(master, enabled, value =>
             {
                 notificationMessage = "";
                 notifications.SetEnabled(value);
             });
-            float y = 56f;
 
             if (enabled && !allowed)
             {
-                var permission = RowItem(card, y, null, "Разрешить в настройках Android", "Без этого уведомления не придут", true);
+                var permission = RowItem(card, y, "settings:shield", "Разрешить в настройках Android", "Без этого уведомления не придут", true);
                 permission.name = "SystemNotificationSettings";
-                RowLink(permission, 56, notifications.OpenSystemSettings);
-                y += 56f;
+                RowLink(permission, SettingsRowHeight, notifications.OpenSystemSettings);
+                y += SettingsRowHeight;
             }
 
             if (enabled && allowed)
             {
-                var test = RowItem(card, y, null, "Тестовое уведомление", "Проверить, что всё работает", true);
+                var test = RowItem(card, y, "hud_check", "Тестовое уведомление", "Проверить, что всё работает", true);
                 test.name = "TestNotification";
-                RowLink(test, 56, () =>
+                RowLink(test, SettingsRowHeight, () =>
                 {
                     notificationMessage = notifications.SendTest()
                         ? "Загляни в шторку и нажми на сообщение Лупика."
                         : "Проверь разрешение Android.";
                     RenderPage();
                 });
-                y += 56f;
+                y += SettingsRowHeight;
             }
 
-            var widget = RowItem(card, y, null, "Добавить виджет", "Бюро улыбок на домашнем экране", true);
+            var widget = RowItem(card, y, "settings:widget", "Добавить виджет", "Бюро улыбок на домашнем экране", true);
             widget.name = "PinWidget";
-            RowLink(widget, 56, () =>
+            RowLink(widget, SettingsRowHeight, () =>
             {
                 notificationMessage = notifications.RequestPinWidget()
                     ? "Подтверди добавление виджета на домашнем экране."
                     : "Удерживай пустое место на домашнем экране → «Виджеты» → «Бюро улыбок».";
                 RenderPage();
             });
-            y += 56f;
-
-            if (notificationMessage.Length > 0)
-            {
-                var note = CityUiKit.Rect("Message", card);
-                CityUiKit.TopRow(note, y + 4, 36, 16, 16);
-                Write(note, notificationMessage, 12, false, kit.Muted);
-                y += 44f;
-            }
-            return y;
+            y += SettingsRowHeight;
+            return notificationMessage.Length > 0
+                ? DrawSettingsParagraph(card, "NotificationMessage", y, notificationMessage) : y;
         }
 
         private float DrawBackendCard(RectTransform card)
         {
             var backend = game.Backend;
-            backendStatusLabel = Write(Slot(card, "BackendStatus", 12, 24, 16, 16),
-                backend.Status, 13, true, kit.Ink);
-            var input = CreateInput(Slot(card, "BackendAddress", 42, 44, 16, 16),
-                backend.Address, "http://192.168.1.10:8000", 64, TouchScreenKeyboardType.URL);
-            kit.Button(Slot(card, "BackendApply", 94, 42, 16, 16), "Применить адрес", () =>
+            SettingsIcon(At(card, "ServerIcon", 16, 15, 21, 21), "settings:server", SettingsGreen);
+            backendStatusLabel = Write(Slot(card, "BackendStatus", 9, 32, 47, 16),
+                backend.Status, 14, true, CatalogInk);
+            var input = CreateInput(Slot(card, "BackendAddress", 47, 41, 12, 12),
+                backendAddressDraft ?? backend.Address, "http://192.168.1.10:8000", 64, TouchScreenKeyboardType.URL);
+            input.onValueChanged.AddListener(value => backendAddressDraft = value);
+            kit.Button(Slot(card, "BackendApply", 95, 39, 12, 12), "Применить адрес", () =>
             {
                 if (backend.Configure(input.text))
                 {
-                    input.text = backend.Address;
+                    backendAddressDraft = null;
+                    input.SetTextWithoutNotify(backend.Address);
                     RefreshBackendStatus();
                 }
                 else
@@ -345,9 +410,7 @@ namespace DeloUlybki.City
                     ShowNote("Укажи адрес сервера в локальной сети");
                 }
             }, false, 14);
-            Write(Slot(card, "BackendHint", 144, 38, 16, 16),
-                "Пустой адрес отключает синхронизацию.", 11, false, kit.Muted);
-            return 182f;
+            return DrawSettingsParagraph(card, "BackendHint", 139, "Пустой адрес отключает синхронизацию.", 12);
         }
 
         private void RefreshBackendStatus()
@@ -364,103 +427,128 @@ namespace DeloUlybki.City
 
         private float DrawLookCard(RectTransform card)
         {
-            var music = RowItem(card, 0, null, "Музыка", "", false);
-            Switch(music, 16, 14, SettingsPrefs.Music, value => SettingsPrefs.Music = value);
-            var sounds = RowItem(card, 56, null, "Звуки", "", true);
-            Switch(sounds, 16, 14, SettingsPrefs.Sounds, value => SettingsPrefs.Sounds = value);
+            const float volumeHeight = 56;
+            float y = 0;
+            var music = RowItem(card, y, "settings:music", "Музыка", "", false);
+            music.name = "ToggleMusic";
+            Switch(music, SettingsPrefs.Music, value => SettingsPrefs.Music = value);
+            y += SettingsRowHeight;
+            var sounds = RowItem(card, y, "settings:sound", "Звуки", "", true);
+            sounds.name = "ToggleSounds";
+            Switch(sounds, SettingsPrefs.Sounds, value => SettingsPrefs.Sounds = value);
+            y += SettingsRowHeight;
 
-            DrawAudioVolume(card, 112, "Громкость музыки", SettingsPrefs.MusicVolume,
-                value => SettingsPrefs.MusicVolume = value);
-            DrawAudioVolume(card, 182, "Громкость эффектов", SettingsPrefs.EffectsVolume, value =>
-            {
-                SettingsPrefs.EffectsVolume = value;
-                BureauAudio.Play(BureauCue.Button);
-            });
-            var haptics = RowItem(card, 252, null, "Вибрация", "", true);
-            Switch(haptics, 16, 14, PuzzleFeedback.Haptics, PuzzleFeedback.SetHaptics);
+            DrawAudioVolume(card, y, volumeHeight, "MusicVolume", "Громкость музыки",
+                SettingsPrefs.MusicVolume, value => SettingsPrefs.MusicVolume = value);
+            y += volumeHeight;
+            DrawAudioVolume(card, y, volumeHeight, "EffectsVolume", "Громкость эффектов",
+                SettingsPrefs.EffectsVolume, value => SettingsPrefs.EffectsVolume = value);
+            y += volumeHeight;
 
-            var motion = RowItem(card, 308, null, "Сокращённая анимация", "Если укачивает", true);
-            Switch(motion, 16, 14, PlayerPrefs.GetInt(MotionKey, 0) != 0, value =>
+            var haptics = RowItem(card, y, "settings:vibration", "Вибрация", "", true);
+            haptics.name = "ToggleVibration";
+            Switch(haptics, PuzzleFeedback.Haptics, PuzzleFeedback.SetHaptics);
+            y += SettingsRowHeight;
+
+            var motion = RowItem(card, y, "settings:spark", "Сокращённая анимация", "Меньше движения в городе", true);
+            motion.name = "ToggleReduceMotion";
+            Switch(motion, PlayerPrefs.GetInt(MotionKey, 0) != 0, value =>
             {
                 PlayerPrefs.SetInt(MotionKey, value ? 1 : 0);
                 PlayerPrefs.Save();
                 ApplyMotionSetting();
             });
+            y += SettingsRowHeight;
 
-            // Размер текста
-            var size = RowItem(card, 364, null, "Размер текста", "", true, 84f);
-            CityUiKit.TopRow((RectTransform)size.Find("Title"), 10, 22, 16, 16);
-            var segments = Slot(size, "Sizes", 40, 36, 16, 16);
+            var size = RowItem(card, y, "settings:text", "Размер текста", "", true, 73f);
+            CityUiKit.TopRow((RectTransform)size.Find("Title"), 7, 23, 45, 14);
+            var segments = Slot(size, "Sizes", 34, 30, 43, 12);
             string[] names = { "Обычный", "Крупный", "Очень крупный" };
             for (int i = 0; i < names.Length; i++)
             {
                 int index = i;
                 var cell = CityUiKit.Rect("Size" + i, segments);
-                CityUiKit.RowFraction(cell, i / 3f, (i + 1) / 3f, 3);
-                kit.Button(cell, names[i], () =>
+                CityUiKit.RowFraction(cell, i / 3f, (i + 1) / 3f, 2);
+                bool selected = SettingsPrefs.TextSizeIndex == i;
+                var button = kit.Button(cell, names[i], () =>
                 {
                     SettingsPrefs.TextSizeIndex = index;
                     CityUiKit.TextScale = SettingsPrefs.TextScale;
                     RenderPage();
-                }, SettingsPrefs.TextSizeIndex == index, 11);
+                }, selected, 11);
+                if (selected) button.targetGraphic.color = SettingsGreen;
             }
-            return 448f;
+            return y + 73f;
         }
 
-        private void DrawAudioVolume(RectTransform card, float y, string title, float value, Action<float> changed)
+        private void DrawAudioVolume(RectTransform card, float y, float height, string id, string title, float value, Action<float> changed)
         {
-            var row = RowItem(card, y, null, title, "", true, 70f);
-            CityUiKit.TopRow((RectTransform)row.Find("Title"), 8, 22, 16, 16);
-            CreateSlider(Slot(row, "Slider", 34, 28, 4, 4), value, changed);
+            var row = RowItem(card, y, "settings:volume", title, "", true, height);
+            CityUiKit.TopRow((RectTransform)row.Find("Title"), 4, 23, 45, 14);
+            CreateSlider(Slot(row, id, 27, 26, 41, 12), value, changed);
         }
 
         private float DrawHelpCard(RectTransform card)
         {
-            float y = 0f;
+            float y = 0;
             for (int i = 0; i < FaqQuestions.Length; i++)
             {
                 int index = i;
+                bool expanded = openFaq == i;
                 var row = RowItem(card, y, null, FaqQuestions[i], "", i > 0);
-                RowLink(row, 56, () => { openFaq = openFaq == index ? -1 : index; RenderPage(); });
-                y += 56f;
-                if (openFaq == i)
+                row.name = "Faq" + i;
+                RowLink(row, SettingsRowHeight, () =>
                 {
-                    float textHeight = TextHeight(FaqAnswers[i], 13, 318);
-                    Write(Slot(card, "Answer", y, textHeight, 16, 16), FaqAnswers[i], 13, false, BodyText);
-                    y += textHeight + 12f;
-                }
+                    openFaq = expanded ? -1 : index;
+                    RenderPage();
+                }, expanded);
+                y += SettingsRowHeight;
+                if (expanded) y = DrawSettingsParagraph(card, "FaqAnswer", y, FaqAnswers[i]);
             }
 
-            var support = RowItem(card, y, null, "Связаться с поддержкой", "", true);
-            RowLink(support, 56, () => ShowNote("Чат поддержки появится в полной версии"));
-            y += 56f;
             var about = RowItem(card, y, null, "О приложении", "", true);
-            Write(AtRight(about, "Version", 16, 18, 120, 20), Application.version, 13, false, kit.Muted, TextAlignmentOptions.Right);
-            return y + 56f;
+            about.name = "About";
+            Write(AtRight(about, "Version", 37, 0, 70, SettingsRowHeight),
+                Application.version, 13, false, kit.Muted, TextAlignmentOptions.Right);
+            RowLink(about, SettingsRowHeight, () => { showAbout = !showAbout; RenderPage(); }, showAbout);
+            y += SettingsRowHeight;
+            return showAbout ? DrawSettingsParagraph(card, "AboutDescription", y,
+                "«Бюро улыбок» — демонстрационная игра для Hack the Ice. Оплата улыбкой, награды и бонусы эмулируются.") : y;
         }
 
         private float DrawDataCard(RectTransform card)
         {
             float y = 0f;
-            var privacy = RowItem(card, y, null, "Конфиденциальность", "Как мы используем данные", false);
-            RowLink(privacy, 56, () => { showPrivacy = !showPrivacy; RenderPage(); });
-            y += 56f;
+            var privacy = RowItem(card, y, "settings:shield", "Конфиденциальность", "Как мы используем данные", false);
+            privacy.name = "Privacy";
+            RowLink(privacy, SettingsRowHeight, () => { showPrivacy = !showPrivacy; RenderPage(); }, showPrivacy);
+            y += SettingsRowHeight;
             if (showPrivacy)
             {
-                const string text = "Прогресс игры хранится на этом устройстве. При включённом демосервере игровой прогресс также отправляется в локальную сеть под случайным идентификатором.";
-                float textHeight = TextHeight(text, 13, 318);
-                Write(Slot(card, "Privacy", y, textHeight, 16, 16), text, 13, false, BodyText);
-                y += textHeight + 12f;
+                y = DrawSettingsParagraph(card, "PrivacyDescription", y,
+                    "Это демонстрационный проект без обработки реальных банковских и биометрических данных. Данные демовхода, настройки и прогресс хранятся на устройстве. Если настроен демосервер, ему отправляется снимок прогресса под случайным идентификатором.");
             }
 
-            var reset = RowItem(card, y, null, "Сбросить прогресс", "Начать игру заново", true, 56f, Danger);
-            RowLink(reset, 56, () => ShowConfirm("Сбросить прогресс?",
-                "Монеты, опыт, серия и достижения будут удалены. Это нельзя отменить.", "Сбросить", () => ResetAndReload(false)));
-            y += 56f;
-            var wipe = RowItem(card, y, null, "Удалить мои данные", "Прогресс, настройки и выход из аккаунта", true, 56f, Danger);
-            RowLink(wipe, 56, () => ShowConfirm("Удалить все данные?",
-                "Прогресс и настройки на этом устройстве будут удалены, ты выйдешь из аккаунта.", "Удалить", () => ResetAndReload(true)));
-            return y + 56f;
+            var reset = RowItem(card, y, "settings:reset", "Сбросить прогресс", "Начать игру заново", true, SettingsRowHeight, Danger);
+            reset.name = "ResetProgress";
+            RowLink(reset, SettingsRowHeight, () => ShowConfirm("Сбросить прогресс?",
+                "Прогресс на этом устройстве будет удалён. Вход и настройки сохранятся. Данные на демосервере останутся.", "Сбросить", () => ResetAndReload(false)));
+            y += SettingsRowHeight;
+            var wipe = RowItem(card, y, "settings:trash", "Удалить мои данные", "Локальный прогресс, настройки и выход", true, SettingsRowHeight, Danger);
+            wipe.name = "DeleteLocalData";
+            RowLink(wipe, SettingsRowHeight, () => ShowConfirm("Удалить локальные данные?",
+                "Прогресс и настройки на этом устройстве будут удалены. Ты выйдешь из аккаунта. Данные на демосервере останутся.", "Удалить", () => ResetAndReload(true)));
+            return y + SettingsRowHeight;
+        }
+
+        private float DrawSettingsParagraph(RectTransform card, string id, float y, string text, float size = 13)
+        {
+            var label = Write(Slot(card, id, y, 100, 14, 14), text, size, false, BodyText, TextAlignmentOptions.TopLeft);
+            label.enableAutoSizing = false;
+            float width = page.rect.width - 2 * (SettingsInset + 14);
+            float height = Mathf.Ceil(label.GetPreferredValues(text, width, 0).y) + 2;
+            CityUiKit.TopRow((RectTransform)label.transform.parent, y, height, 14, 14);
+            return y + height + 10;
         }
 
         // ------------------------------------------------------------------
@@ -471,7 +559,11 @@ namespace DeloUlybki.City
         {
             if (quests != null) quests.Changed -= Refresh;
             Ulybograd.Core.Services.SaveService.DeleteSave();
-            if (everything) PlayerPrefs.DeleteAll();
+            if (everything)
+            {
+                if (game.Notifications.Enabled) game.Notifications.SetEnabled(false);
+                PlayerPrefs.DeleteAll();
+            }
             else SettingsPrefs.ClearProgressKeys();
             PlayerPrefs.Save();
             DropUnsavedAttempt();
@@ -487,69 +579,107 @@ namespace DeloUlybki.City
         // Элементы
         // ------------------------------------------------------------------
 
-        // Строка внутри карточки: значок, название, подпись. Справа место под переключатель/стрелку.
+
+        private static readonly string[] SettingsIcons =
+        {
+            "help", "widget", "shield", "server", "music", "sound", "volume",
+            "vibration", "spark", "text", "reset", "trash", "logout"
+        };
+
+        private static Sprite[] settingsIconSprites;
+
+        private static void SettingsIcon(RectTransform rect, string name, Color tint)
+        {
+            Sprite sprite;
+            if (name.StartsWith("settings:", StringComparison.Ordinal))
+            {
+                int index = Array.IndexOf(SettingsIcons, name.Substring("settings:".Length));
+                if (index < 0) return;
+                if (settingsIconSprites == null)
+                {
+                    var atlas = Resources.Load<Texture2D>("Bureau/SettingsIcons");
+                    if (atlas == null) return;
+                    int tile = atlas.height;
+                    settingsIconSprites = new Sprite[SettingsIcons.Length];
+                    for (int i = 0; i < settingsIconSprites.Length; i++)
+                    {
+                        settingsIconSprites[i] = Sprite.Create(atlas, new Rect(i * tile, 0, tile, tile),
+                            new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
+                    }
+                }
+                sprite = settingsIconSprites[index];
+            }
+            else if (name.StartsWith("art:", StringComparison.Ordinal))
+            {
+                sprite = CityIcons.Art(name.Substring("art:".Length));
+                tint = Color.white;
+            }
+            else
+            {
+                sprite = CityIcons.Get(name);
+            }
+
+            if (sprite != null) Pic(rect, sprite, tint);
+        }
+
         private RectTransform RowItem(RectTransform card, float y, string icon, string title, string subtitle,
-            bool divider, float height = 56f, Color? titleColor = null)
+            bool divider, float height = SettingsRowHeight, Color? titleColor = null)
         {
             var row = Slot(card, "Row", y, height, 0, 0);
             if (divider)
-            {
-                var line = CityUiKit.Rect("Divider", row);
-                line.anchorMin = new Vector2(0, 1);
-                line.anchorMax = new Vector2(1, 1);
-                line.offsetMin = new Vector2(16, -1);
-                line.offsetMax = new Vector2(-16, 0);
-                CityUiKit.Image(line, kit.Outline);
-            }
+                CityUiKit.Image(Slot(row, "Divider", 0, 1, 14, 14), SettingsLine);
 
-            float left = 16f;
+            float left = 14f;
             if (icon != null)
             {
-                IconAt(row, icon, icon == "logo_mark" ? Color.white : kit.Accent, 16, (height - 24) / 2f, 24);
-                left = 52f;
+                float iconY = height > SettingsRowHeight ? 9 : (height - 23) / 2f;
+                SettingsIcon(At(row, "Icon", 14, iconY, 23, 23), icon, titleColor ?? SettingsGreen);
+                left = 45f;
             }
 
             bool hasSubtitle = !string.IsNullOrEmpty(subtitle);
-            var titleRect = CityUiKit.Rect("Title", row);
-            CityUiKit.TopRow(titleRect, hasSubtitle ? 9 : (height - 22) / 2f, 22, left, 72);
-            Write(titleRect, title, 15, true, titleColor ?? kit.Ink);
+            float right = icon == null ? 37 : 65;
+            var titleRect = Slot(row, "Title", hasSubtitle ? 5 : (height - 32) / 2f, hasSubtitle ? 24 : 32, left, right);
+            Write(titleRect, title, 15, false, titleColor ?? CatalogInk);
             if (hasSubtitle)
             {
-                var subtitleRect = CityUiKit.Rect("Subtitle", row);
-                CityUiKit.TopRow(subtitleRect, 31, 18, left, 72);
-                Write(subtitleRect, subtitle, 11, false, kit.Muted);
+                var subtitleRect = Slot(row, "Subtitle", 27, 19, left, right);
+                Write(subtitleRect, subtitle, 11.5f, false, kit.Muted);
             }
             return row;
         }
 
-        // Строка-ссылка: вся строка нажимается, справа стрелка
-        private void RowLink(RectTransform row, float height, Action click)
+        private void RowLink(RectTransform row, float height, Action click, bool expanded = false)
         {
-            var hit = CityUiKit.Image(row, new Color(1, 1, 1, 0), null, true);
+            var hit = CityUiKit.Image(row, Color.clear, null, true);
             Tappable(row, hit, click);
-            Pic(AtRight(row, "Chevron", 16, (height - 14) / 2f, 14, 14), CityIcons.Get("icon_chevron"), kit.Muted);
+            var arrow = AtRight(row, "Chevron", 15, (height - 14) / 2f, 14, 14);
+            if (expanded)
+            {
+                arrow.pivot = new Vector2(.5f, .5f);
+                arrow.anchoredPosition += new Vector2(-7, -7);
+                arrow.localRotation = Quaternion.Euler(0, 0, -90);
+            }
+            Pic(arrow, CityIcons.Get("icon_chevron"), CatalogInk);
         }
 
-        private void Switch(RectTransform parent, float right, float y, bool value, Action<bool> changed)
+        private void Switch(RectTransform parent, bool value, Action<bool> changed)
         {
-            var rect = AtRight(parent, "Switch", right, y, 48, 28);
-            var track = kit.Box(rect, value ? kit.Accent : new Color32(0xCF, 0xD6, 0xD2, 255), false, true);
+            var rect = AtRight(parent, "Switch", 13, 12, 48, 26);
+            var track = kit.Box(rect, Color.white, false, true);
             var knobRect = CityUiKit.Rect("Knob", rect);
             knobRect.anchorMin = knobRect.anchorMax = new Vector2(0, .5f);
-            knobRect.sizeDelta = new Vector2(22, 22);
-            CityUiKit.Image(knobRect, Color.white, CityIcons.Circle);
+            knobRect.sizeDelta = new Vector2(20, 20);
+            CityUiKit.Image(knobRect, SettingsCard, CityIcons.Circle);
 
             void Apply()
             {
-                track.color = value ? kit.Accent : new Color32(0xCF, 0xD6, 0xD2, 255);
+                track.color = value ? SettingsGreen : new Color32(193, 203, 184, 255);
                 knobRect.anchoredPosition = new Vector2(value ? 35f : 13f, 0);
             }
 
             Apply();
-            var button = rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = track;
-            button.transition = Selectable.Transition.None;
-            button.onClick.AddListener(() =>
+            Tappable(rect, track, () =>
             {
                 value = !value;
                 Apply();
@@ -560,18 +690,21 @@ namespace DeloUlybki.City
         private Slider CreateSlider(RectTransform rect, float value, Action<float> changed)
         {
             var track = CityUiKit.Rect("Track", rect);
-            CityUiKit.Stretch(track, 12, 10, 12, 10);
-            kit.Box(track, new Color32(0xE8, 0xF3, 0xEC, 255));
+            CityUiKit.Image(rect, Color.clear, raycast: true);
+            CityUiKit.Stretch(track, 10, 10, 10, 10);
+            kit.Box(track, SettingsLine);
             var fillArea = CityUiKit.Rect("FillArea", rect);
-            CityUiKit.Stretch(fillArea, 12, 10, 12, 10);
+            CityUiKit.Stretch(fillArea, 10, 10, 10, 10);
             var fill = CityUiKit.Rect("Fill", fillArea);
             CityUiKit.Stretch(fill);
-            kit.Box(fill, kit.Accent);
+            kit.Box(fill, SettingsGreen);
             var handleArea = CityUiKit.Rect("HandleArea", rect);
-            CityUiKit.Stretch(handleArea, 12, 0, 12, 0);
+            CityUiKit.Stretch(handleArea, 10, 0, 10, 0);
             var handle = CityUiKit.Rect("Handle", handleArea);
-            handle.sizeDelta = new Vector2(26, 26);
-            var knob = CityUiKit.Image(handle, kit.Accent, CityIcons.Circle, true);
+            handle.anchorMin = new Vector2(0, .15f);
+            handle.anchorMax = new Vector2(0, .85f);
+            handle.sizeDelta = new Vector2(20, 0);
+            var knob = CityUiKit.Image(handle, SettingsGreen, CityIcons.Circle, true);
 
             var slider = rect.gameObject.AddComponent<Slider>();
             slider.fillRect = fill;
@@ -631,31 +764,41 @@ namespace DeloUlybki.City
         // Окно подтверждения
         private void ShowConfirm(string title, string text, string confirmLabel, Action confirmed)
         {
-            var overlay = CityUiKit.Rect("Dialog", root);
+            if (settingsDialog != null) return;
+            var overlay = settingsDialog = CityUiKit.Rect("Dialog", root);
             CityUiKit.Stretch(overlay);
             overlay.SetAsLastSibling();
             CityUiKit.Image(overlay, new Color(0.06f, 0.18f, 0.12f, 0.6f), null, true);
 
             const float width = 310f;
             float textHeight = TextHeight(text, 14, width - 40);
-            float height = 18 + 26 + 8 + textHeight + 18 + 44 + 18;
+            float height = 18 + 34 + 8 + textHeight + 18 + 44 + 18;
             var card = CityUiKit.Rect("Card", overlay);
             card.anchorMin = card.anchorMax = new Vector2(.5f, .5f);
             card.sizeDelta = new Vector2(width, height);
-            kit.Box(card, Color.white, false, true);
-            SayAt(card, 20, 18, width - 40, 26, title, 19, true, kit.Ink);
-            SayAt(card, 20, 52, width - 40, textHeight, text, 14, false, BodyText);
+            kit.Box(card, SettingsCard, false, true);
+            SayAt(card, 20, 18, width - 40, 34, title, 18, true, CatalogInk);
+            SayAt(card, 20, 60, width - 40, textHeight, text, 14, false, BodyText);
 
             float half = (width - 40f - 8f) / 2f;
             var cancel = At(card, "Cancel", 20, height - 18 - 44, half, 44);
-            kit.Button(cancel, "Отмена", () => Destroy(overlay.gameObject), false, 15);
+            kit.Button(cancel, "Отмена", () => CloseSettingsDialog(), false, 15);
             var ok = At(card, "Ok", 20 + half + 8f, height - 18 - 44, half, 44);
             var button = kit.Button(ok, confirmLabel, () =>
             {
-                Destroy(overlay.gameObject);
+                CloseSettingsDialog();
                 confirmed();
             }, true, 15);
             ((Image)button.targetGraphic).color = Danger;
+        }
+
+        private bool CloseSettingsDialog()
+        {
+            if (settingsDialog == null) return false;
+            settingsDialog.gameObject.SetActive(false);
+            Destroy(settingsDialog.gameObject);
+            settingsDialog = null;
+            return true;
         }
 
         // Грубая оценка высоты текста (по числу символов и ширине)

@@ -13,7 +13,7 @@ namespace DeloUlybki.City
     [DisallowMultipleComponent]
     public sealed partial class UIManager : MonoBehaviour
     {
-        private enum ScreenView { Home, Map, Tasks, Profile, Challenges, Building, Settings, Benefit, Puzzles }
+        private enum ScreenView { Home, Map, Tasks, Profile, Challenges, Building, Settings, Benefit, Puzzles, Help }
         private enum BuildingTab { Quests, Bonuses, Decorations }
 
         private const string MotionKey = "delo_ulybki.reduce_motion";
@@ -220,15 +220,18 @@ namespace DeloUlybki.City
                 return;
             }
             if (miniGames.IsOpen) { miniGames.Close(); return; }
-            if (view == ScreenView.Settings) { SetView(beforeSettings); return; }
+            if (CloseSettingsDialog()) return;
+            if (view == ScreenView.Help) { ReturnToSettings(); return; }
+            if (view == ScreenView.Settings) { CloseSettings(); return; }
             if (view == ScreenView.Building) { Navigate(ScreenView.Map); return; }
             if (view == ScreenView.Tasks && caseDetails) { OpenCaseList(); return; }
             if (view != ScreenView.Home) Navigate(ScreenView.Home);
         }
 
         // Плашки монет/энергии нужны только на карте и в здании; на остальных экранах их нет
-        private bool HudVisible => view == ScreenView.Map || view == ScreenView.Building ||
-            (view == ScreenView.Settings && (beforeSettings == ScreenView.Map || beforeSettings == ScreenView.Building));
+        private bool HudVisible => view == ScreenView.Map || view == ScreenView.Building;
+
+        private static bool IsSettingsScreen(ScreenView screen) => screen == ScreenView.Settings || screen == ScreenView.Help;
 
         private bool CabinetVisible => view == ScreenView.Building &&
             location == CityLocation.Bureau && buildingTab == BuildingTab.Decorations;
@@ -453,7 +456,7 @@ namespace DeloUlybki.City
         {
             if (!CanNavigate) return;
             bool leavingBuilding = view == ScreenView.Building ||
-                (view == ScreenView.Settings && beforeSettings == ScreenView.Building);
+                (IsSettingsScreen(view) && beforeSettings == ScreenView.Building);
             if (leavingBuilding && target == ScreenView.Map)
             {
                 map.Camera.SetInputEnabled(false);
@@ -468,7 +471,7 @@ namespace DeloUlybki.City
         private void OpenBuilding(CityLocation target, BuildingTab tab = BuildingTab.Quests)
         {
             if (!CanNavigate) return;
-            if (view == ScreenView.Building || (view == ScreenView.Settings && beforeSettings == ScreenView.Building))
+            if (view == ScreenView.Building || (IsSettingsScreen(view) && beforeSettings == ScreenView.Building))
             {
                 if (location == target)
                 {
@@ -506,7 +509,7 @@ namespace DeloUlybki.City
         private void ShowSettings()
         {
             if (!CanNavigate) return;
-            if (view == ScreenView.Settings) { SetView(beforeSettings); return; }
+            if (IsSettingsScreen(view)) return;
             beforeSettings = view;
             SetView(ScreenView.Settings);
         }
@@ -514,11 +517,17 @@ namespace DeloUlybki.City
         private void SetView(ScreenView next)
         {
             bool leavingBuilding = view == ScreenView.Building ||
-                (view == ScreenView.Settings && beforeSettings == ScreenView.Building);
-            if (leavingBuilding && next != ScreenView.Building && next != ScreenView.Settings)
+                (IsSettingsScreen(view) && beforeSettings == ScreenView.Building);
+            if (leavingBuilding && next != ScreenView.Building && !IsSettingsScreen(next))
                 DropUnsavedAttempt();
             if (next != view)
             {
+                if (IsSettingsScreen(view) && !IsSettingsScreen(next))
+                {
+                    editName = false;
+                    backendAddressDraft = null;
+                    CloseSettingsDialog();
+                }
                 BureauAudio.Play(BureauCue.Section);
                 page.anchoredPosition = Vector2.zero;
             }
@@ -544,7 +553,7 @@ namespace DeloUlybki.City
             RefreshGamification();
             int selected = view == ScreenView.Home ? 0 : view == ScreenView.Tasks ? 1 :
                 view == ScreenView.Map || view == ScreenView.Building ? 2 :
-                view == ScreenView.Challenges || view == ScreenView.Benefit ? 3 : view == ScreenView.Profile ? 4 : -1;
+                view == ScreenView.Challenges || view == ScreenView.Benefit ? 3 : view == ScreenView.Profile || IsSettingsScreen(view) ? 4 : -1;
             for (int i = 0; i < navLabels.Length; i++)
             {
                 if (navLabels[i] == null) continue;
@@ -557,7 +566,7 @@ namespace DeloUlybki.City
                 if (navPills[i] != null) navPills[i].enabled = i == selected;
             }
             bool illustrated = view == ScreenView.Benefit || view == ScreenView.Tasks ||
-                view == ScreenView.Profile || view == ScreenView.Home;
+                view == ScreenView.Profile || view == ScreenView.Home || IsSettingsScreen(view);
             var backdrop = scroll.viewport.GetComponent<Image>();
             backdrop.sprite = illustrated ? CityIcons.Art("s3-paper") : null;
             backdrop.color = illustrated ? Color.white : kit.Cream;
@@ -584,7 +593,9 @@ namespace DeloUlybki.City
                 case ScreenView.Puzzles: height = DrawFreePuzzles(); break;
                 case ScreenView.Challenges: height = DrawChallenges(); break;
                 case ScreenView.Building: height = DrawBuilding(); break;
-                default: height = DrawSettings(); break;
+                case ScreenView.Settings: height = DrawSettings(); break;
+                case ScreenView.Help: height = DrawHelp(); break;
+                default: height = 0; break;
             }
             page.sizeDelta = new Vector2(0, height);
             page.anchoredPosition = new Vector2(0, Mathf.Clamp(offset, 0, Mathf.Max(0, height - scroll.viewport.rect.height)));

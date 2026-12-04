@@ -29,7 +29,9 @@ namespace DeloMiniGames
         private Button[] matchHits;
         private int[] matchHint = Array.Empty<int>();
         private TMP_Text matchStatus, matchScore, matchMoves, matchRose, matchPurple, matchCollected;
-        private TMP_Text matchSoundLabel, matchHapticsLabel;
+        private TMP_Text matchHapticsLabel;
+        private Image matchSoundIcon;
+        private Sprite matchSoundOn, matchSoundOff;
         private Image matchProgress, matchLupik;
         private Button matchHelp, matchRestart;
         private Coroutine matchAnimation;
@@ -126,11 +128,16 @@ namespace DeloMiniGames
             logo.preserveAspect = true;
             Fill(Box(root, "Divider", .05f, .076f, .90f, .0016f), CardLine);
 
-            matchSoundLabel = DrawStoneButton("MatchSound", "", .504f, .021f, .171f, .039f, () =>
+            var soundButton = DrawStoneButton("MatchSound", "", .504f, .021f, .171f, .039f, () =>
             {
                 PuzzleFeedback.SetSound(!PuzzleFeedback.Sound);
                 MatchPreferences();
-            }, false, 24).GetComponentInChildren<TMP_Text>();
+            }, false, 24);
+            matchSoundOn ??= BureauStyle.Icon("speaker-on");
+            matchSoundOff ??= BureauStyle.Icon("speaker-off");
+            matchSoundIcon = Fill(Box((RectTransform)soundButton.transform, "Speaker", .22f, .16f, .56f, .68f), green);
+            matchSoundIcon.preserveAspect = true;
+            matchSoundIcon.raycastTarget = false;
 #if UNITY_ANDROID && !UNITY_EDITOR
             matchHapticsLabel = DrawStoneButton("MatchVibration", "", .683f, .021f, .178f, .039f, () =>
             {
@@ -203,7 +210,7 @@ namespace DeloMiniGames
 
         private void MatchPreferences()
         {
-            matchSoundLabel.text = PuzzleFeedback.Sound ? "Звук: вкл." : "Звук: выкл.";
+            matchSoundIcon.sprite = PuzzleFeedback.Sound ? matchSoundOn : matchSoundOff;
             if (matchHapticsLabel != null)
             {
                 matchHapticsLabel.text = PuzzleFeedback.Haptics ? "Вибро: вкл." : "Вибро: выкл.";

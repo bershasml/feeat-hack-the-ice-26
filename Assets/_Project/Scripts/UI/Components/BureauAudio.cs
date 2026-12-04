@@ -13,6 +13,7 @@ namespace DeloUlybki.UI.Components
         private const string MusicVolumeKey = "delo_ulybki.music_volume";
         private const string EffectsVolumeKey = "delo_ulybki.effects_volume";
         private const float MusicGain = .18f;
+        private const float MenuMusicGain = MusicGain * .7f;
 
         private static readonly float[][] CueNotes =
         {
@@ -116,7 +117,8 @@ namespace DeloUlybki.UI.Components
 
         private void ApplyVolumes()
         {
-            music.volume = fade * MusicGain * (MusicEnabled ? MusicVolume : 0);
+            float gain = currentTrack == 0 ? MenuMusicGain : MusicGain;
+            music.volume = fade * gain * (MusicEnabled ? MusicVolume : 0);
             effects.volume = puzzle.volume = PuzzleFeedback.Sound ? EffectsVolume : 0;
         }
 
