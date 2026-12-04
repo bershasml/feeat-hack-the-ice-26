@@ -2,6 +2,7 @@ using TMPro;
 using DeloUlybki.UI.Components;
 using Ulybograd.Features.City;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace DeloUlybki.City
 {
@@ -13,8 +14,9 @@ namespace DeloUlybki.City
         private float DrawShop()
         {
             float y = 160;
-            Label("Каталог · за игровые монеты", y, 32, 18, true);
-            y += 39;
+            Label("Украшения кабинета", y, 30, 19, true);
+            Label("Виртуальные предметы за игровые монеты", y + 30, 22, 13);
+            y += 58;
 
             if (game.Decorations.NeedsPlacementTip)
             {
@@ -66,13 +68,23 @@ namespace DeloUlybki.City
 
         private float DrawBureauBuilding(CityLocationInfo info)
         {
-            var heading = Panel(page, "BureauHeader", 4, 75, CatalogMint, false);
-            IconAt(heading, "map_bureau", CatalogDarkGreen, 12, 16, 38);
-            Say(heading, 7, 36, "Бюро", 29, true, CatalogInk, left: 62, right: 99);
-            Say(heading, 43, 20, "Детективное агентство", 12, false, CatalogMuted, left: 62, right: 89);
-            kit.Button(AtRight(heading, "MapBack", 9, 19, 78, 36), "К карте", () => Navigate(ScreenView.Map), false, 13);
+            bool cabinet = buildingTab == BuildingTab.Decorations;
+            var heading = Panel(page, "BureauHeader", 4, cabinet ? 40 : 75, CatalogMint, false);
+            if (cabinet)
+            {
+                IconAt(heading, "map_bureau", CatalogDarkGreen, 11, 7, 27);
+                Say(heading, 0, 40, "Бюро", 24, true, CatalogInk, left: 47, right: 90);
+                kit.Button(AtRight(heading, "MapBack", 5, 3, 76, 34), "К карте", () => Navigate(ScreenView.Map), false, 13);
+            }
+            else
+            {
+                IconAt(heading, "map_bureau", CatalogDarkGreen, 12, 16, 38);
+                Say(heading, 7, 36, "Бюро", 29, true, CatalogInk, left: 62, right: 99);
+                Say(heading, 43, 20, "Детективное агентство", 12, false, CatalogMuted, left: 62, right: 89);
+                kit.Button(AtRight(heading, "MapBack", 9, 19, 78, 36), "К карте", () => Navigate(ScreenView.Map), false, 13);
+            }
 
-            var tabs = Panel(page, "BuildingTabs", 89, 45, CatalogCard, true);
+            var tabs = Panel(page, "BuildingTabs", cabinet ? 50 : 89, cabinet ? 38 : 45, CatalogCard, true);
             Tab(tabs, "Задания", 0f, buildingTab == BuildingTab.Quests, () => SelectBuildingTab(BuildingTab.Quests), 1f / 3f);
             Tab(tabs, "Бонусы", 1f / 3f, buildingTab == BuildingTab.Bonuses, () => SelectBuildingTab(BuildingTab.Bonuses), 1f / 3f);
             Tab(tabs, "Кабинет", 2f / 3f, buildingTab == BuildingTab.Decorations, () => SelectBuildingTab(BuildingTab.Decorations), 1f / 3f);
@@ -149,48 +161,59 @@ namespace DeloUlybki.City
 
         private float DrawCabinet()
         {
-            Say(page, 148, 31, "Стол детектива", 22, true, CatalogInk);
-            var scene = Row("CabinetDisplay", 185, 206);
-            kit.Box(scene, HeroFill, true);
-            FillCardArtwork(scene, "final-case-paper");
-            DrawShelf(scene, 78);
-            DrawShelf(scene, 173);
+            var shortcuts = Row("CabinetShortcuts", 94, 38);
+            CabinetShortcut(shortcuts, "CabinetShop", "Магазин", 0, OpenShop);
+            CabinetShortcut(shortcuts, "CabinetInventory", "Инвентарь", 1, () => ScrollToCatalogItem("CabinetInventoryTitle"));
+            CabinetShortcut(shortcuts, "CabinetArchive", "Архив улик", 2, game.OpenArchive);
 
-            bool hasItems = false;
-            bool hasDisplay = false;
-            foreach (var item in game.Decorations.Items)
+            const float artTop = 140;
+            const float sideInset = 12;
+            var background = Resources.Load<Sprite>("Bureau/Decorations/cabinet-interior");
+            float width = scroll.viewport.rect.width - 2 * sideInset;
+            float imageHeight = background != null ? width * background.rect.height / background.rect.width : width;
+            float visibleHeight = Mathf.Min(imageHeight, Mathf.Max(width * 1.16f, scroll.viewport.rect.height - artTop - 7));
+            var frame = Slot(page, "CabinetDisplay", artTop, visibleHeight, sideInset, sideInset);
+            frame.gameObject.AddComponent<RectMask2D>();
+
+            if (background != null)
             {
-                hasItems |= game.Decorations.Owns(item.Id);
-                if (!game.Decorations.IsInstalled(item.Id))
+                var scene = CityUiKit.Rect("CabinetIllustration", frame);
+                scene.anchorMin = Vector2.zero;
+                scene.anchorMax = Vector2.right;
+                scene.pivot = new Vector2(.5f, 0);
+                scene.sizeDelta = new Vector2(0, imageHeight);
+                scene.anchoredPosition = Vector2.zero;
+                Pic(scene, background, Color.white);
+
+                foreach (var item in game.Decorations.Items)
                 {
-                    continue;
+                    if (!game.Decorations.Owns(item.Id) || !game.Decorations.IsInstalled(item.Id) || item.Icon == null)
+                    {
+                        continue;
+                    }
+                    var sprite = CityUiKit.Rect("Installed_" + item.Id, scene);
+                    var halfSize = item.CabinetSize * .5f;
+                    sprite.anchorMin = item.CabinetPosition - halfSize;
+                    sprite.anchorMax = item.CabinetPosition + halfSize;
+                    sprite.offsetMin = sprite.offsetMax = Vector2.zero;
+                    Pic(sprite, item.Icon, Color.white);
                 }
-                hasDisplay = true;
-                var sprite = CityUiKit.Rect("Installed_" + item.Id, scene);
-                sprite.anchorMin = sprite.anchorMax = item.CabinetPosition;
-                sprite.sizeDelta = new Vector2(82, 75);
-                Pic(sprite, item.Icon, Color.white);
-            }
-            if (!hasDisplay)
-            {
-                Pic(AtRight(scene, "Lupik", 12, 13, 55, 55), CityIcons.Art(LupikArt(LupikMood.Confident)), Color.white);
-                Say(scene, 95, 51, "Здесь появятся предметы из твоего инвентаря.", 15, true, CatalogDarkGreen,
-                    TextAlignmentOptions.Center, 24, 24);
             }
 
-            float y = 400;
-            Label("Инвентарь", y, 38, 20, true);
+            float y = artTop + visibleHeight + 12;
+            Write(Row("CabinetInventoryTitle", y, 38), "Инвентарь", 22, true, CatalogInk);
             y += 44;
             y = DrawDecorationStatus(y);
-            if (!hasItems)
+            if (game.Decorations.OwnedCount == 0)
             {
-                Label("Приобретённые предметы появятся здесь", y, 36, 15);
-                kit.Button(Row("GoToShop", y + 45, 48), "В каталог магазина", OpenShop, true);
-                return y + 108;
+                var empty = Panel(page, "CabinetEmptyInventory", y, 94, CatalogMint, false);
+                Say(empty, 7, 31, "Украшения из магазина появятся здесь", 15, true, CatalogInk, left: 12, right: 12);
+                kit.Button(Slot(empty, "GoToShop", 43, 42, 10, 10), "В магазин", OpenShop, true);
+                return y + 107;
             }
             if (game.Decorations.NeedsPlacementTip)
             {
-                y = DrawLupikTip(y, "Нажми «Установить», чтобы предмет появился на полке.");
+                y = DrawLupikTip(y, "Нажми «Установить», чтобы предмет появился в кабинете.");
             }
 
             foreach (var item in game.Decorations.Items)
@@ -211,10 +234,14 @@ namespace DeloUlybki.City
             return y + 4;
         }
 
-        private void DrawShelf(RectTransform cabinet, float y)
+        private void CabinetShortcut(RectTransform row, string name, string title, int index, System.Action click)
         {
-            var shelf = Slot(cabinet, "Shelf", y, 8, 14, 14);
-            kit.Box(shelf, new Color32(156, 115, 76, 255));
+            var rect = CityUiKit.Rect(name, row);
+            rect.anchorMin = new Vector2(index / 3f, 0);
+            rect.anchorMax = new Vector2((index + 1) / 3f, 1);
+            rect.offsetMin = new Vector2(index == 0 ? 0 : 3, 0);
+            rect.offsetMax = new Vector2(index == 2 ? 0 : -3, 0);
+            kit.Button(rect, title, click, false, 14);
         }
 
         private float DrawDecorationStatus(float y)

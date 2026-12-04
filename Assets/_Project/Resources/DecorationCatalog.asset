@@ -14,27 +14,56 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Ulybograd.Features.City.DecorationCatalog
   items:
   - id: lamp
-    title: "\u041D\u0430\u0441\u0442\u043E\u043B\u044C\u043D\u0430\u044F \u043B\u0430\u043C\u043F\u0430"
+    title: Настольная лампа
     price: 60
-    icon: {fileID: 21300000, guid: d5eaa81c78ff48da83b16c43c14893cf, type: 3}
-    cabinetPosition: {x: 0.19, y: 0.79}
+    icon: {fileID: 21300000, guid: c143a69d06135275bfe329e2fe522350, type: 3}
+    cabinetPosition: {x: 0.358130, y: 0.337919}
+    cabinetSize: {x: 0.248672, y: 0.206938}
   - id: plant
-    title: "\u041A\u043E\u043C\u043D\u0430\u0442\u043D\u043E\u0435 \u0440\u0430\u0441\u0442\u0435\u043D\u0438\u0435"
+    title: Комнатное растение
     price: 40
-    icon: {fileID: 21300000, guid: 425f599ee1ea40e8822f261cd0d0d6d2, type: 3}
-    cabinetPosition: {x: 0.79, y: 0.79}
+    icon: {fileID: 21300000, guid: d222730d20ea5ba7b0d2b2aefbad6488, type: 3}
+    cabinetPosition: {x: 0.864506, y: 0.414474}
+    cabinetSize: {x: 0.168969, y: 0.076555}
   - id: magnifier
-    title: "\u0414\u0435\u0442\u0435\u043A\u0442\u0438\u0432\u043D\u0430\u044F \u043B\u0443\u043F\u0430"
+    title: Детективная лупа
     price: 80
-    icon: {fileID: 21300000, guid: 637c0934e7bb4dbc97b057a4f9437193, type: 3}
-    cabinetPosition: {x: 0.22, y: 0.33}
+    icon: {fileID: 21300000, guid: a70510173e1452cd84845841f90d6cb0, type: 3}
+    cabinetPosition: {x: 0.781615, y: 0.170156}
+    cabinetSize: {x: 0.192349, y: 0.069976}
   - id: typewriter
-    title: "\u041F\u0435\u0447\u0430\u0442\u043D\u0430\u044F \u043C\u0430\u0448\u0438\u043D\u043A\u0430"
+    title: Печатная машинка
     price: 120
-    icon: {fileID: 21300000, guid: 0f84305fe9b94fabb12f0f0907ab6e00, type: 3}
-    cabinetPosition: {x: 0.5, y: 0.33}
+    icon: {fileID: 21300000, guid: f26ae82bb8485a919d6bc7ef9424c288, type: 3}
+    cabinetPosition: {x: 0.563231, y: 0.285287}
+    cabinetSize: {x: 0.267800, y: 0.123206}
   - id: globe
-    title: "\u041A\u043E\u043B\u043B\u0435\u043A\u0446\u0438\u043E\u043D\u043D\u044B\u0439 \u0433\u043B\u043E\u0431\u0443\u0441"
+    title: Коллекционный глобус
     price: 150
-    icon: {fileID: 21300000, guid: 5641262a26344b0bb223b7ee1d6b7b74, type: 3}
-    cabinetPosition: {x: 0.8, y: 0.33}
+    icon: {fileID: 21300000, guid: b54336a4bd88582bb41e0c8df72653b2, type: 3}
+    cabinetPosition: {x: 0.867694, y: 0.310407}
+    cabinetSize: {x: 0.188098, y: 0.153110}
+  - id: speaker
+    title: Умная колонка Сбер
+    price: 200
+    icon: {fileID: 21300000, guid: 0832238a7af657e1b4743f76dff31c75, type: 3}
+    cabinetPosition: {x: 0.154091, y: 0.250000}
+    cabinetSize: {x: 0.170032, y: 0.095694}
+  - id: ring
+    title: Умное кольцо Сбер
+    price: 250
+    icon: {fileID: 21300000, guid: faac9434cb2b56e7898f15fcc3de9837, type: 3}
+    cabinetPosition: {x: 0.756111, y: 0.253289}
+    cabinetSize: {x: 0.137088, y: 0.077153}
+  - id: mug
+    title: Кружка
+    price: 30
+    icon: {fileID: 21300000, guid: b286b8c7f3fc5519bdf1319b11038b86, type: 3}
+    cabinetPosition: {x: 0.911796, y: 0.228469}
+    cabinetSize: {x: 0.153029, y: 0.074163}
+  - id: pen_cup
+    title: Стакан с ручками
+    price: 40
+    icon: {fileID: 21300000, guid: b6d926dc9de65dc59056710467001e85, type: 3}
+    cabinetPosition: {x: 0.255048, y: 0.447967}
+    cabinetSize: {x: 0.056663, y: 0.055622}

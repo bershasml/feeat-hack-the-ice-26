@@ -230,8 +230,26 @@ namespace DeloUlybki.City
         private bool HudVisible => view == ScreenView.Map || view == ScreenView.Building ||
             (view == ScreenView.Settings && (beforeSettings == ScreenView.Map || beforeSettings == ScreenView.Building));
 
-        private void ApplyInsets() =>
-            CityUiKit.Stretch(body, 0, 76, 0, HudVisible ? 108 : 16);
+        private bool CabinetVisible => view == ScreenView.Building &&
+            location == CityLocation.Bureau && buildingTab == BuildingTab.Decorations;
+
+        private bool hudCompacted;
+
+        private void ApplyInsets()
+        {
+            bool compact = CabinetVisible;
+            CityUiKit.Stretch(body, 0, 76, 0, compact ? 80 : HudVisible ? 108 : 16);
+            if (hud == null || hudCompacted == compact)
+            {
+                return;
+            }
+
+            foreach (var item in hud)
+            {
+                ((RectTransform)item.transform).anchoredPosition += Vector2.up * (compact ? 28f : -28f);
+            }
+            hudCompacted = compact;
+        }
 
         private void BuildHud(Button settings)
         {
@@ -813,6 +831,7 @@ namespace DeloUlybki.City
             buildingTab = tab;
             status = "";
             page.anchoredPosition = Vector2.zero;
+            ApplyInsets();
             RenderPage();
         }
 
