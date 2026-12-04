@@ -67,6 +67,7 @@ namespace DeloUlybki.City
         public void SetUp(CityMapArtwork cityArtwork, Button settings, Action logout)
         {
             this.logout = logout;
+            ApplySavedSettings();
             root = (RectTransform)transform;
             game = GameManager.Instance;
             quests = game.Quests;
@@ -123,6 +124,7 @@ namespace DeloUlybki.City
         private void OnEnable()
         {
             if (initialized && quests != null) Subscribe();
+            if (initialized && view == ScreenView.Home) TryStartTutorial();
         }
 
         private void Start()
@@ -141,6 +143,7 @@ namespace DeloUlybki.City
 
         private void OnDisable()
         {
+            StopTutorial();
             if (!initialized || quests == null) return;
             quests.Changed -= Refresh;
             quests.End(attempt);
@@ -478,6 +481,8 @@ namespace DeloUlybki.City
             scroll.gameObject.SetActive(view != ScreenView.Map);
             Refresh();
             RefreshMapInput();
+            // Обучение показываем, когда игрок оказался на главной (после вводной истории Лупика)
+            if (view == ScreenView.Home) TryStartTutorial();
         }
 
         private void RefreshMapInput() =>
@@ -485,6 +490,7 @@ namespace DeloUlybki.City
 
         private void Refresh()
         {
+            if (quests == null) return;
             renderedDay = quests.Day;
             map.Refresh(quests);
             RefreshGamification();
@@ -777,33 +783,6 @@ namespace DeloUlybki.City
                 return y;
             }
             return 450;
-        }
-
-        private float DrawSettings()
-        {
-            Heading("Настройки");
-            kit.Button(Row("Motion", 67, 52), transitions.ReduceMotion ? "Анимация: сокращённая" : "Анимация: полная", () =>
-            {
-                PlayerPrefs.SetInt(MotionKey, transitions.ReduceMotion ? 0 : 1);
-                PlayerPrefs.Save();
-                ApplyMotionSetting();
-                RenderPage();
-            });
-            kit.Button(Row("CloseSettings", 130, 48), "Назад", () => SetView(beforeSettings), true);
-            kit.Button(Row("Logout", 190, 48), "Выйти из аккаунта", () =>
-            {
-                if (beforeSettings == ScreenView.Building) map.Camera.SetView(returnView);
-                DropUnsavedAttempt();
-                SetView(ScreenView.Home);
-                logout();
-            });
-            float y = DrawNotificationSettings(254);
-            if (GuideEnabled)
-            {
-                kit.Button(Row("SkipGuide", y, 48), "Отключить подсказки Лупика", DismissGuide);
-                y += 54;
-            }
-            return y + 8;
         }
 
         private void SelectBuildingTab(BuildingTab tab)

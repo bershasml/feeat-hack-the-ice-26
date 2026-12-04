@@ -10,11 +10,13 @@ namespace DeloUlybki.App
         [SerializeField] private string welcomeScreenId = "Welcome";
         [SerializeField] private string mainScreenId = "Main";
 
-        public IAuthService Auth { get; private set; }
+        private IAuthService auth;
+
+        public IAuthService Auth => auth ??= new LocalAuthStub();
 
         private void Awake()
         {
-            Auth = new LocalAuthStub();
+            auth = new LocalAuthStub();
         }
 
         private void Start()

@@ -177,7 +177,7 @@ namespace DeloUlybki.City
             if (quests.CanClaimGift || quests.CanClaimChallenge || quests.CanClaimCashback)
                 Disc(AtRight(bell, "Dot", 9, 8, 10, 10), kit.Accent);
 
-            Say(page, 62, 36, "Привет, Детектив!", 26, true, kit.Ink);
+            Say(page, 62, 36, "Привет, " + SettingsPrefs.PlayerName + "!", 26, true, kit.Ink);
             Say(page, 98, 20, investigation?.isCompleted == true ? "Тайна пропавших улыбок раскрыта" : "Город ждёт твоей помощи", 13, false, kit.Muted);
 
             // Полоса: серия / опыт / улики
@@ -322,7 +322,7 @@ namespace DeloUlybki.City
             var avatarRect = At(card, "Avatar", 16, 16, 84, 84);
             if (avatar != null) Pic(avatarRect, avatar, Color.white);
             else Disc(avatarRect, SoftGreen);
-            SayAt(card, 114, 24, 200, 30, "Детектив", 24, true, kit.Ink);
+            SayAt(card, 114, 24, 200, 30, SettingsPrefs.PlayerName, 24, true, kit.Ink);
             SayAt(card, 114, 56, 200, 20, game.Experience.Rank, 14, false, kit.Muted);
             SayAt(card, 16, 112, 150, 20, "Уровень " + quests.Level, 14, true, kit.Ink);
             var xp = AtRight(card, "Xp", 16, 112, 150, 20);

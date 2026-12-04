@@ -1,4 +1,5 @@
 using DeloUlybki.App;
+using DeloUlybki.UI.Components;
 using DeloUlybki.UI.Navigation;
 using TMPro;
 using UnityEngine;
@@ -6,127 +7,83 @@ using UnityEngine.UI;
 
 namespace DeloUlybki.UI.Screens
 {
+    /// <summary>
+    /// Регистрация через Sber ID: имя и телефон. После проверки открывается
+    /// экран подтверждения по СМС, а профиль создаётся уже там.
+    /// </summary>
     public class RegisterScreenController : MonoBehaviour
     {
+        private const string PendingPhoneKey = "delo_ulybki.auth.pending_phone";
+        private const string PendingNameKey = "delo_ulybki.auth.pending_name";
+
         [Header("Dependencies")]
         [SerializeField] private AppBootstrap app;
         [SerializeField] private ScreenNavigator navigator;
 
         [Header("Fields")]
+        [SerializeField] private TMP_InputField nameInput;
         [SerializeField] private TMP_InputField phoneInput;
-        [SerializeField] private TMP_InputField passwordInput;
-        [SerializeField] private Button passwordEyeButton;
-        [SerializeField] private Image passwordEyeImage;
-        [SerializeField] private Sprite eyeOpenSprite;
-        [SerializeField] private Sprite eyeClosedSprite;
 
         [Header("Buttons")]
         [SerializeField] private Button submitButton;
         [SerializeField] private Button backButton;
-        [SerializeField] private Button biometricButton;
+        [SerializeField] private Button sberButton;
+        [SerializeField] private Button createButton;
         [SerializeField] private TMP_Text feedbackText;
 
         [Header("Navigation")]
-        [SerializeField] private string mainScreenId = "Main";
-        [SerializeField] private string loginScreenId = "Login";
+        [SerializeField] private string confirmScreenId = "Confirm";
         [SerializeField] private string welcomeScreenId = "Welcome";
-
-        private bool passwordVisible;
+        [SerializeField] private string mainScreenId = "Main";
 
         private void Awake()
         {
             if (submitButton != null) submitButton.onClick.AddListener(Submit);
             if (backButton != null) backButton.onClick.AddListener(GoBack);
-            if (biometricButton != null) biometricButton.onClick.AddListener(UseBiometrics);
-            if (passwordEyeButton != null) passwordEyeButton.onClick.AddListener(TogglePassword);
-
-            ApplyPasswordVisibility();
+            if (sberButton != null) sberButton.onClick.AddListener(UseSberId);
+            if (createButton != null) createButton.onClick.AddListener(CreateSberId);
         }
 
         private void OnDestroy()
         {
             if (submitButton != null) submitButton.onClick.RemoveListener(Submit);
             if (backButton != null) backButton.onClick.RemoveListener(GoBack);
-            if (biometricButton != null) biometricButton.onClick.RemoveListener(UseBiometrics);
-            if (passwordEyeButton != null) passwordEyeButton.onClick.RemoveListener(TogglePassword);
+            if (sberButton != null) sberButton.onClick.RemoveListener(UseSberId);
+            if (createButton != null) createButton.onClick.RemoveListener(CreateSberId);
+        }
+
+        private void OnEnable()
+        {
+            SetFeedback(string.Empty);
+            if (nameInput != null) nameInput.SetTextWithoutNotify(PlayerPrefs.GetString(PendingNameKey, string.Empty));
+            if (phoneInput != null) phoneInput.SetTextWithoutNotify(PlayerPrefs.GetString(PendingPhoneKey, string.Empty));
         }
 
         private void Submit()
         {
-            if (app == null || app.Auth == null)
+            string name = (nameInput != null ? nameInput.text : string.Empty).Trim();
+            string digits = Digits(phoneInput != null ? phoneInput.text : string.Empty);
+
+            if (name.Length < 2)
             {
-                SetFeedback("Авторизация не инициализирована.");
+                SetFeedback("Напишите, как вас зовут.");
+                nameInput?.ActivateInputField();
                 return;
             }
 
-            string phone = Digits(Text(phoneInput));
-
-            // Российский мобильный: 11 цифр, после +7 идёт 9.
-            if (phone.Length != 11 || phone[1] != '9')
+            if (digits.Length != 11 || digits[1] != '9')
             {
-                SetFeedback("Проверь номер телефона.");
+                SetFeedback("Проверьте номер телефона.");
+                phoneInput?.ActivateInputField();
                 return;
             }
 
-            string password = Text(passwordInput);
-            if (password.Length < 6)
-            {
-                SetFeedback("Пароль должен быть не короче 6 символов.");
-                return;
-            }
-
-            if (!app.Auth.Register(phone, password))
-            {
-                SetFeedback("Не удалось создать аккаунт.");
-                return;
-            }
+            PlayerPrefs.SetString(PendingNameKey, name);
+            PlayerPrefs.SetString(PendingPhoneKey, digits);
+            PlayerPrefs.Save();
 
             SetFeedback(string.Empty);
-            navigator?.Show(mainScreenId);
-        }
-
-        private void TogglePassword()
-        {
-            passwordVisible = !passwordVisible;
-            ApplyPasswordVisibility();
-        }
-
-        private void ApplyPasswordVisibility()
-        {
-            if (passwordInput != null)
-            {
-                passwordInput.contentType = passwordVisible
-                    ? TMP_InputField.ContentType.Standard
-                    : TMP_InputField.ContentType.Password;
-                passwordInput.ForceLabelUpdate();
-            }
-
-            if (passwordEyeImage != null)
-            {
-                Sprite sprite = passwordVisible ? eyeOpenSprite : eyeClosedSprite;
-                if (sprite != null)
-                {
-                    passwordEyeImage.sprite = sprite;
-                }
-            }
-        }
-
-        private void UseBiometrics()
-        {
-            if (app == null || app.Auth == null)
-            {
-                SetFeedback("Авторизация не инициализирована.");
-                return;
-            }
-
-            if (!app.Auth.LoginWithBiometrics())
-            {
-                SetFeedback("Биометрия пока недоступна.");
-                return;
-            }
-
-            SetFeedback(string.Empty);
-            navigator?.Show(mainScreenId);
+            navigator?.Show(confirmScreenId);
         }
 
         private void GoBack()
@@ -134,17 +91,35 @@ namespace DeloUlybki.UI.Screens
             navigator?.Show(welcomeScreenId);
         }
 
+        private void UseSberId()
+        {
+            if (app == null || app.Auth == null)
+            {
+                SetFeedback("Сервис входа недоступен. Попробуйте ещё раз.");
+                return;
+            }
+
+            if (!app.Auth.Login("demo@sber.ru", "demo"))
+            {
+                SetFeedback("Не удалось войти по Sber ID.");
+                return;
+            }
+
+            SetFeedback(string.Empty);
+            navigator?.Show(mainScreenId);
+        }
+
+        private void CreateSberId()
+        {
+            SetFeedback("Заполните имя и телефон — и продолжим.");
+            nameInput?.ActivateInputField();
+        }
+
         private void SetFeedback(string message)
         {
             if (feedbackText != null) feedbackText.text = message;
         }
 
-        private static string Text(TMP_InputField field)
-        {
-            return field != null ? field.text : string.Empty;
-        }
-
-        // Оставляем только цифры: "+7 (999) 123-45-67" -> "79991234567"
         private static string Digits(string value)
         {
             var sb = new System.Text.StringBuilder();
