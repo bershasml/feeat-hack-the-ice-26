@@ -205,7 +205,9 @@ namespace DeloUlybki.City
             int guideOffset = GuideEnabled && next.Hint.Length > 0 ? 101 : 0;
             if (guideOffset > 0)
             {
-                DrawLupikTip(400, next.Hint);
+                LupikMood mood = investigation == null ? LupikMood.Thinking :
+                    investigation.isCompleted || game.Investigations.CanComplete() ? LupikMood.Happy : LupikMood.Confident;
+                DrawLupikTip(400, next.Hint, mood);
             }
             var level = Panel(page, "Level", 404 + guideOffset, 84, Color.white, true);
             var star = At(level, "StarBox", 14, 16, 52, 52);

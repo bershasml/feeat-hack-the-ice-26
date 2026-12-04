@@ -747,18 +747,27 @@ namespace DeloUlybki.City
                 if (!play.interactable) Label("Энергия восстановится завтра", 355, 35);
             }
 
-            Label(status, 398, 43, 14, true);
+            if (status == "Награда за задание получена" || status == "Награда получена")
+            {
+                var feedback = Row("BuildingReward", 398, 49);
+                Pic(At(feedback, "Lupik", 5, 0, 48, 48), CityIcons.Art(LupikArt(LupikMood.Happy)), Color.white);
+                Write(Slot(feedback, "RewardMessage", 0, 48, 60, 8), status, 14, true, kit.Ink);
+            }
+            else
+            {
+                Label(status, 398, 43, 14, true);
+            }
             var current = game.Investigations.ActiveInvestigation;
             if (buildingTab == BuildingTab.Quests && current?.id == CaseId && info.ClueId != null)
             {
                 float y = 450;
                 if (current.collectedClues.Count == 0)
                 {
-                    y = DrawLupikTip(y, "Победа принесёт улику. Если есть энергия, за победу также начисляются монеты и XP.");
+                    y = DrawLupikTip(y, "Победа принесёт улику. Если есть энергия, за победу также начисляются монеты и XP.", LupikMood.Thinking);
                 }
                 else if (current.collectedClues.Count == 1 && current.collectedClues.Contains(info.ClueId))
                 {
-                    y = DrawLupikTip(y, "Первая улика в деле! За монеты можно купить вещи для кабинета. Энергия нужна для наград за игры, а XP повышает уровень.");
+                    y = DrawLupikTip(y, "Первая улика в деле! За монеты можно купить вещи для кабинета. Энергия нужна для наград за игры, а XP повышает уровень.", LupikMood.Surprised);
                 }
                 if (current.collectedClues.Contains(info.ClueId))
                 {

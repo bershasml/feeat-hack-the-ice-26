@@ -16,6 +16,7 @@ namespace DeloUlybki.City
             public RectTransform Marker;
             public Vector2 MarkerOffset;
             public RectTransform Badge;
+            public bool FixedBadge;
             public Image BadgeImage;
             public TMP_Text StateText;
         }
@@ -69,11 +70,12 @@ namespace DeloUlybki.City
                 if (artwork.bakedLabels)
                 {
                     // Названия уже есть на арте: оставляем только компактный значок состояния.
-                    view.Marker.sizeDelta = new Vector2(26, 26);
+                    view.FixedBadge = art.bakedBadgeSize > 0;
+                    view.Marker.sizeDelta = Vector2.one * (view.FixedBadge ? art.bakedBadgeSize : 26);
                     view.Badge = CityUiKit.Rect("QuestState", view.Marker);
                     CityUiKit.Stretch(view.Badge);
                     view.BadgeImage = CityUiKit.Image(view.Badge, Orange, CityIcons.Circle);
-                    view.StateText = kit.Text(view.Badge, "!", 14, true, Color.white);
+                    view.StateText = kit.Text(view.Badge, "!", view.FixedBadge ? 42 : 14, true, view.FixedBadge ? kit.Ink : Color.white);
                     continue;
                 }
 
@@ -118,9 +120,9 @@ namespace DeloUlybki.City
             {
                 bool done = quests.IsDone(view.Info.Id);
                 // Выполнено — зелёный круг с галочкой, иначе оранжевый с «!»
-                view.BadgeImage.sprite = done ? CityIcons.Get("hud_check") : CityIcons.Circle;
+                view.BadgeImage.sprite = done && !view.FixedBadge ? CityIcons.Get("hud_check") : CityIcons.Circle;
                 view.BadgeImage.color = done ? CityIcons.TintOf(CityLocation.Bureau) : Orange;
-                view.StateText.text = done ? "" : "!";
+                view.StateText.text = done ? (view.FixedBadge ? "✓" : "") : "!";
             }
         }
 
@@ -132,9 +134,9 @@ namespace DeloUlybki.City
             for (int i = 0; i < buildings.Count; i++)
             {
                 BuildingView view = buildings[i];
-                float bob = reduceMotion ? 0f : Mathf.Sin(time * 2.4f + i * .8f) * 3f;
+                float bob = reduceMotion || view.FixedBadge ? 0f : Mathf.Sin(time * 2.4f + i * .8f) * 3f;
                 view.Marker.anchoredPosition = view.Target.anchoredPosition + view.MarkerOffset + Vector2.up * bob;
-                view.Marker.localScale = new Vector3(scale, scale, 1f);
+                view.Marker.localScale = view.FixedBadge ? Vector3.one : new Vector3(scale, scale, 1f);
             }
         }
 

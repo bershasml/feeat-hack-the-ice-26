@@ -220,7 +220,7 @@ public final class BureauAndroid {
             .setContentText(body)
             .setStyle(new Notification.BigTextStyle().bigText(body))
             .setSmallIcon(R.drawable.bureau_notification_icon)
-            .setLargeIcon(BitmapFactory.decodeResource(context.getResources(), R.drawable.bureau_lupik))
+            .setLargeIcon(BitmapFactory.decodeResource(context.getResources(), notificationPortrait(tag)))
             .setContentIntent(tap)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
@@ -231,6 +231,19 @@ public final class BureauAndroid {
         } catch (SecurityException denied) {
             return false;
         }
+    }
+
+    private static int notificationPortrait(String tag) {
+        if (tag.startsWith("event:clue:") || tag.startsWith("event:payment:")) {
+            return R.drawable.bureau_lupik_surprised;
+        }
+        if (tag.startsWith("event:reward:")) {
+            return R.drawable.bureau_lupik_happy;
+        }
+        if (PROMO.equals(tag) || IDLE.equals(tag)) {
+            return R.drawable.bureau_lupik_thinking;
+        }
+        return R.drawable.bureau_lupik_confident;
     }
 
     private static PendingIntent alarmIntent(Context context, String kind, int flags) {

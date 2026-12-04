@@ -14,6 +14,7 @@ namespace DeloUlybki.City
             public Vector2 position = new Vector2(.5f, .5f);
             public Vector2 size = new Vector2(135, 95);
             public Vector2 markerOffset = new Vector2(0, 60);
+            [Min(0)] public float bakedBadgeSize;
             public Sprite sprite;
             public Sprite floatingIcon;
             public bool showName = true;

@@ -8,12 +8,13 @@
     android:padding="11dp">
 
     <ImageView
+        android:id="@+id/bureau_widget_portrait"
         android:layout_width="57dp"
         android:layout_height="match_parent"
         android:layout_marginEnd="9dp"
         android:contentDescription="@string/bureau_widget_lupik"
         android:scaleType="fitCenter"
-        android:src="@drawable/bureau_widget_lupik" />
+        android:src="@drawable/bureau_lupik_confident" />
 
     <LinearLayout
         android:layout_width="0dp"

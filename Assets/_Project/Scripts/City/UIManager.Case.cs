@@ -36,7 +36,8 @@ namespace DeloUlybki.City
                 Sprite portrait = line.portrait;
                 if (portrait == null && line.speaker == "Детектив")
                 {
-                    portrait = CityIcons.Art("lupik-transparent-onboarding");
+                    portrait = CityIcons.Art(LupikArt(game.Dialogue.CurrentIndex + 1 == game.Dialogue.TotalLines
+                        ? LupikMood.Confident : LupikMood.Thinking));
                 }
                 if (portrait != null)
                 {
@@ -75,7 +76,7 @@ namespace DeloUlybki.City
                 var firstMissing = progress.isCompleted ? null : NextClue(progress);
                 if (firstMissing != null && progress.collectedClues.Count == 0)
                 {
-                    y = DrawLupikTip(y, "Зайди в кафе и выиграй в «Витрине», чтобы получить первую улику.");
+                    y = DrawLupikTip(y, "Зайди в кафе и выиграй в «Витрине», чтобы получить первую улику.", LupikMood.Thinking);
                 }
                 foreach (var info in CityLocations.All)
                 {
@@ -138,8 +139,19 @@ namespace DeloUlybki.City
             }
             if (caseMessage.Length > 0)
             {
-                Label(caseMessage, y, 32, 14, true);
-                y += 36;
+                if (caseMessage == "Дело раскрыто!" || caseMessage == "Игровая награда получена" ||
+                    caseMessage == "Демобонусы получены")
+                {
+                    var feedback = Row("CaseFeedback", y, 56);
+                    Pic(At(feedback, "Lupik", 5, 1, 55, 54), CityIcons.Art(LupikArt(LupikMood.Happy)), Color.white);
+                    Write(Slot(feedback, "CaseMessage", 0, 56, 68, 8), caseMessage, 15, true, kit.Ink);
+                    y += 62;
+                }
+                else
+                {
+                    Label(caseMessage, y, 32, 14, true);
+                    y += 36;
+                }
             }
             return y + 8;
         }

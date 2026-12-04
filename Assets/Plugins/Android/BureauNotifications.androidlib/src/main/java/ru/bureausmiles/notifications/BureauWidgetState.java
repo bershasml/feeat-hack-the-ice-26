@@ -9,12 +9,14 @@ final class BureauWidgetState {
     final String progress;
     final String action;
     final String route;
+    final int portrait;
 
-    private BureauWidgetState(String title, String progress, String action, String route) {
+    private BureauWidgetState(String title, String progress, String action, String route, int portrait) {
         this.title = title;
         this.progress = progress;
         this.action = action;
         this.route = route;
+        this.portrait = portrait;
     }
 
     static boolean validRoute(String route) {
@@ -35,19 +37,19 @@ final class BureauWidgetState {
 
     private static BureauWidgetState fromSnapshot(JSONObject state, long lastActivity, long now) {
         if (state.optBoolean("demoRewardReady")) {
-            return new BureauWidgetState("Лупик: есть награда!", "Тестовые бонусы Спасибо", "Открыть «Выгоду»", "benefit");
+            return new BureauWidgetState("Лупик: есть награда!", "Тестовые бонусы Спасибо", "Открыть «Выгоду»", "benefit", R.drawable.bureau_lupik_happy);
         }
         if (state.optBoolean("rewardReady")) {
-            return new BureauWidgetState("Лупик: дело раскрыто!", "Доступны монеты и опыт", "Забрать награду", "case");
+            return new BureauWidgetState("Лупик: дело раскрыто!", "Доступны монеты и опыт", "Забрать награду", "case", R.drawable.bureau_lupik_happy);
         }
         if (lastActivity > 0 && now - lastActivity >= TimeUnit.DAYS.toMillis(3)) {
-            return new BureauWidgetState("Лупик: давно не виделись!", "Головоломки бесплатны", "Поиграть", "puzzles");
+            return new BureauWidgetState("Лупик: давно не виделись!", "Головоломки бесплатны", "Поиграть", "puzzles", R.drawable.bureau_lupik_thinking);
         }
         if (state.optBoolean("caseCompleted")) {
             int installed = state.optInt("installedDecorations");
             int owned = state.optInt("ownedDecorations");
             String progress = owned > 0 ? "Установлено: " + installed + " из " + owned : "Монеты: " + state.optInt("coins");
-            return new BureauWidgetState("Лупик: пора в кабинет", progress, "Обустроить кабинет", "cabinet");
+            return new BureauWidgetState("Лупик: пора в кабинет", progress, "Обустроить кабинет", "cabinet", R.drawable.bureau_lupik_confident);
         }
         if (state.optString("caseKey", "").isEmpty()) {
             return welcome();
@@ -65,14 +67,15 @@ final class BureauWidgetState {
                 ? "Лупик: пора закрывать дело" : "Лупик: дело продвигается";
             return new BureauWidgetState(title, "Демодни: " + promoDays + "/" + requiredPromoDays
                 + " · Улики: " + clues + "/" + requiredClues,
-                needPayment ? "Открыть «Выгоду»" : "Открыть дело", needPayment ? "benefit" : "case");
+                needPayment ? "Открыть «Выгоду»" : "Открыть дело", needPayment ? "benefit" : "case",
+                R.drawable.bureau_lupik_confident);
         }
         return new BureauWidgetState("Лупик: ищем зацепки", "Улики: " + clues + " из " + requiredClues,
-            "Открыть дело", "case");
+            "Открыть дело", "case", R.drawable.bureau_lupik_thinking);
     }
 
     private static BureauWidgetState welcome() {
         return new BureauWidgetState("Лупик: Бюро ждёт тебя", "Детектив, у нас новое дело",
-            "Начать расследование", "case");
+            "Начать расследование", "case", R.drawable.bureau_lupik_confident);
     }
 }

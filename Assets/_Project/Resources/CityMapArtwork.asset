@@ -12,42 +12,47 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 303e7b11130b5daa962f7e50f730b7c1, type: 3}
   m_Name: CityMapArtwork
   m_EditorClassIdentifier: Assembly-CSharp::DeloUlybki.City.CityMapArtwork
-  city: {fileID: 21300000, guid: 00b8c756667044ab95061538d050752f, type: 3}
-  size: {x: 770, y: 820}
+  city: {fileID: 21300000, guid: a359eb30c2bf4d8a8ff6b4e8517851da, type: 3}
+  size: {x: 900, y: 1308}
   bakedLabels: 1
   buildings:
   - location: 0
-    position: {x: 0.273, y: 0.768}
-    size: {x: 220, y: 200}
-    markerOffset: {x: 70, y: 45}
+    position: {x: 0.324444, y: 0.804281}
+    size: {x: 364, y: 416}
+    markerOffset: {x: -56, y: 156}
+    bakedBadgeSize: 86
     sprite: {fileID: 0}
     floatingIcon: {fileID: 9112073745397296764, guid: 771c60fbccf2dd44e9e03d5718fd64e7, type: 3}
     showName: 0
   - location: 1
-    position: {x: 0.74, y: 0.695}
-    size: {x: 190, y: 180}
-    markerOffset: {x: 60, y: 45}
+    position: {x: 0.817778, y: 0.756881}
+    size: {x: 328, y: 364}
+    markerOffset: {x: 116, y: 160}
+    bakedBadgeSize: 0
     sprite: {fileID: 0}
     floatingIcon: {fileID: -7153920644049958861, guid: 93915b253659f254f813ba7cd181cbe8, type: 3}
     showName: 0
   - location: 2
-    position: {x: 0.247, y: 0.415}
-    size: {x: 190, y: 180}
-    markerOffset: {x: 65, y: 45}
+    position: {x: 0.244444, y: 0.484709}
+    size: {x: 300, y: 384}
+    markerOffset: {x: 118, y: 162}
+    bakedBadgeSize: 0
     sprite: {fileID: 0}
     floatingIcon: {fileID: 21300000, guid: 31bc3faa7923571e9d89ba979390be28, type: 3}
     showName: 0
   - location: 3
-    position: {x: 0.766, y: 0.39}
-    size: {x: 210, y: 190}
-    markerOffset: {x: 70, y: 45}
+    position: {x: 0.804444, y: 0.422783}
+    size: {x: 308, y: 362}
+    markerOffset: {x: 104, y: 153}
+    bakedBadgeSize: 0
     sprite: {fileID: 0}
     floatingIcon: {fileID: 21300000, guid: eaec706725c15963a01e104f044f81a0, type: 3}
     showName: 0
   - location: 4
-    position: {x: 0.506, y: 0.146}
-    size: {x: 260, y: 220}
-    markerOffset: {x: 0, y: 55}
+    position: {x: 0.570000, y: 0.145260}
+    size: {x: 546, y: 364}
+    markerOffset: {x: 55, y: 162}
+    bakedBadgeSize: 0
     sprite: {fileID: 0}
     floatingIcon: {fileID: 21300000, guid: 499ad7161d125d519832fd69aae0d5cc, type: 3}
     showName: 0

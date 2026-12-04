@@ -45,6 +45,7 @@ public final class BureauWidgetProvider extends AppWidgetProvider {
             Bundle options = manager.getAppWidgetOptions(id);
             boolean compact = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) < 235;
             RemoteViews view = new RemoteViews(context.getPackageName(), R.layout.bureau_widget);
+            view.setImageViewResource(R.id.bureau_widget_portrait, state.portrait);
             view.setTextViewText(R.id.bureau_widget_title, state.title);
             view.setTextViewText(R.id.bureau_widget_progress, state.progress);
             view.setTextViewText(R.id.bureau_widget_action, compact ? shortAction(state) : state.action);

@@ -37,6 +37,7 @@ namespace DeloUlybki.City
         private RectTransform world;
         private View current = new View(Vector2.zero, 1f);
         private bool inputEnabled;
+        private float lastMinimumZoom;
 
         public event Action<Vector2> Tapped;
         public View Current => current;
@@ -57,6 +58,7 @@ namespace DeloUlybki.City
         public void SetView(View view)
         {
             if (world == null || viewport == null) return;
+            lastMinimumZoom = MinimumZoom;
             float zoom = Mathf.Max(.01f, view.Zoom);
             Vector2 extent = (world.rect.size * zoom - viewport.rect.size) * .5f;
             Vector2 offset = new Vector2(
@@ -83,14 +85,21 @@ namespace DeloUlybki.City
         public View Overview() => new View(Vector2.zero, MinimumZoom);
         public Vector2 ToWorld(Vector2 viewportPoint) => (viewportPoint - current.Position) / current.Zoom;
 
-        private float MinimumZoom => Mathf.Max(
+        private float MinimumZoom => Mathf.Max(.01f, Mathf.Min(
             viewport.rect.width / Mathf.Max(1f, world.rect.width),
-            viewport.rect.height / Mathf.Max(1f, world.rect.height), .65f);
+            viewport.rect.height / Mathf.Max(1f, world.rect.height)));
 
         private void OnRectTransformDimensionsChange()
         {
             if (viewport == null || world == null) return;
-            SetView(new View(current.Position, Mathf.Max(current.Zoom, MinimumZoom)));
+            if (current.Zoom <= lastMinimumZoom + .001f)
+            {
+                SetView(Overview());
+            }
+            else
+            {
+                SetView(new View(current.Position, Mathf.Max(current.Zoom, MinimumZoom)));
+            }
         }
 
         private void OnDisable() => pointers.Clear();

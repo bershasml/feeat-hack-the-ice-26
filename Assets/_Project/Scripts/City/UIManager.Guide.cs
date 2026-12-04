@@ -8,6 +8,10 @@ namespace DeloUlybki.City
 {
     public sealed partial class UIManager
     {
+        private enum LupikMood { Thinking, Surprised, Confident, Happy }
+
+        private static string LupikArt(LupikMood mood) => "lupik-" + mood.ToString().ToLowerInvariant();
+
         private const string GuideSkippedKey = "delo_ulybki.city_guide_skipped";
         private bool GuideEnabled => PlayerPrefs.GetInt(GuideSkippedKey, 0) == 0;
 
@@ -85,7 +89,7 @@ namespace DeloUlybki.City
             }
         }
 
-        private float DrawLupikTip(float y, string message)
+        private float DrawLupikTip(float y, string message, LupikMood mood = LupikMood.Confident)
         {
             if (!GuideEnabled)
             {
@@ -93,7 +97,7 @@ namespace DeloUlybki.City
             }
             var card = Row("LupikTip", y, 94);
             kit.Box(card, HeroFill, false);
-            Pic(At(card, "Lupik", 7, 15, 52, 64), CityIcons.Art("lupik-transparent-onboarding"), Color.white);
+            Pic(At(card, "Lupik", 7, 15, 52, 64), CityIcons.Art(LupikArt(mood)), Color.white);
             kit.Text(Slot(card, "LupikName", 8, 20, 64, 8), "Лупик", 13, true, kit.Ink, TextAlignmentOptions.Left);
             kit.Text(Slot(card, "LupikMessage", 28, 62, 64, 8), message, 14, false, kit.Ink, TextAlignmentOptions.Left);
             return y + 101;

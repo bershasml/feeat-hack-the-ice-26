@@ -55,7 +55,7 @@ namespace DeloUlybki.City
                     return DrawSkip(456);
                 case IntroStep.Detective:
                     Heading("Знакомься, Лупик");
-                    IntroArt("lupik-transparent-onboarding", 77);
+                    IntroArt(LupikArt(LupikMood.Confident), 77);
                     Label("Ты — новый детектив Бюро. Начни с тренировки: найди одинаковые предметы в архиве.", 289, 76, 19);
                     kit.Button(Row("IntroNext", 384, 54), "Начать бесплатную игру", () =>
                     {
@@ -96,7 +96,12 @@ namespace DeloUlybki.City
         private float DrawPractice()
         {
             Heading("Тренировка детектива");
-            Label(practice.IsWon ? "Отлично! Обе пары найдены." : "Открой две пары одинаковых предметов.", 68, 54, 18);
+            var feedback = Row("PracticeFeedback", 68, 56);
+            Pic(At(feedback, "Lupik", 5, 1, 55, 54),
+                CityIcons.Art(LupikArt(practice.IsWon ? LupikMood.Happy : LupikMood.Thinking)), Color.white);
+            Write(Slot(feedback, "PracticeMessage", 0, 56, 68, 8),
+                practice.IsWon ? "Отлично! Обе пары найдены." : "Открой две пары одинаковых предметов.",
+                17, false, kit.Ink);
             for (int i = 0; i < practice.CardCount; i++)
             {
                 int index = i;
@@ -173,7 +178,9 @@ namespace DeloUlybki.City
 
             if (claimed)
             {
-                Label("Бонусы получены", y, 43, 17, true);
+                var feedback = Row("BonusFeedback", y, 50);
+                Pic(At(feedback, "Lupik", 5, 1, 50, 48), CityIcons.Art(LupikArt(LupikMood.Happy)), Color.white);
+                Write(Slot(feedback, "BonusMessage", 0, 50, 64, 8), "Бонусы получены", 17, true, kit.Ink);
             }
             else if (!game.IsSmilePayConnected)
             {
