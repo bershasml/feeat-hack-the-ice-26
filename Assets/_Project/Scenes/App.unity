@@ -8692,6 +8692,7 @@ MonoBehaviour:
   boldFont: {fileID: 11400000, guid: f723b3047816bb54c8f29c80590b5306, type: 2}
   buttonShape: {fileID: 21300000, guid: e31aaee3ea838624698a859548e71738, type: 3}
   profileKey: demo
+  brandFont: {fileID: 11400000, guid: 40dc84254108b2b48b0cd7a0b3080c34, type: 2}
 --- !u!1 &1199785077
 GameObject:
   m_ObjectHideFlags: 0

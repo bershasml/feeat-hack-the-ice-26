@@ -1,4 +1,7 @@
+using System.Collections;
+using DeloUlybki.UI.Components;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace DeloMiniGames
 {
@@ -52,13 +55,18 @@ namespace DeloMiniGames
 
         private void DrawQuiz()
         {
-            Label(root, "Академия финансовой грамотности", .06f, .10f, .88f, .08f, 42);
+            Label(root, "АКАДЕМИЯ", .055f, .088f, .89f, .026f, 25, Muted, TextAnchor.MiddleLeft);
+            Label(root, "Финансовая грамотность", .055f, .116f, .89f, .066f, 53, ink, TextAnchor.MiddleLeft);
             if (questionIndex == Questions.Length)
             {
                 bool passed = quizScore >= 4;
-                Label(root, passed ? "Проверка пройдена" : "Попробуйте ещё раз", .06f, .30f, .88f, .08f, 42);
-                Label(root, $"Верных ответов: {quizScore} из {Questions.Length}", .06f, .40f, .88f, .08f);
-                ButtonAt(passed ? "Вернуться в город" : "Пройти ещё раз", .10f, .65f, .80f, .09f, () =>
+                var summary = PaperCard(root, "QuizResult", .05f, .24f, .90f, .45f, Card);
+                var portrait = Lupik(summary, .32f, .05f, .36f, .48f, passed ? "happy" : "thinking");
+                StartCoroutine(Pop(portrait.rectTransform, 1.14f, .32f));
+                PuzzleFeedback.For(this).Play(passed ? 4 : 1);
+                Label(summary, passed ? "Проверка пройдена" : "Попробуй ещё раз", .06f, .57f, .88f, .15f, 44);
+                Label(summary, $"Верных ответов: {quizScore} из {Questions.Length}", .06f, .76f, .88f, .14f, 33);
+                ButtonAt(passed ? "Вернуться в город" : "Пройти ещё раз", .10f, .75f, .80f, .065f, () =>
                 {
                     if (passed)
                     {
@@ -73,32 +81,54 @@ namespace DeloMiniGames
 
             int current = questionIndex;
             Question question = Questions[current];
-            Label(root, $"Вопрос {current + 1} из {Questions.Length} · Для зачёта нужно 4 верных ответа",
-                .07f, .20f, .86f, .055f, 27);
-            Label(root, question.Prompt, .07f, .27f, .86f, .12f, 39);
+            Label(root, $"Вопрос {current + 1} из {Questions.Length}", .055f, .185f, .49f, .042f, 29, green, TextAnchor.MiddleLeft);
+            Label(root, $"Верно: {quizScore} · Зачёт: 4", .52f, .185f, .425f, .042f, 26, Muted);
+            for (int i = 0; i < Questions.Length; i++)
+            {
+                Color tone = i < current || (i == current && chosenAnswer >= 0) ? green : i == current ? pale : CardLine;
+                Rounded(Box(root, "QuestionProgress " + i, .055f + .181f * i, .235f, .165f, .012f), tone);
+            }
+            var prompt = PaperCard(root, "Question", .05f, .263f, .90f, .126f, Card);
+            Label(prompt, question.Prompt, .05f, .07f, .90f, .86f, 38, ink, TextAnchor.MiddleLeft);
             for (int i = 0; i < question.Answers.Length; i++)
             {
                 int answer = i;
-                ButtonAt(question.Answers[i], .08f, .405f + i * .09f, .84f, .075f, () =>
+                var button = ButtonAt(question.Answers[i], .055f, .411f + i * .087f, .89f, .073f, () =>
                 {
                     if (current != questionIndex || chosenAnswer >= 0)
                     {
                         return;
                     }
                     chosenAnswer = answer;
-                    if (answer == question.Correct)
+                    bool correct = answer == question.Correct;
+                    if (correct)
                     {
                         quizScore++;
                     }
                     Draw();
-                }, chosenAnswer >= 0 && i == question.Correct);
+                    PuzzleFeedback.For(this).Play(correct ? 2 : 1);
+                    PuzzleFeedback.Buzz();
+                }, false);
+                button.transition = Selectable.Transition.None;
+                button.interactable = chosenAnswer < 0;
+                if (chosenAnswer >= 0 && (i == question.Correct || i == chosenAnswer))
+                {
+                    bool correct = i == question.Correct;
+                    var label = button.GetComponentInChildren<TMPro.TMP_Text>();
+                    label.text = (correct ? "+  " : "×  ") + question.Answers[i];
+                    StartCoroutine(ShowAnswer(button.image, label, correct ? green : ErrorColor));
+                }
             }
 
             if (chosenAnswer >= 0)
             {
-                string verdict = chosenAnswer == question.Correct ? "Верно. " : "Ответ неверный. ";
-                Label(root, verdict + question.Explanation, .07f, .69f, .86f, .16f, 30);
-                ButtonAt(current + 1 == Questions.Length ? "Узнать результат" : "Дальше", .16f, .87f, .68f, .075f, () =>
+                bool correct = chosenAnswer == question.Correct;
+                var explanation = PaperCard(root, "Explanation", .05f, .681f, .90f, .179f, Card);
+                Lupik(explanation, .04f, .13f, .22f, .71f, correct ? "confident" : "surprised");
+                Label(explanation, (correct ? "Верно. " : "Ответ неверный. ") + question.Explanation,
+                    .27f, .07f, .68f, .86f, 30, ink, TextAnchor.MiddleLeft);
+                StartCoroutine(RevealExplanation(explanation));
+                ButtonAt(current + 1 == Questions.Length ? "Узнать результат" : "Дальше", .16f, .889f, .68f, .065f, () =>
                 {
                     if (current != questionIndex)
                     {
@@ -113,6 +143,25 @@ namespace DeloMiniGames
                     }
                 });
             }
+        }
+
+        private IEnumerator ShowAnswer(Image target, TMPro.TMP_Text label, Color color)
+        {
+            yield return PuzzleFeedback.Tween(.22f, t =>
+            {
+                target.color = Color.Lerp(pale, color, t);
+                label.color = Color.Lerp(ink, Color.white, t);
+            });
+        }
+
+        private IEnumerator RevealExplanation(RectTransform card)
+        {
+            var group = card.gameObject.AddComponent<CanvasGroup>();
+            yield return PuzzleFeedback.Tween(.22f, t =>
+            {
+                group.alpha = t;
+                card.localScale = Vector3.one * Mathf.Lerp(.97f, 1, t);
+            });
         }
     }
 }

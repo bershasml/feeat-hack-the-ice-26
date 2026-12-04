@@ -27,6 +27,10 @@ namespace Ulybograd.Features.MiniGames.Memory
         [SerializeField] private Sprite cardBack;
         private Image[] cardIcons;
         private bool victoryHandled;
+        private bool[] openFaces, matchedFaces;
+        private Coroutine[] cardAnimations;
+        private Image victoryLupik;
+        private GameObject rulesOverlay;
 
         private static readonly Color ClosedColor = BureauStyle.Mint;
         private static readonly Color OpenColor = BureauStyle.Cream;
@@ -63,7 +67,10 @@ namespace Ulybograd.Features.MiniGames.Memory
                     child.SetAsFirstSibling();
                 }
             }
+            CreateVictoryPortrait();
             NewGame();
+            rulesOverlay = PuzzleRules.Show(safe, resultText.font, cardPrefab.image.sprite, "Memory", "Архив улик",
+                "Открой две карточки. Одинаковые предметы остаются на поле. Найди все шесть пар.");
         }
 
         public void NewGame()
@@ -79,14 +86,19 @@ namespace Ulybograd.Features.MiniGames.Memory
             }
 
             resultText.text = "";
-
-            Refresh();
+            resultText.rectTransform.localScale = Vector3.one;
+            victoryLupik.gameObject.SetActive(false);
+            PuzzleFeedback.For(this).Stop();
+            Refresh(false);
         }
 
         private void CreateBoard()
         {
             buttons = new Button[game.CardCount];
             cardIcons = new Image[game.CardCount];
+            openFaces = new bool[game.CardCount];
+            matchedFaces = new bool[game.CardCount];
+            cardAnimations = new Coroutine[game.CardCount];
 
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -116,12 +128,19 @@ namespace Ulybograd.Features.MiniGames.Memory
 
         private void SelectCard(int index)
         {
-            if (!game.TryOpen(index))
+            int previousPairs = game.FoundPairs;
+            if ((rulesOverlay != null && rulesOverlay.activeSelf) || !game.TryOpen(index))
             {
                 return;
             }
 
-            Refresh();
+            Refresh(true);
+            bool found = game.FoundPairs > previousPairs;
+            PuzzleFeedback.For(this).Play(game.IsWon ? 4 : found ? 2 : 0);
+            if (found)
+            {
+                PuzzleFeedback.Buzz();
+            }
 
             if (game.IsWon)
             {
@@ -140,38 +159,93 @@ namespace Ulybograd.Features.MiniGames.Memory
 
             game.CloseUnmatched();
 
-            Refresh();
+            Refresh(true);
         }
 
-        private void Refresh()
+        private void Refresh(bool animate)
         {
             for (int i = 0; i < buttons.Length; i++)
             {
-                Button button = buttons[i];
-
-                TMP_Text text =
-                    button.GetComponentInChildren<TMP_Text>();
-
                 bool open = game.IsOpen(i);
                 bool matched = game.IsMatched(i);
-
-                Sprite sprite = open
-                    ? itemSprites != null && game.GetCard(i) < itemSprites.Length ? itemSprites[game.GetCard(i)] : null
-                    : cardBack;
-                cardIcons[i].sprite = sprite;
-                cardIcons[i].enabled = sprite != null;
-                text.text = sprite != null ? "" : open ? (game.GetCard(i) + 1).ToString() : "?";
-                text.color = BureauStyle.Ink;
-                button.image.color = matched ? MatchedColor : open ? OpenColor : ClosedColor;
-
-                button.interactable =
-                    !open && !game.IsWaiting && !game.IsWon;
+                buttons[i].interactable = !open && !game.IsWaiting && !game.IsWon;
+                bool flip = openFaces[i] != open;
+                bool celebrate = matched && !matchedFaces[i];
+                openFaces[i] = open;
+                matchedFaces[i] = matched;
+                if (animate && !PuzzleFeedback.ReducedMotion && (flip || celebrate))
+                {
+                    if (cardAnimations[i] != null)
+                    {
+                        StopCoroutine(cardAnimations[i]);
+                    }
+                    cardAnimations[i] = StartCoroutine(AnimateCard(i, flip, celebrate));
+                }
+                else if (!animate || PuzzleFeedback.ReducedMotion)
+                {
+                    PaintCard(i);
+                    buttons[i].transform.localScale = Vector3.one;
+                    cardAnimations[i] = null;
+                }
             }
 
             progressText.text =
                 $"Пары  {game.FoundPairs}/{game.PairCount}";
 
             attemptsText.text = $"Попытки  {game.Attempts}";
+        }
+
+        private void PaintCard(int index)
+        {
+            Button button = buttons[index];
+            bool open = game.IsOpen(index), matched = game.IsMatched(index);
+            Sprite sprite = open
+                ? itemSprites != null && game.GetCard(index) < itemSprites.Length ? itemSprites[game.GetCard(index)] : null
+                : cardBack;
+            cardIcons[index].sprite = sprite;
+            cardIcons[index].enabled = sprite != null;
+            var text = button.GetComponentInChildren<TMP_Text>();
+            text.text = sprite != null ? "" : open ? (game.GetCard(index) + 1).ToString() : "?";
+            text.color = BureauStyle.Ink;
+            button.image.color = matched ? MatchedColor : open ? OpenColor : ClosedColor;
+        }
+
+        private IEnumerator AnimateCard(int index, bool flip, bool celebrate)
+        {
+            var rect = buttons[index].transform;
+            if (flip)
+            {
+                float start = rect.localScale.x;
+                yield return PuzzleFeedback.Tween(.075f, t => rect.localScale = new Vector3(Mathf.Lerp(start, .06f, t), 1, 1));
+            }
+            PaintCard(index);
+            if (flip)
+            {
+                yield return PuzzleFeedback.Tween(.09f, t => rect.localScale = new Vector3(Mathf.Lerp(.06f, 1, t), 1, 1));
+            }
+            if (celebrate)
+            {
+                yield return PuzzleFeedback.Tween(.24f, t =>
+                {
+                    float pulse = Mathf.Sin(t * Mathf.PI);
+                    rect.localScale = Vector3.one * (1 + pulse * .12f);
+                    buttons[index].image.color = Color.Lerp(MatchedColor, Color.white, pulse * .62f);
+                });
+            }
+            cardAnimations[index] = null;
+        }
+
+        private void CreateVictoryPortrait()
+        {
+            victoryLupik = new GameObject("VictoryLupik", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            var rect = victoryLupik.rectTransform;
+            rect.SetParent(resultText.rectTransform, false);
+            rect.anchorMin = new Vector2(0, 0);
+            rect.anchorMax = new Vector2(.18f, 1);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            victoryLupik.sprite = BureauStyle.Art("lupik-happy");
+            victoryLupik.preserveAspect = true;
+            victoryLupik.raycastTarget = false;
         }
 
         private void HandleVictory()
@@ -182,6 +256,12 @@ namespace Ulybograd.Features.MiniGames.Memory
             }
             victoryHandled = true;
             resultText.text = "Все пары найдены!";
+            victoryLupik.gameObject.SetActive(true);
+            StartCoroutine(PuzzleFeedback.Tween(.42f, t =>
+            {
+                resultText.rectTransform.localScale = Vector3.one * (.85f + t * .15f);
+                victoryLupik.color = new Color(1, 1, 1, t);
+            }));
 
             GameManager manager = GameManager.Instance;
 
