@@ -1384,6 +1384,7 @@ namespace DeloUlybki.Editor
             var gameProperties = new SerializedObject(gamePanel);
             gameProperties.FindProperty("regularFont").objectReferenceValue = regular;
             gameProperties.FindProperty("boldFont").objectReferenceValue = bold;
+            gameProperties.FindProperty("brandFont").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontScriptAsset);
             gameProperties.FindProperty("buttonShape").objectReferenceValue = _roundSmallFill;
             gameProperties.ApplyModifiedPropertiesWithoutUndo();
             panelGo.SetActive(false);

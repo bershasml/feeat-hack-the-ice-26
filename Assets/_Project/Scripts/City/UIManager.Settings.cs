@@ -123,6 +123,14 @@ namespace DeloUlybki.City
             AudioListener.volume = SettingsPrefs.Volume;
         }
 
+        private void ReplayOnboarding()
+        {
+            onboardingStep = OnboardingStep.Welcome;
+            if (view != ScreenView.Home) SetView(ScreenView.Home);
+            scroll.enabled = false;
+            DrawOnboardingStep();
+        }
+
         private float DrawSettings()
         {
             Say(page, 6, 44, "Настройки", 32, true, kit.Ink);
@@ -137,7 +145,7 @@ namespace DeloUlybki.City
             y = Section("Обучение", y, card =>
             {
                 var row = RowItem(card, 0, "nav_home", "Пройти обучение заново", "Лупик покажет, где что находится", false);
-                RowLink(row, 56, () => { editName = false; StartTutorial(); });
+                RowLink(row, 56, () => { editName = false; ReplayOnboarding(); });
                 var hints = RowItem(card, 56, null, "Подсказки Лупика", "Советы на главной и в зданиях", true);
                 Switch(hints, 16, 14, GuideEnabled, value =>
                 {

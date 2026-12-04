@@ -68,7 +68,7 @@ namespace DeloUlybki.City
         {
             var notifications = game.Notifications;
             if (notifications.PendingRoute == NotificationRoute.None ||
-                view == ScreenView.Onboarding || transitions.Busy || unsavedResult != null)
+                OnboardingActive || transitions.Busy || unsavedResult != null)
             {
                 return;
             }

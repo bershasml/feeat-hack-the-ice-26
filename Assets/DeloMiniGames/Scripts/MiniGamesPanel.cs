@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using DeloUlybki.UI.Components;
 using TMPro;
 using UnityEngine;
@@ -31,9 +30,8 @@ namespace DeloMiniGames
 
         private readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
         private readonly Color ink = BureauStyle.Ink;
-        private readonly Color cream = BureauStyle.Cream;
         private readonly Color green = BureauStyle.Button;
-        private readonly Color boardGreen = new Color32(52, 99, 82, 255);
+        private readonly Color boardGreen = new Color32(202, 213, 200, 255);
         private readonly Color pale = BureauStyle.Mint;
         private RectTransform root;
         private MiniGameKind kind;
@@ -92,6 +90,7 @@ namespace DeloMiniGames
                 word.Open(word.DailyIndex);
             }
             Draw();
+            ShowPuzzleRules();
             if (kind == MiniGameKind.Word && word.Won && !string.IsNullOrEmpty(taskId))
                 Report(word.Current.id);
         }
@@ -216,13 +215,14 @@ namespace DeloMiniGames
         }
         private void ClearRoot()
         {
+            StopAllCoroutines();
             StopMatchView();
+            rulesOverlay = null;
             if (root == null) return;
             root.gameObject.SetActive(false); Destroy(root.gameObject); root = null;
         }
         private void OnDestroy()
         {
-            DestroyMatchSounds();
             foreach (Sprite sprite in sprites.Values) if (sprite != null) Destroy(sprite);
         }
         private void Draw()
@@ -232,10 +232,8 @@ namespace DeloMiniGames
             var fitter = root.gameObject.AddComponent<AspectRatioFitter>();
             fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fitter.aspectRatio = 1080f / 1920f;
-            Fill(root, cream);
-            var logo = Fill(Box(root, "BureauLogo", .04f, .009f, .34f, .06f), Color.white);
-            logo.sprite = BureauStyle.Art("bureau-logo");
-            logo.preserveAspect = true;
+            Fill(root, Paper);
+            DrawPuzzleHeader();
             ButtonAt("Закрыть", .72f, .014f, .24f, .05f, RequestClose, false);
             switch (kind)
             {
@@ -246,138 +244,5 @@ namespace DeloMiniGames
             }
         }
 
-        private void DrawHidden()
-        {
-            var c = hidden.Current;
-            Label(root, c.title, .04f, .073f, .92f, .048f, 47);
-            Label(root, hidden.Returned ? c.ending : c.request, .04f, .125f, .92f, .115f, 34);
-            // 0.92 * 1080 = 0.5175 * 1920: exact square, no letterboxing.
-            RectTransform scene = Box(root, "Cafe", .04f, .245f, .92f, .5175f);
-            Picture(scene, "cafe");
-            foreach (string id in c.targets)
-            {
-                HiddenItem item = hidden.Item(id);
-                bool found = hidden.Found.Contains(id);
-                bool hint = hidden.HintCount > 1 && hidden.NextTarget == id;
-                Color tint = found ? new Color(0.7f, 1f, .4f, .24f) :
-                    hint ? new Color(1f, .9f, .4f, .5f) : Color.clear;
-                RectTransform target = Click(scene, item.id, (item.x - item.w / 2) / 100f,
-                    (item.y - item.h / 2) / 100f, item.w / 100f, item.h / 100f, tint, () =>
-                    {
-                        if (hidden.Find(id)) { status = hidden.Ready ? "Все вещи найдены!" : "Найдено: " + item.name; Draw(); }
-                    });
-                if (found) Label(target, "+", .05f, 0, .9f, 1, 38, Color.white);
-            }
-            Label(root, "Найдено " + hidden.Found.Count + " / " + c.targets.Length, .04f, .768f, .92f, .027f, 29);
-            for (int i = 0; i < c.targets.Length; i++)
-            {
-                string id = c.targets[i]; bool found = hidden.Found.Contains(id);
-                float x = .04f + i * .31f;
-                RectTransform tile = Box(root, "Target " + id, x, .798f, .29f, .095f);
-                Fill(tile, found ? pale : Color.white);
-                Picture(Box(tile, "Thumbnail", .13f, .035f, .74f, .64f), "find_" + id);
-                Label(tile, (found ? "+ " : "") + hidden.Item(id).name, 0, .68f, 1, .31f, 24);
-            }
-            Label(root, status, .04f, .897f, .92f, .039f, 26);
-            string action = hidden.Returned ? "Следующий вызов" : hidden.Ready ? c.returnLabel : "Попросить подсказку";
-            ButtonAt(action, .18f, .94f, .64f, .047f, () =>
-            {
-                if (hidden.Returned)
-                { hidden.Next(); reported = false; status = ""; }
-                else if (hidden.Ready)
-                {
-                    if (hidden.Return()) { status = "Дело закрыто. Вещи возвращены."; Draw(); Report(c.id); return; }
-                }
-                else { HiddenItem item = hidden.Hint(); status = item.tip; }
-                Draw();
-            });
-        }
-
-        private Color MarkColor(LetterMark mark)
-        {
-            if (mark == LetterMark.Correct) return green;
-            if (mark == LetterMark.Present) return new Color32(213, 171, 75, 255);
-            if (mark == LetterMark.Absent) return new Color32(131, 145, 138, 255);
-            return pale;
-        }
-        private void Key(string key)
-        {
-            if (word.Ended) return;
-            if (key == "СТЕР") word.Backspace();
-            else if (key == "ВВОД")
-            {
-                if (!word.Submit()) { status = "Нужно ввести " + word.Current.word.Length + " букв."; Draw(); return; }
-            }
-            else word.Input(key);
-            status = ""; SaveWord(); Draw();
-            if (word.Won) Report(word.Current.id);
-        }
-        private void OpenWord(int index)
-        {
-            word.Open(index); reported = word.Won && string.IsNullOrEmpty(taskId); status = ""; Draw();
-            if (word.Won && !string.IsNullOrEmpty(taskId)) Report(word.Current.id);
-        }
-        private void DrawWord()
-        {
-            var c = word.Current;
-            Label(root, "Шифр бюро · " + (word.Index == word.DailyIndex ? "Дело дня" : "Письмо"), .04f, .078f, .92f, .044f, 40);
-            Picture(Box(root, "Desk", .04f, .13f, .22f, .115f), "desk");
-            Label(root, c.title, .28f, .125f, .68f, .045f, 34, ink, TextAnchor.MiddleLeft);
-            Label(root, word.Ended ? (word.Won ? "Дело раскрыто! " : "Ответ: " + c.word + ". ") + c.end :
-                c.letter, .28f, .167f, .68f, .112f, 31, ink, TextAnchor.MiddleLeft);
-            ButtonAt(word.State.hint ? "Скрыть" : "Подсказка", .04f, .246f, .22f, .045f, () =>
-            { word.State.hint = !word.State.hint; SaveWord(); Draw(); }, false);
-            Label(root, status.Length > 0 ? status : word.State.hint ? c.hint : c.word.Length + " букв · 6 попыток", .04f, .304f, .92f, .038f, 28);
-            int len = c.word.Length;
-            float cellW = .128f, cellH = .054f, startX = (1f - len * cellW) / 2f;
-            var known = new Dictionary<char, LetterMark>();
-            for (int row = 0; row < 6; row++)
-            {
-                bool submitted = row < word.State.guesses.Count;
-                string text = submitted ? word.State.guesses[row] : row == word.State.guesses.Count ? word.State.input : "";
-                LetterMark[] marks = submitted ? WordGame.Grade(text, c.word) : new LetterMark[len];
-                for (int col = 0; col < len; col++)
-                {
-                    LetterMark mark = marks[col];
-                    string letter = col < text.Length ? text[col].ToString() : "";
-                    RectTransform tile = Box(root, "Letter", startX + col * cellW, .35f + row * cellH,
-                        cellW - .008f, cellH - .004f);
-                    Fill(tile, MarkColor(mark));
-                    Label(tile, letter, 0, 0, 1, 1, 48, mark == LetterMark.Correct || mark == LetterMark.Absent ? Color.white : ink);
-                    if (mark != LetterMark.Unused)
-                    {
-                        Label(tile, mark == LetterMark.Correct ? "+" : mark == LetterMark.Present ? "~" : "·", .7f, 0, .28f, .25f, 21);
-                        char ch = text[col]; if (!known.TryGetValue(ch, out LetterMark old) || (int)mark > (int)old) known[ch] = mark;
-                    }
-                }
-            }
-            string[][] keys =
-            {
-                "Й Ц У К Е Н Г Ш Щ".Split(' '),
-                "З Х Ъ Ф Ы В А П".Split(' '),
-                "Р О Л Д Ж Э Я Ч".Split(' '),
-                "С М И Т Ь Б Ю Ё".Split(' ')
-            };
-            for (int r = 0; r < keys.Length; r++)
-            {
-                float width = .96f / keys[r].Length;
-                for (int i = 0; i < keys[r].Length; i++)
-                {
-                    string k = keys[r][i], normalized = WordGame.Normalize(k);
-                    LetterMark mark = normalized.Length == 1 && known.TryGetValue(normalized[0], out LetterMark km) ? km : LetterMark.Unused;
-                    RectTransform key = Click(root, "Key " + k, .02f + i * width, .681f + r * .053f, width - .003f, .05f, MarkColor(mark), () => Key(k));
-                    TMP_Text keyLabel = Label(key, k, 0, 0, 1, 1, k.Length > 1 ? 21 : 28,
-                        mark == LetterMark.Correct || mark == LetterMark.Absent ? Color.white : ink);
-                    keyLabel.textWrappingMode = TextWrappingModes.NoWrap;
-                    keyLabel.fontSizeMin = 9;
-                }
-            }
-            ButtonAt("Ввод", .02f, .891f, .45f, .055f, () => Key("ВВОД"));
-            ButtonAt("Стереть", .53f, .891f, .45f, .055f, () => Key("СТЕР"), false);
-            ButtonAt("Другое письмо", .025f, .95f, .40f, .047f, () => OpenWord(word.Index + 1));
-            ButtonAt("Дело дня", .44f, .95f, .29f, .047f, () => OpenWord(word.DailyIndex), false);
-            ButtonAt("Новая партия", .745f, .95f, .23f, .047f, () =>
-            { word.Reset(); PlayerPrefs.DeleteKey(WordKey(word.Index)); PlayerPrefs.Save(); reported = false; status = ""; Draw(); }, false);
-        }
     }
 }

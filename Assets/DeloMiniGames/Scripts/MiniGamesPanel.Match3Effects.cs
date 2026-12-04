@@ -1,4 +1,5 @@
 using System;
+using DeloUlybki.UI.Components;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -22,27 +23,7 @@ namespace DeloMiniGames
             }
         }
 
-        private static readonly float[][] MatchNotes =
-        {
-            new[] { 520f }, new[] { 280f, 205f }, new[] { 630f, 840f },
-            new[] { 750f, 945f, 1125f }, new[] { 523f, 659f, 784f, 1047f }
-        };
-
-        private IEnumerator MatchTween(float seconds, Action<float> paint)
-        {
-            if (PlayerPrefs.GetInt("delo_ulybki.reduce_motion", 0) != 0)
-            {
-                paint(1);
-                yield break;
-            }
-            for (float elapsed = 0; elapsed < seconds; elapsed += Time.unscaledDeltaTime)
-            {
-                float t = elapsed / seconds;
-                paint(t * t * (3 - 2 * t));
-                yield return null;
-            }
-            paint(1);
-        }
+        private static IEnumerator MatchTween(float seconds, Action<float> paint) => PuzzleFeedback.Tween(seconds, paint);
 
         private List<MatchParticle> SpawnMatchParticles(int[] cells)
         {
@@ -77,97 +58,7 @@ namespace DeloMiniGames
             }
         }
 
-        private static AudioClip MakeMatchTone(int index)
-        {
-            const int rate = 22050;
-            int noteLength = Mathf.RoundToInt(rate * (index == 4 ? .072f : .055f));
-            float[] notes = MatchNotes[index];
-            var samples = new float[noteLength * notes.Length];
-            for (int i = 0; i < samples.Length; i++)
-            {
-                int withinNote = i % noteLength;
-                float progress = (float)withinNote / noteLength;
-                float envelope = Mathf.Min(1, progress * 17f) * (1 - progress) * (1 - progress);
-                float phase = 2 * Mathf.PI * notes[i / noteLength] * withinNote / rate;
-                samples[i] = (Mathf.Sin(phase) + .20f * Mathf.Sin(phase * 2)) * .24f * envelope;
-            }
-            AudioClip clip = AudioClip.Create("Match3 " + index, samples.Length, 1, rate, false);
-            clip.SetData(samples, 0);
-            return clip;
-        }
-
-        private void MatchTone(int index)
-        {
-            if (!MatchSound)
-            {
-                return;
-            }
-            if (matchAudio == null)
-            {
-                matchAudio = gameObject.AddComponent<AudioSource>();
-                matchAudio.playOnAwake = false;
-                matchClips = new AudioClip[MatchNotes.Length];
-            }
-            if (matchClips[index] == null)
-            {
-                matchClips[index] = MakeMatchTone(index);
-            }
-            matchAudio.PlayOneShot(matchClips[index]);
-        }
-
-        private void DestroyMatchSounds()
-        {
-            if (matchClips == null)
-            {
-                return;
-            }
-            foreach (AudioClip clip in matchClips)
-            {
-                if (clip != null)
-                {
-                    Destroy(clip);
-                }
-            }
-        }
-
-        private void MatchBuzz()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (!MatchHaptics)
-            {
-                return;
-            }
-            try
-            {
-                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-                activity?.Call("runOnUiThread", new AndroidJavaRunnable(PlayMatchHapticOnUi));
-            }
-            catch (AndroidJavaException exception)
-            {
-                Debug.LogWarning(exception.Message);
-            }
-#endif
-        }
-
-#if UNITY_ANDROID && !UNITY_EDITOR
-        private static void PlayMatchHapticOnUi()
-        {
-            try
-            {
-                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-                using var window = activity?.Call<AndroidJavaObject>("getWindow");
-                using var view = window?.Call<AndroidJavaObject>("getDecorView");
-                using var feedback = new AndroidJavaClass("android.view.HapticFeedbackConstants");
-                view?.Call<bool>("performHapticFeedback", feedback.GetStatic<int>("CLOCK_TICK"));
-            }
-            catch (AndroidJavaException exception)
-            {
-                Debug.LogWarning(exception.Message);
-            }
-        }
-#endif
+        private void MatchTone(int index) => PuzzleFeedback.For(this).Play(index);
+        private static void MatchBuzz() => PuzzleFeedback.Buzz();
     }
 }
-

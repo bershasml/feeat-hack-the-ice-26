@@ -1,4 +1,5 @@
 using System;
+using DeloUlybki.UI.Components;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -11,8 +12,6 @@ namespace DeloMiniGames
     public sealed partial class MiniGamesPanel
     {
         private const int Side = Match3Game.Size;
-        private const string SoundKey = "delo_ulybki.match3_sound";
-        private const string HapticsKey = "delo_ulybki.match3_haptics";
         private static readonly string[] MatchArt = { "card", "wallet", "receipt", "coffee", "bag", "smile", "smile" };
         private static readonly Color HintColor = new Color32(190, 151, 64, 255);
         private static readonly Color SelectedColor = new Color32(112, 152, 82, 255);
@@ -24,50 +23,49 @@ namespace DeloMiniGames
         private Button[] matchHits;
         private int[] matchHint = Array.Empty<int>();
         private TMP_Text matchStatus, matchScore, matchMoves, matchCoffee, matchBags, matchSoundLabel, matchHapticsLabel;
-        private Image matchProgress;
+        private Image matchProgress, matchLupik;
         private Button matchHelp, matchRestart;
         private Coroutine matchAnimation;
         private bool matchBusy;
         private float matchLastInput;
-        private AudioSource matchAudio;
-        private AudioClip[] matchClips;
-
-        private bool MatchSound => PlayerPrefs.GetInt(SoundKey, 1) != 0;
-        private bool MatchHaptics => PlayerPrefs.GetInt(HapticsKey, 1) != 0;
-
         private void DrawMatch()
         {
-            Label(root, "Витрина", .04f, .068f, .92f, .051f, 51);
-            Picture(Box(root, "Cafe", .04f, .129f, .26f, .12f), "cafe");
+            Label(root, shopOrder ? "ЗАДАНИЕ МАГАЗИНА" : "ЗАДАНИЕ КАФЕ", .055f, .086f, .89f, .024f, 24, Muted, TextAnchor.MiddleLeft);
+            Label(root, "Витрина", .055f, .111f, .89f, .05f, 58, ink, TextAnchor.MiddleLeft);
             Label(root, shopOrder ? "Собери заказ для витрины" : "Собери кофе и пакеты для гостей",
-                .325f, .13f, .63f, .063f, 33, ink, TextAnchor.MiddleLeft);
-            matchSoundLabel = ButtonAt("", .315f, .201f, .30f, .04f, () =>
+                .055f, .16f, .89f, .043f, 29, Muted, TextAnchor.MiddleLeft);
+            PaperCard(root, "OrderGoals", .05f, .21f, .90f, .107f, Card);
+            Label(root, "ОСТАЛОСЬ СОБРАТЬ", .085f, .218f, .50f, .025f, 23, green, TextAnchor.MiddleLeft);
+            Rounded(Box(root, "MovesPill", .665f, .225f, .25f, .078f), SoftGreen);
+            Label(root, "ХОДЫ", .69f, .23f, .20f, .022f, 23, Muted);
+            matchSoundLabel = ButtonAt("", .054f, .323f, .27f, .036f, () =>
             {
-                PlayerPrefs.SetInt(SoundKey, MatchSound ? 0 : 1);
+                PlayerPrefs.SetInt(PuzzleFeedback.SoundKey, PuzzleFeedback.Sound ? 0 : 1);
                 PlayerPrefs.Save();
                 MatchPreferences();
             }, false).GetComponentInChildren<TMP_Text>();
 #if UNITY_ANDROID && !UNITY_EDITOR
-            matchHapticsLabel = ButtonAt("", .64f, .201f, .32f, .04f, () =>
+            matchHapticsLabel = ButtonAt("", .340f, .323f, .28f, .036f, () =>
             {
-                PlayerPrefs.SetInt(HapticsKey, MatchHaptics ? 0 : 1);
+                PlayerPrefs.SetInt(PuzzleFeedback.HapticsKey, PuzzleFeedback.Haptics ? 0 : 1);
                 PlayerPrefs.Save();
                 MatchPreferences();
             }, false).GetComponentInChildren<TMP_Text>();
 #endif
             MatchPreferences();
-            Picture(Box(root, "Coffee", .065f, .254f, .10f, .047f), "tile_coffee");
-            matchCoffee = Label(root, "", .17f, .254f, .12f, .047f, 37);
-            Picture(Box(root, "Bag", .305f, .254f, .10f, .047f), "tile_bag");
-            matchBags = Label(root, "", .41f, .254f, .12f, .047f, 37);
-            matchMoves = Label(root, "", .575f, .254f, .385f, .047f, 32);
-            matchScore = Label(root, "", .04f, .308f, .32f, .035f, 29);
+            Picture(Box(root, "Coffee", .085f, .250f, .11f, .054f), "tile_coffee");
+            matchCoffee = Label(root, "", .20f, .252f, .11f, .049f, 37);
+            Picture(Box(root, "Bag", .34f, .250f, .11f, .054f), "tile_bag");
+            matchBags = Label(root, "", .46f, .252f, .11f, .049f, 37);
+            matchMoves = Label(root, "", .70f, .252f, .18f, .047f, 48);
+            matchScore = Label(root, "", .65f, .323f, .30f, .036f, 27);
 
-            RectTransform progress = Box(root, "OrderProgress", .38f, .317f, .57f, .021f);
-            Fill(progress, pale);
+            RectTransform progress = Box(root, "OrderProgress", .33f, .891f, .60f, .012f);
+            Label(root, "Прогресс заказа", .065f, .879f, .255f, .035f, 25, green, TextAnchor.MiddleLeft);
+            Rounded(progress, SoftGreen);
             matchProgress = Fill(Box(progress, "Fill", 0, 0, 1, 1), green);
-            Fill(Box(root, "BoardBorder", .025f, .356f, .95f, .536f), green);
-            matchGrid = Box(root, "Board", .04f, .365f, .92f, .5175f);
+            PaperCard(root, "BoardBorder", .05f, .366f, .90f, .509f, new Color32(232, 230, 218, 255));
+            matchGrid = Box(root, "Board", .07f, .378f, .86f, .48375f);
             matchGrid.gameObject.AddComponent<RectMask2D>();
             matchSlots = new Image[Side * Side];
             matchTiles = new Image[Side * Side];
@@ -76,7 +74,7 @@ namespace DeloMiniGames
             {
                 RectTransform slot = Box(matchGrid, "Slot " + i, 0, 0, 0, 0);
                 SetCell(slot, i % Side, i / Side, .035f);
-                matchSlots[i] = Fill(slot, boardGreen);
+                matchSlots[i] = Rounded(slot, boardGreen);
             }
             matchLayer = Box(matchGrid, "Pieces", 0, 0, 1, 1);
             for (int i = 0; i < matchTiles.Length; i++)
@@ -93,9 +91,10 @@ namespace DeloMiniGames
                 matchHits[i].transition = Selectable.Transition.None;
                 target.gameObject.AddComponent<Match3Swipe>().Bind(matchGrid, MatchCanPlay, delta => SwipeMatchTile(cell, delta));
             }
-            matchStatus = Label(root, "Смахни фишку или нажми две соседние", .04f, .889f, .92f, .05f, 28);
-            matchHelp = ButtonAt("Подсказка", .04f, .944f, .43f, .047f, ShowMatchHint, false);
-            matchRestart = ButtonAt("Новая игра", .53f, .944f, .43f, .047f, RestartMatch);
+            matchLupik = Lupik(root, .05f, .908f, .084f, .047f, "thinking");
+            matchStatus = Label(root, "Смахни фишку или нажми две соседние", .15f, .911f, .80f, .038f, 25, ink, TextAnchor.MiddleLeft);
+            matchHelp = ButtonAt("Подсказка", .05f, .954f, .43f, .044f, ShowMatchHint, false);
+            matchRestart = ButtonAt("Новая игра", .52f, .954f, .43f, .044f, RestartMatch);
             matchHint = Array.Empty<int>();
             matchLastInput = Time.unscaledTime;
             UpdateMatchCounters(match.Coffee, match.Bags, match.Score, (match.Goal - match.Coffee - match.Bags) / (float)match.Goal);
@@ -125,10 +124,10 @@ namespace DeloMiniGames
 
         private void MatchPreferences()
         {
-            matchSoundLabel.text = MatchSound ? "Звук: вкл." : "Звук: выкл.";
+            matchSoundLabel.text = PuzzleFeedback.Sound ? "Звук: вкл." : "Звук: выкл.";
             if (matchHapticsLabel != null)
             {
-                matchHapticsLabel.text = MatchHaptics ? "Вибро: вкл." : "Вибро: выкл.";
+                matchHapticsLabel.text = PuzzleFeedback.Haptics ? "Вибро: вкл." : "Вибро: выкл.";
             }
         }
 
@@ -142,7 +141,7 @@ namespace DeloMiniGames
         }
 
         private bool MatchCanPlay() =>
-            isActiveAndEnabled && kind == MiniGameKind.Match3 && matchGrid != null && !matchBusy && !match.Won && !match.Lost;
+            isActiveAndEnabled && kind == MiniGameKind.Match3 && !RulesOpen && matchGrid != null && !matchBusy && !match.Won && !match.Lost;
 
         private void PressMatchTile(int cell)
         {
@@ -231,8 +230,10 @@ namespace DeloMiniGames
                 matchStatus.text = "Витрина перемешивается";
                 yield return AnimateMatchShuffle();
             }
-            matchStatus.text = message;
-            matchMoves.text = "Ходы: " + match.MovesLeft;
+            matchStatus.text = message.Length > 0 ? message : "Собирай фишки для заказа";
+            SetMood(matchLupik, match.Won ? "happy" : match.Lost ? "thinking" : move.Accepted ? "confident" : "surprised");
+            matchMoves.text = match.MovesLeft.ToString();
+            matchMoves.color = match.MovesLeft <= 4 ? ErrorColor : green;
             if (match.Won || match.Lost)
             {
                 yield return ShowMatchResult(reward);
@@ -376,7 +377,8 @@ namespace DeloMiniGames
         {
             matchCoffee.text = coffee.ToString();
             matchBags.text = bags.ToString();
-            matchMoves.text = "Ходы: " + match.MovesLeft;
+            matchMoves.text = match.MovesLeft.ToString();
+            matchMoves.color = match.MovesLeft <= 4 ? ErrorColor : green;
             matchScore.text = "Очки: " + score;
             matchProgress.rectTransform.anchorMax = new Vector2(progress, 1);
         }
@@ -410,6 +412,7 @@ namespace DeloMiniGames
                 return;
             }
 
+            SetMood(matchLupik, "confident");
             matchHint = match.Hint();
             if (matchHint.Length == 0 && match.ShuffleIfStuck())
             {
@@ -442,10 +445,7 @@ namespace DeloMiniGames
             }
             matchBusy = false;
             matchGrid = null;
-            if (matchAudio != null)
-            {
-                matchAudio.Stop();
-            }
+            GetComponent<PuzzleFeedback>()?.Stop();
         }
     }
 }
