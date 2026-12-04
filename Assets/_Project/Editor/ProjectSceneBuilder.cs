@@ -587,13 +587,13 @@ namespace DeloUlybki.Editor
 
             TextMeshProUGUI body = CreateText(
                 "Body", panel.transform,
-                "Плати улыбкой — и получай кешбэк.\nБез карт и наличных: только улыбка и пара секунд.",
+                "Попробуй оплату улыбкой в деморежиме.\nПлатежи и банковские бонусы эмулируются.",
                 14f, GrayText, TextAlignmentOptions.Center, regular);
             body.lineSpacing = 4f;
             SetTopLeft(body.rectTransform, 30f, 532f, 330f, 58f);
 
             Button next = CreateButton(
-                "NextButton", panel.transform, "Узнать, что это работает",
+                "NextButton", panel.transform, "Узнать, как это работает",
                 Green, Color.clear, 0f, Cream, 17f, bold, FontStyles.Bold, true);
             SetTopLeft(next.GetComponent<RectTransform>(), 24f, 620f, 342f, 58f);
 
@@ -631,12 +631,12 @@ namespace DeloUlybki.Editor
                 TextAlignmentOptions.Left, regular);
             SetTopLeft(subtitle.rectTransform, 24f, 222f, 342f, 20f);
 
-            CreateStepCard(panel.transform, 0, 252f, "Привяжите оплату улыбкой",
-                "Добавьте карту в приложении СберБанк Онлайн", regular, bold);
-            CreateStepCard(panel.transform, 1, 340f, "Платите улыбкой",
-                "На кассе выберите оплату улыбкой и улыбнитесь", regular, bold);
-            CreateStepCard(panel.transform, 2, 428f, "Получайте кешбэк",
-                "Бонусы возвращаются на карту автоматически", regular, bold);
+            CreateStepCard(panel.transform, 0, 252f, "Подключите демооплату",
+                "Откройте условия в разделе «Бонусы»", regular, bold);
+            CreateStepCard(panel.transform, 1, 340f, "Отмечайте дни оплаты",
+                "Сделайте демооплату в разные дни", regular, bold);
+            CreateStepCard(panel.transform, 2, 428f, "Получайте награду",
+                "Тестовые бонусы доступны после выполнения условий", regular, bold);
 
             Button done = CreateButton(
                 "DoneButton", panel.transform, "Понятно",
@@ -733,7 +733,7 @@ namespace DeloUlybki.Editor
             SetTopLeft(title.rectTransform, 24f, 118f, 342f, 42f);
 
             TextMeshProUGUI phone = CreateText(
-                "Phone", panel.transform, "Отправили на ваш номер", 14f, GrayText,
+                "Phone", panel.transform, "Демо: СМС не отправляется", 14f, GrayText,
                 TextAlignmentOptions.Left, regular);
             SetTopLeft(phone.rectTransform, 24f, 164f, 342f, 22f);
 
@@ -998,7 +998,7 @@ namespace DeloUlybki.Editor
             Stretch(sberMarkText.rectTransform);
 
             TextMeshProUGUI sberLabel = CreateText(
-                "SberLabel", sber.transform, "Войти по Sber ID", 16f, DarkGreen,
+                "SberLabel", sber.transform, "Демовход по Sber ID", 16f, DarkGreen,
                 TextAlignmentOptions.MidlineLeft, bold, FontStyles.Bold);
             sberLabel.rectTransform.anchorMin = Vector2.zero;
             sberLabel.rectTransform.anchorMax = Vector2.one;
@@ -1011,13 +1011,13 @@ namespace DeloUlybki.Editor
 
             TextMeshProUGUI legal = CreateText(
                 "Legal", panel.transform,
-                "Продолжая, вы принимаете условия использования\nСбер ID и политику конфиденциальности.",
+                "Это демонстрация входа. Подключения к сервисам Сбера нет.",
                 10.5f, GrayText, TextAlignmentOptions.Center, regular);
             legal.lineSpacing = 2f;
             SetTopLeft(legal.rectTransform, 26f, 716f, 338f, 34f);
 
             TextMeshProUGUI legalHint = CreateText(
-                "LegalHint", panel.transform, "Сбер ID — единый аккаунт для сервисов Сбера и партнёров.",
+                "LegalHint", panel.transform, "Данные профиля сохраняются на этом устройстве.",
                 10.5f, Hex("8FA69B"), TextAlignmentOptions.Center, regular);
             SetTopLeft(legalHint.rectTransform, 26f, 758f, 338f, 18f);
 

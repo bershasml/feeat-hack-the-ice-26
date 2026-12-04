@@ -8,7 +8,13 @@ namespace DeloUlybki.UI.Components
     {
         public const string SoundKey = "delo_ulybki.match3_sound";
         public const string HapticsKey = "delo_ulybki.match3_haptics";
-        public static bool Sound => PlayerPrefs.GetInt(SoundKey, 1) != 0;
+        public static bool Sound => PlayerPrefs.GetInt(SoundKey, PlayerPrefs.GetInt("delo_ulybki.sounds", 1)) != 0;
+
+        public static void SetSound(bool enabled)
+        {
+            PlayerPrefs.SetInt(SoundKey, enabled ? 1 : 0);
+            PlayerPrefs.Save();
+        }
         public static bool Haptics => PlayerPrefs.GetInt(HapticsKey, 1) != 0;
         public static bool ReducedMotion => PlayerPrefs.GetInt("delo_ulybki.reduce_motion", 0) != 0;
 

@@ -20,7 +20,7 @@ namespace DeloUlybki.UI.Screens
         {
             if (GameManager.Instance != null && logoutButton != null)
             {
-                gameObject.AddComponent<UIManager>().SetUp(cityArtwork, logoutButton, Logout, GetDisplayName());
+                gameObject.AddComponent<UIManager>().SetUp(cityArtwork, logoutButton, Logout, GetDisplayName);
                 return;
             }
 
@@ -30,6 +30,10 @@ namespace DeloUlybki.UI.Screens
         private string GetDisplayName()
         {
             string account = app?.Auth?.CurrentEmail;
+            if (account == "demo@sber.ru")
+            {
+                return "детектив";
+            }
             int separator = account?.IndexOf('@') ?? -1;
             return separator > 0 ? account.Substring(0, separator) : "детектив";
         }

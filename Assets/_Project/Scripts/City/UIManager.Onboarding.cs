@@ -15,6 +15,7 @@ namespace DeloUlybki.City
         private readonly Vector3[] tutorialCorners = new Vector3[4];
 
         private OnboardingStep onboardingStep;
+        private bool replayingOnboarding;
         private RectTransform tutorialRoot, tutorialContent, tutorialCard;
         private RectTransform homeLevelCard;
         private Button homeCaseButton;
@@ -55,6 +56,8 @@ namespace DeloUlybki.City
                 return;
             }
 
+            bool wasReplay = replayingOnboarding;
+            replayingOnboarding = false;
             onboardingStep = OnboardingStep.None;
             scroll.enabled = true;
             tutorialRoot.gameObject.SetActive(false);
@@ -66,7 +69,10 @@ namespace DeloUlybki.City
             }
             else
             {
-                SkipGuide();
+                if (!wasReplay)
+                {
+                    SkipGuide();
+                }
                 Refresh();
             }
         }

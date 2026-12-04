@@ -14,8 +14,6 @@ namespace DeloUlybki.UI.Screens
     /// </summary>
     public class SmsScreenController : MonoBehaviour
     {
-        private const string PendingPhoneKey = "delo_ulybki.auth.pending_phone";
-
         [Header("Dependencies")]
         [SerializeField] private AppBootstrap app;
         [SerializeField] private ScreenNavigator navigator;
@@ -66,16 +64,16 @@ namespace DeloUlybki.UI.Screens
         {
             if (phoneText != null)
             {
-                string digits = PlayerPrefs.GetString(PendingPhoneKey, string.Empty);
+                string digits = PlayerPrefs.GetString(RegisterScreenController.PendingPhoneKey, string.Empty);
                 phoneText.text = string.IsNullOrEmpty(digits)
-                    ? "Отправили код на ваш номер"
-                    : "Отправили на " + PhoneMaskInput.Format(digits);
+                    ? "Демо: СМС не отправляется"
+                    : "Демо · " + PhoneMaskInput.Format(digits);
             }
 
             if (codeInput != null) codeInput.SetTextWithoutNotify(string.Empty);
             RenderCode(string.Empty);
             StartResendTimer();
-            SetFeedback(string.Empty);
+            SetFeedback("Подойдут любые шесть цифр. СМС не отправляется.");
         }
 
         private void Update()
@@ -109,8 +107,12 @@ namespace DeloUlybki.UI.Screens
                 return;
             }
 
-            string digits = PlayerPrefs.GetString(PendingPhoneKey, string.Empty);
-            string phone = string.IsNullOrEmpty(digits) ? "79990000000" : digits;
+            string phone = PlayerPrefs.GetString(RegisterScreenController.PendingPhoneKey, string.Empty);
+            if (phone.Length != 11 || phone[1] != '9')
+            {
+                ChangeNumber();
+                return;
+            }
             string password = "smile-" + phone.Substring(Mathf.Max(0, phone.Length - 4));
 
             if (!app.Auth.Register(phone, password))
@@ -119,7 +121,9 @@ namespace DeloUlybki.UI.Screens
                 return;
             }
 
-            SettingsPrefs.PlayerName = PlayerPrefs.GetString("delo_ulybki.auth.pending_name", SettingsPrefs.PlayerName);
+            SettingsPrefs.PlayerName = PlayerPrefs.GetString(RegisterScreenController.PendingNameKey, SettingsPrefs.PlayerName);
+            PlayerPrefs.DeleteKey(RegisterScreenController.PendingNameKey);
+            PlayerPrefs.DeleteKey(RegisterScreenController.PendingPhoneKey);
             PlayerPrefs.Save();
             SetFeedback(string.Empty);
             navigator?.Show(mainScreenId);
@@ -130,7 +134,7 @@ namespace DeloUlybki.UI.Screens
             if (resendSeconds > 0) return;
             if (codeInput != null) codeInput.SetTextWithoutNotify(string.Empty);
             RenderCode(string.Empty);
-            SetFeedback("Новый код отправлен.");
+            SetFeedback("Демо-код обновлён. СМС не отправляется.");
             StartResendTimer();
         }
 

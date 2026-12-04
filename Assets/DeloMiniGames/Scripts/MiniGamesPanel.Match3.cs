@@ -124,8 +124,7 @@ namespace DeloMiniGames
 
             matchSoundLabel = DrawStoneButton("MatchSound", "", .504f, .021f, .171f, .039f, () =>
             {
-                PlayerPrefs.SetInt(PuzzleFeedback.SoundKey, PuzzleFeedback.Sound ? 0 : 1);
-                PlayerPrefs.Save();
+                PuzzleFeedback.SetSound(!PuzzleFeedback.Sound);
                 MatchPreferences();
             }, false, 24).GetComponentInChildren<TMP_Text>();
 #if UNITY_ANDROID && !UNITY_EDITOR

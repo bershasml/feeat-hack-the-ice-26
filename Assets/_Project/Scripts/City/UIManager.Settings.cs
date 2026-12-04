@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using DeloUlybki.UI.Components;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,13 +23,15 @@ namespace DeloUlybki.City
             PlayerPrefs.Save();
         }
 
+        internal static string GetPlayerName(string fallback)
+        {
+            string value = PlayerPrefs.GetString(Prefix + "player_name", "");
+            return string.IsNullOrWhiteSpace(value) ? fallback : value;
+        }
+
         public static string PlayerName
         {
-            get
-            {
-                string value = PlayerPrefs.GetString(Prefix + "player_name", "");
-                return string.IsNullOrWhiteSpace(value) ? "Детектив" : value;
-            }
+            get => GetPlayerName("Детектив");
             set
             {
                 PlayerPrefs.SetString(Prefix + "player_name", value ?? "");
@@ -43,7 +46,11 @@ namespace DeloUlybki.City
         public static bool NotifyDaily { get => GetBool("notify_daily", true); set => SetBool("notify_daily", value); }
         public static bool NotifyRewards { get => GetBool("notify_rewards", true); set => SetBool("notify_rewards", value); }
         public static bool Music { get => GetBool("music", true); set => SetBool("music", value); }
-        public static bool Sounds { get => GetBool("sounds", true); set => SetBool("sounds", value); }
+        public static bool Sounds
+        {
+            get => PuzzleFeedback.Sound;
+            set => PuzzleFeedback.SetSound(value);
+        }
 
         public static float Volume
         {
@@ -111,9 +118,9 @@ namespace DeloUlybki.City
 
         private static readonly string[] FaqAnswers =
         {
-            "Оплата улыбкой — это способ платить, подтверждая покупку лицом. В игре ты тренируешься делать это привычкой, а бонусы за оплату начисляются в приложении Сбер.",
+            "В демоверсии оплаты эмулируются. Игровые награды и тестовые бонусы можно посмотреть в разделе «Бонусы».",
             "За каждое выполненное задание в городе ты получаешь монеты и опыт. Опыт повышает уровень детектива.",
-            "Заходи в игру и выполняй хотя бы одно задание каждый день."
+            "Отмечай демооплату в разные дни. Задания не прибавляют платёжные дни."
         };
 
         // Применяет сохранённые настройки при запуске
@@ -125,8 +132,9 @@ namespace DeloUlybki.City
 
         private void ReplayOnboarding()
         {
+            replayingOnboarding = true;
             onboardingStep = OnboardingStep.Welcome;
-            if (view != ScreenView.Home) SetView(ScreenView.Home);
+            SetView(ScreenView.Home);
             scroll.enabled = false;
             DrawOnboardingStep();
         }
@@ -145,6 +153,7 @@ namespace DeloUlybki.City
             y = Section("Обучение", y, card =>
             {
                 var row = RowItem(card, 0, "nav_home", "Пройти обучение заново", "Лупик покажет, где что находится", false);
+                row.name = "ReplayTutorial";
                 RowLink(row, 56, () => { editName = false; ReplayOnboarding(); });
                 var hints = RowItem(card, 56, null, "Подсказки Лупика", "Советы на главной и в зданиях", true);
                 Switch(hints, 16, 14, GuideEnabled, value =>
@@ -194,7 +203,7 @@ namespace DeloUlybki.City
             Sprite avatar = CityIcons.Art("lupik-profile-avatar");
             if (avatar != null) Pic(avatarRect, avatar, Color.white);
             else Disc(avatarRect, SoftGreen);
-            SayAt(card, 92, 20, 220, 26, SettingsPrefs.PlayerName, 20, true, kit.Ink);
+            SayAt(card, 92, 20, 220, 26, DisplayName, 20, true, kit.Ink).richText = false;
             string phone = PlayerPrefs.GetString(AuthIdKey, "");
             SayAt(card, 92, 48, 220, 20, string.IsNullOrEmpty(phone) ? "Гость" : phone, 13, false, kit.Muted);
 
@@ -205,7 +214,7 @@ namespace DeloUlybki.City
                 kit.Button(edit, "Изменить имя", () =>
                 {
                     editName = true;
-                    nameDraft = SettingsPrefs.PlayerName;
+                    nameDraft = DisplayName;
                     RenderPage();
                 }, false, 14);
                 return y + 40 + 16;
@@ -244,7 +253,7 @@ namespace DeloUlybki.City
             float height = 112f;
             if (showSmileHow)
             {
-                const string steps = "Платишь улыбкой в приложении Сбер, а в игре получаешь за это награды. Сейчас банковские операции эмулируются, поэтому всё безопасно.";
+                const string steps = "После демоподключения отмечай дни с оплатой улыбкой. Условия тестовых бонусов указаны в разделе «Бонусы».";
                 float textHeight = TextHeight(steps, 14, 318);
                 Write(Slot(card, "Steps", height + 4, textHeight, 16, 16), steps, 14, false, BodyText);
                 height += textHeight + 8;
@@ -253,11 +262,7 @@ namespace DeloUlybki.City
             if (!connected)
             {
                 var connect = Slot(card, "Connect", height + 4, 40, 16, 16);
-                kit.Button(connect, "Подключить (демо)", () =>
-                {
-                    if (!game.ConnectSmilePay()) ShowNote("Не удалось подключить. Попробуй ещё раз");
-                    RenderPage();
-                }, true, 14);
+                kit.Button(connect, "Условия и подключение (демо)", OpenSmilePayOffer, true, 14);
                 height += 40 + 16;
             }
             return height;
@@ -276,6 +281,7 @@ namespace DeloUlybki.City
             bool enabled = notifications.Enabled;
             bool allowed = notifications.Allowed;
             var master = RowItem(card, 0, null, "Напоминания от Лупика", "Про серию, дело дня и награды", false);
+            master.name = "ToggleNotifications";
             Switch(master, 16, 14, enabled, value =>
             {
                 notificationMessage = "";
@@ -286,6 +292,7 @@ namespace DeloUlybki.City
             if (enabled && !allowed)
             {
                 var permission = RowItem(card, y, null, "Разрешить в настройках Android", "Без этого уведомления не придут", true);
+                permission.name = "SystemNotificationSettings";
                 RowLink(permission, 56, notifications.OpenSystemSettings);
                 y += 56f;
             }
@@ -293,6 +300,7 @@ namespace DeloUlybki.City
             if (enabled && allowed)
             {
                 var test = RowItem(card, y, null, "Тестовое уведомление", "Проверить, что всё работает", true);
+                test.name = "TestNotification";
                 RowLink(test, 56, () =>
                 {
                     notificationMessage = notifications.SendTest()
@@ -304,6 +312,7 @@ namespace DeloUlybki.City
             }
 
             var widget = RowItem(card, y, null, "Добавить виджет", "Бюро улыбок на домашнем экране", true);
+            widget.name = "PinWidget";
             RowLink(widget, 56, () =>
             {
                 notificationMessage = notifications.RequestPinWidget()

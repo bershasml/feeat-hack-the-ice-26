@@ -13,8 +13,8 @@ namespace DeloUlybki.UI.Screens
     /// </summary>
     public class RegisterScreenController : MonoBehaviour
     {
-        private const string PendingPhoneKey = "delo_ulybki.auth.pending_phone";
-        private const string PendingNameKey = "delo_ulybki.auth.pending_name";
+        internal const string PendingPhoneKey = "delo_ulybki.auth.pending_phone";
+        internal const string PendingNameKey = "delo_ulybki.auth.pending_name";
 
         [Header("Dependencies")]
         [SerializeField] private AppBootstrap app;
@@ -41,7 +41,19 @@ namespace DeloUlybki.UI.Screens
             if (submitButton != null) submitButton.onClick.AddListener(Submit);
             if (backButton != null) backButton.onClick.AddListener(GoBack);
             if (sberButton != null) sberButton.onClick.AddListener(UseSberId);
-            if (createButton != null) createButton.onClick.AddListener(CreateSberId);
+            if (createButton != null)
+            {
+                createButton.onClick.AddListener(CreateSberId);
+                if (navigator != null && navigator.HasScreen(ScreenIds.Login))
+                {
+                    var emailLink = Instantiate(createButton, createButton.transform.parent);
+                    emailLink.name = "EmailLogin";
+                    ((RectTransform)emailLink.transform).anchoredPosition += Vector2.down * 42f;
+                    emailLink.GetComponentInChildren<TMP_Text>().text = "Вход по почте";
+                    emailLink.onClick = new Button.ButtonClickedEvent();
+                    emailLink.onClick.AddListener(() => navigator.Show(ScreenIds.Login));
+                }
+            }
         }
 
         private void OnDestroy()
