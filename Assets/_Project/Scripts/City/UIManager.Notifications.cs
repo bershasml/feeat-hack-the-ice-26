@@ -31,7 +31,7 @@ namespace DeloUlybki.City
             switch (notifications.TakeRoute())
             {
                 case NotificationRoute.Home: Navigate(ScreenView.Home); break;
-                case NotificationRoute.Case: Navigate(ScreenView.Tasks); break;
+                case NotificationRoute.Case: caseDetails = true; Navigate(ScreenView.Tasks); break;
                 case NotificationRoute.Benefit: OpenSmilePayOffer(); break;
                 case NotificationRoute.Puzzles: Navigate(ScreenView.Puzzles); break;
                 case NotificationRoute.Cabinet: OpenCabinet(); break;

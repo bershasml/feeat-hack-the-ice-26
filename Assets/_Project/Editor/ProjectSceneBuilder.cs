@@ -30,7 +30,7 @@ namespace DeloUlybki.Editor
 
         // Меняется при правках генератора: после рекомпиляции сцена
         // пересоберётся сама, без ручного запуска меню.
-        private const string BuilderVersion = "sber-auth-3";
+        private const string BuilderVersion = "sber-auth-6";
         private const string BuilderVersionKey = "DeloUlybki.SceneBuilderVersion";
 
         private const string FontsDir = "Assets/_Project/Fonts";
@@ -78,6 +78,7 @@ namespace DeloUlybki.Editor
         private static Sprite _circleOutline;
         private static Sprite _hill;
         private static Sprite _star;
+        private static Sprite _sparkle;
         private static Sprite _smile;
         private static Sprite _iconArrow;
         private static Sprite _iconPhone;
@@ -489,13 +490,14 @@ namespace DeloUlybki.Editor
         // Welcome
         // ------------------------------------------------------------------
 
+        // Три стартовых экрана по макету Figma (холст 390x844).
         private static void BuildWelcome(GameObject panel, ScreenNavigator navigator, TMP_FontAsset regular, TMP_FontAsset bold, TMP_FontAsset script)
         {
             var controller = panel.AddComponent<WelcomeScreenController>();
 
-            // Мягкие мятные пятна на фоне — как в макете.
+            // Мягкие мятные пятна на фоне.
             Image blobTop = CreateImage(
-                "BlobTop", panel.transform, _hill, new Color(0.78f, 0.93f, 0.85f, 0.55f),
+                "BlobTop", panel.transform, _hill, new Color(0.78f, 0.93f, 0.85f, 0.45f),
                 Image.Type.Simple, false);
             SetTopLeft(blobTop.rectTransform, 205f, -150f, 330f, 330f);
 
@@ -504,44 +506,47 @@ namespace DeloUlybki.Editor
                 Image.Type.Simple, false);
             SetTopLeft(blobBottom.rectTransform, -170f, 660f, 390f, 390f);
 
+            CreateSparkle(panel.transform, "SparkleLeft", -143f, 155f, 36f);
+            CreateSparkle(panel.transform, "SparkleSmall", -171f, 232f, 18f);
+            CreateSparkle(panel.transform, "SparkleBottom", 141f, 720f, 30f);
+
             Image logo = CreateImage(
                 "LogoImage", panel.transform, BureauStyle.Art("bureau-mark"), White,
                 Image.Type.Simple, false);
             logo.preserveAspect = true;
-            SetTopCenter(logo.rectTransform, 0f, 72f, 88f, 88f);
+            SetTopCenter(logo.rectTransform, 0f, 70f, 126f, 122f);
 
             TextMeshProUGUI logoText = CreateText(
-                "LogoText", panel.transform, "БЮРО\nУЛЫБОК", 31f, Hex("19412E"),
+                "LogoText", panel.transform, "БЮРО\nУЛЫБОК", 36f, Hex("19412E"),
                 TextAlignmentOptions.Center, script);
             logoText.lineSpacing = -8f;
-            SetTopCenter(logoText.rectTransform, 0f, 164f, 280f, 78f);
+            SetTopCenter(logoText.rectTransform, 0f, 192f, 300f, 88f);
 
-            // Пилюля-приветствие.
+            // «Хвостик» реплики рисуем раньше пилюли: видна только нижняя половина ромба.
+            Image tail = CreateImage("HelloTail", panel.transform, null, White, Image.Type.Simple, false);
+            SetTopCenter(tail.rectTransform, 0f, 0f, 14f, 14f);
+            tail.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            tail.rectTransform.anchoredPosition = new Vector2(0f, -353f);
+            tail.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
             GameObject hello = CreateRoundedBox(
-                "HelloPill", panel.transform, _pillFill, _pillOutline1, White, LightGreen);
-            SetTopCenter(hello.GetComponent<RectTransform>(), 0f, 258f, 182f, 40f);
+                "HelloPill", panel.transform, _roundSmallFill, _roundSmallOutline1, White, LightGreen);
+            SetTopCenter(hello.GetComponent<RectTransform>(), 0f, 308f, 216f, 45f);
             TextMeshProUGUI helloText = CreateText(
                 "Label", hello.transform, "Привет, я Лупик!", 15f, DarkGreen,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold);
+                TextAlignmentOptions.Center, bold);
             Stretch(helloText.rectTransform, 10f, 10f, 0f, 0f);
             helloText.textWrappingMode = TextWrappingModes.NoWrap;
 
+            // Машущий Лупик из Figma; если файла нет, берётся lupik-happy.
+            Sprite wave = BureauStyle.Art("lupik-wave");
             Image mascot = CreateImage(
-                "Mascot", panel.transform, BureauStyle.Art("lupik-transparent-onboarding"),
+                "Mascot", panel.transform, wave != null ? wave : BureauStyle.Art("lupik-happy"),
                 White, Image.Type.Simple, false);
             mascot.preserveAspect = true;
-            SetTopCenter(mascot.rectTransform, 0f, 306f, 330f, 306f);
+            SetTopCenter(mascot.rectTransform, 0f, 372f, 300f, 256f);
 
-            TextMeshProUGUI caption = CreateText(
-                "Caption", panel.transform, "Я Лупик, детектив Бюро улыбок.\nПомоги вернуть городу улыбки.",
-                14f, GrayText, TextAlignmentOptions.Center, regular);
-            caption.lineSpacing = 4f;
-            SetTopCenter(caption.rectTransform, 0f, 622f, 310f, 48f);
-
-            Button start = CreateButton(
-                "StartButton", panel.transform, "Начать расследование",
-                Green, Color.clear, 0f, Cream, 19f, bold, FontStyles.Bold, true);
-            SetBottomCenter(start.GetComponent<RectTransform>(), 0f, 38f, 330f, 62f);
+            Button start = CreateFigmaButton(panel.transform, "StartButton", "Начать расследование", bold);
 
             var so = new SerializedObject(controller);
             so.FindProperty("navigator").objectReferenceValue = navigator;
@@ -564,43 +569,47 @@ namespace DeloUlybki.Editor
             TMP_FontAsset bold)
         {
             var controller = panel.AddComponent<StoryScreenController>();
-            CreateSberBadge(panel.transform, 24f, 44f, bold);
+            CreateCaseBadge(panel.transform, regular);
 
             TextMeshProUGUI title = CreateText(
-                "Title", panel.transform, "А что, если\nплатить не доставая карту?", 29f, DarkGreen,
-                TextAlignmentOptions.TopLeft, bold, FontStyles.Bold);
+                "Title", panel.transform, "А что, если\nплатить не\nдоставая карту?", 31f, Hex("1F5944"),
+                TextAlignmentOptions.Top, bold, FontStyles.Bold);
             title.lineSpacing = -2f;
-            SetTopLeft(title.rectTransform, 24f, 104f, 342f, 90f);
+            SetTopCenter(title.rectTransform, 0f, 68f, 342f, 128f);
 
-            GameObject hero = CreateRoundedBox(
-                "HeroCard", panel.transform, _roundLargeFill, _roundLargeOutline1, Hex("FFF3E2"), Hex("E8D9C0"));
-            SetTopLeft(hero.GetComponent<RectTransform>(), 24f, 212f, 342f, 300f);
+            Image blobLeft = CreateImage(
+                "MascotBlobLeft", panel.transform, _hill, Hex("E9F4E4"), Image.Type.Simple, false);
+            SetTopCenter(blobLeft.rectTransform, -62f, 236f, 250f, 190f);
+            Image blobRight = CreateImage(
+                "MascotBlobRight", panel.transform, _hill, Hex("E9F4E4"), Image.Type.Simple, false);
+            SetTopCenter(blobRight.rectTransform, 70f, 208f, 230f, 200f);
 
             Image mascot = CreateImage(
-                "Mascot", hero.transform, BureauStyle.Art("lupik-pay"), White,
+                "Mascot", panel.transform, BureauStyle.Art("lupik-pay"), White,
                 Image.Type.Simple, false);
             mascot.preserveAspect = true;
-            Stretch(mascot.rectTransform, 14f, 14f, 8f, 8f);
+            SetTopCenter(mascot.rectTransform, 0f, 205f, 355f, 292f);
 
-            Image sparkle = CreateImage(
-                "Sparkle", hero.transform, _star, Gold, Image.Type.Simple, false);
-            SetTopLeft(sparkle.rectTransform, 16f, 16f, 22f, 22f);
+            GameObject card = CreateRoundedBox(
+                "BonusCard", panel.transform, _roundLargeFill, _roundLargeOutline1, Hex("E4F6E3"), Hex("E4F6E3"));
+            SetTopCenter(card.GetComponent<RectTransform>(), 0f, 520f, 342f, 118f);
+
+            // Слева по макету просто фон карточки и тонкая вертикальная черта.
+            Image cardLine = CreateImage("Divider", card.transform, null, Hex("D5E8D4"), Image.Type.Simple, false);
+            SetTopLeft(cardLine.rectTransform, 108f, 18f, 1f, 86f);
+
+            TextMeshProUGUI cardTitle = CreateText(
+                "Title", card.transform, "Плати улыбкой -\nполучай бонусы", 17f, Hex("1F5944"),
+                TextAlignmentOptions.TopLeft, bold, FontStyles.Bold);
+            SetTopLeft(cardTitle.rectTransform, 124f, 18f, 208f, 48f);
 
             TextMeshProUGUI body = CreateText(
-                "Body", panel.transform,
-                "Попробуй оплату улыбкой в деморежиме.\nПлатежи и банковские бонусы эмулируются.",
-                14f, GrayText, TextAlignmentOptions.Center, regular);
-            body.lineSpacing = 4f;
-            SetTopLeft(body.rectTransform, 30f, 532f, 330f, 58f);
+                "Body", card.transform, "Выполняй игровые задания\nи открывай награды", 12.5f, GrayText,
+                TextAlignmentOptions.TopLeft, regular);
+            SetTopLeft(body.rectTransform, 124f, 70f, 208f, 38f);
 
-            Button next = CreateButton(
-                "NextButton", panel.transform, "Узнать, как это работает",
-                Green, Color.clear, 0f, Cream, 17f, bold, FontStyles.Bold, true);
-            SetTopLeft(next.GetComponent<RectTransform>(), 24f, 620f, 342f, 58f);
-
-            Button skip = CreateLinkButton(
-                "SkipButton", panel.transform, "Позже", 15f, GrayText, bold);
-            SetTopLeft(skip.GetComponent<RectTransform>(), 24f, 692f, 342f, 30f);
+            Button next = CreateFigmaButton(panel.transform, "NextButton", "Узнать, как это работает", bold);
+            Button skip = CreateFigmaLink(panel.transform, "Пропустить", regular);
 
             var so = new SerializedObject(controller);
             so.FindProperty("navigator").objectReferenceValue = navigator;
@@ -619,34 +628,38 @@ namespace DeloUlybki.Editor
             TMP_FontAsset bold)
         {
             var controller = panel.AddComponent<StoryScreenController>();
-            CreateSberBadge(panel.transform, 24f, 44f, bold);
+            CreateCaseBadge(panel.transform, regular);
 
             TextMeshProUGUI title = CreateText(
-                "Title", panel.transform, "Раскрываем\nсекрет оплаты\nулыбкой", 29f, DarkGreen,
+                "Title", panel.transform, "Раскрываем\nсекрет оплаты\nулыбкой!", 28f, Hex("1F5944"),
                 TextAlignmentOptions.TopLeft, bold, FontStyles.Bold);
-            title.lineSpacing = -4f;
-            SetTopLeft(title.rectTransform, 24f, 100f, 342f, 112f);
+            title.lineSpacing = -2f;
+            SetTopCenter(title.rectTransform, 0f, 82f, 342f, 118f);
 
             TextMeshProUGUI subtitle = CreateText(
-                "Subtitle", panel.transform, "Всего три шага:", 14f, GrayText,
-                TextAlignmentOptions.Left, regular);
-            SetTopLeft(subtitle.rectTransform, 24f, 222f, 342f, 20f);
+                "Subtitle", panel.transform, "Всего три шага:", 19f, Hex("1F5944"),
+                TextAlignmentOptions.Left, bold, FontStyles.Bold);
+            SetTopCenter(subtitle.rectTransform, 0f, 225f, 342f, 26f);
 
-            CreateStepCard(panel.transform, 0, 252f, "Подключите демооплату",
-                "Откройте условия в разделе «Бонусы»", regular, bold);
-            CreateStepCard(panel.transform, 1, 340f, "Отмечайте дни оплаты",
-                "Сделайте демооплату в разные дни", regular, bold);
-            CreateStepCard(panel.transform, 2, 428f, "Получайте награду",
-                "Тестовые бонусы доступны после выполнения условий", regular, bold);
+            GameObject steps = CreateRoundedBox(
+                "Steps", panel.transform, _roundLargeFill, _roundLargeOutline1, Hex("E4F6E3"), Hex("E4F6E3"));
+            SetTopCenter(steps.GetComponent<RectTransform>(), 0f, 268f, 342f, 316f);
 
-            Button done = CreateButton(
-                "DoneButton", panel.transform, "Понятно",
-                Green, Color.clear, 0f, Cream, 18f, bold, FontStyles.Bold, true);
-            SetTopLeft(done.GetComponent<RectTransform>(), 24f, 556f, 342f, 58f);
+            CreateStepRow(steps.transform, 0, "Подключи оплату",
+                "Настрой биометрию в Сбербанк Онлайн или через Сбер ID.", regular, bold);
+            CreateStepRow(steps.transform, 1, "Найди подходящий\nтерминал",
+                "На кассе выбери оплату улыбкой.", regular, bold);
+            CreateStepRow(steps.transform, 2, "Посмотри в камеру",
+                "Терминал распознает тебя и подтвердит оплату.", regular, bold);
 
-            Button skip = CreateLinkButton(
-                "SkipButton", panel.transform, "Позже", 15f, GrayText, bold);
-            SetTopLeft(skip.GetComponent<RectTransform>(), 24f, 628f, 342f, 30f);
+            TextMeshProUGUI note = CreateText(
+                "Note", panel.transform,
+                "Оплата доступна на терминалах, которые ее поддерживают. Подключение биометрии происходит через сервисы Сбера, а не внутри игры",
+                10.5f, GrayText, TextAlignmentOptions.TopLeft, regular);
+            SetTopCenter(note.rectTransform, 0f, 600f, 306f, 48f);
+
+            Button done = CreateFigmaButton(panel.transform, "DoneButton", "Перейти к инструкции", bold);
+            Button skip = CreateFigmaLink(panel.transform, "Позже", regular);
 
             var so = new SerializedObject(controller);
             so.FindProperty("navigator").objectReferenceValue = navigator;
@@ -658,58 +671,94 @@ namespace DeloUlybki.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void CreateStepCard(
+        private static void CreateStepRow(
             Transform parent,
-            int number,
-            float top,
+            int index,
             string titleText,
             string bodyText,
             TMP_FontAsset regular,
             TMP_FontAsset bold)
         {
-            GameObject card = CreateRoundedBox(
-                "Step" + (number + 1), parent, _roundLargeFill, _roundLargeOutline1, SoftGreen, Hex("CDEEDD"));
-            SetTopLeft(card.GetComponent<RectTransform>(), 24f, top, 342f, 76f);
+            float top = index * 102f + 3f;
+            CreateArtSlot(parent, "step-" + (index + 1), 12f, top + 10f, 88f);
 
-            GameObject badge = CreateRoundedBox(
-                "Number", card.transform, _circleFill, _circleFill, Green, Green);
-            SetTopLeft(badge.GetComponent<RectTransform>(), 14f, 14f, 32f, 32f);
-            TextMeshProUGUI numberText = CreateText(
-                "Value", badge.transform, (number + 1).ToString(), 15f, White,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold);
-            Stretch(numberText.rectTransform);
+            Image side = CreateImage("Side" + (index + 1), parent, null, Hex("D5E8D4"), Image.Type.Simple, false);
+            SetTopLeft(side.rectTransform, 110f, top + 16f, 1f, 76f);
 
             TextMeshProUGUI title = CreateText(
-                "Title", card.transform, titleText, 14.5f, DarkGreen,
-                TextAlignmentOptions.Left, bold, FontStyles.Bold);
-            SetTopLeft(title.rectTransform, 58f, 12f, 266f, 22f);
+                "Title" + (index + 1), parent, (index + 1) + ". " + titleText, 14f, Hex("1F5944"),
+                TextAlignmentOptions.TopLeft, bold, FontStyles.Bold);
+            SetTopLeft(title.rectTransform, 124f, top + 14f, 206f, 40f);
 
+            // Двухстрочный заголовок сдвигает описание ниже.
+            float bodyTop = titleText.Contains("\n") ? 58f : 44f;
             TextMeshProUGUI body = CreateText(
-                "Body", card.transform, bodyText, 11.5f, GrayText,
+                "Body" + (index + 1), parent, bodyText, 11.5f, GrayText,
                 TextAlignmentOptions.TopLeft, regular);
-            body.lineSpacing = 2f;
-            SetTopLeft(body.rectTransform, 58f, 36f, 266f, 34f);
+            SetTopLeft(body.rectTransform, 124f, top + bodyTop, 200f, 46f);
+
+            if (index < 2)
+            {
+                Image line = CreateImage("Divider" + (index + 1), parent, null, Hex("DCEBD8"), Image.Type.Simple, false);
+                SetTopLeft(line.rectTransform, 12f, top + 103f, 318f, 1f);
+            }
         }
 
-        private static void CreateSberBadge(Transform parent, float x, float y, TMP_FontAsset bold)
+        // Квадрат под картинку: если в Resources/Bureau/Art нет PNG с этим именем, остаётся заглушка.
+        private static void CreateArtSlot(Transform parent, string artName, float x, float y, float size)
         {
-            GameObject badge = CreateRoundedBox(
-                "SberBadge", parent, _pillFill, _pillOutline1, White, Hex("DDE7E0"));
-            SetTopLeft(badge.GetComponent<RectTransform>(), x, y, 84f, 34f);
+            Sprite art = BureauStyle.Art(artName);
+            if (art == null)
+            {
+                GameObject slot = CreateRoundedBox(
+                    artName, parent, _roundSmallFill, _roundSmallOutline1, Hex("D5F1D3"), Hex("D5F1D3"));
+                SetTopLeft(slot.GetComponent<RectTransform>(), x, y, size, size);
+                return;
+            }
 
-            GameObject mark = CreateRoundedBox(
-                "Mark", badge.transform, _circleFill, _circleFill, Green, Green);
-            SetTopLeft(mark.GetComponent<RectTransform>(), 6f, 6f, 22f, 22f);
-            Image markCheck = CreateImage(
-                "Check", mark.transform, BureauStyle.Art("sber-sign"), White,
-                Image.Type.Simple, false);
-            markCheck.preserveAspect = true;
-            Stretch(markCheck.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
+            Image image = CreateImage(artName, parent, art, White, Image.Type.Simple, false);
+            image.preserveAspect = true;
+            SetTopLeft(image.rectTransform, x, y, size, size);
+        }
+
+        // Значок Сбера и «ДЕЛО №001» в левом верхнем углу.
+        private static void CreateCaseBadge(Transform parent, TMP_FontAsset regular)
+        {
+            GameObject badge = NewUI("CaseBadge", parent);
+            SetTopCenter(badge.GetComponent<RectTransform>(), 0f, 20f, 342f, 26f);
+
+            Image sign = CreateImage("Sign", badge.transform, BureauStyle.Art("sber-sign"), Green, Image.Type.Simple, false);
+            sign.preserveAspect = true;
+            SetTopLeft(sign.rectTransform, 6f, 1f, 24f, 24f);
+
+            Image divider = CreateImage("Divider", badge.transform, null, Hex("D5DDD6"), Image.Type.Simple, false);
+            SetTopLeft(divider.rectTransform, 42f, 4f, 1f, 18f);
 
             TextMeshProUGUI label = CreateText(
-                "Label", badge.transform, "СБЕР", 12f, DarkGreen,
-                TextAlignmentOptions.MidlineLeft, bold, FontStyles.Bold);
-            SetTopLeft(label.rectTransform, 34f, 4f, 44f, 26f);
+                "Label", badge.transform, "ДЕЛО №001", 11.5f, GrayText,
+                TextAlignmentOptions.MidlineLeft, regular);
+            SetTopLeft(label.rectTransform, 54f, 0f, 140f, 26f);
+        }
+
+        private static Button CreateFigmaButton(Transform parent, string name, string text, TMP_FontAsset bold)
+        {
+            Button button = CreateButton(
+                name, parent, text, Green, Color.clear, 0f, White, 17f, bold, FontStyles.Bold);
+            SetTopCenter(button.GetComponent<RectTransform>(), 0f, 658f, 342f, 56f);
+            return button;
+        }
+
+        private static Button CreateFigmaLink(Transform parent, string text, TMP_FontAsset regular)
+        {
+            Button link = CreateLinkButton("SkipButton", parent, text, 15f, GrayText, regular);
+            SetTopCenter(link.GetComponent<RectTransform>(), 0f, 726f, 342f, 34f);
+            return link;
+        }
+
+        private static void CreateSparkle(Transform parent, string name, float x, float y, float size)
+        {
+            Image sparkle = CreateImage(name, parent, _sparkle, Hex("BFE3C4"), Image.Type.Simple, false);
+            SetTopCenter(sparkle.rectTransform, x, y, size, size);
         }
 
         private static void BuildSmsScreen(
@@ -1873,6 +1922,7 @@ namespace DeloUlybki.Editor
             _circleOutline = EnsureCircleSprite("ui_circle_outline1", 64, 32f, 1f, force);
             _hill = EnsureCircleSprite("ui_hill", 256, 128f, 0f, force);
             _star = EnsureStarSprite("ui_star", 64, force);
+            _sparkle = EnsureStarSprite("ui_sparkle", 64, force, 4, 0.28f);
             _smile = EnsureSmileSprite("ui_smile", 256, 96, force);
 
             _iconArrow = EnsureIconSprite("icon_arrow", 64, DrawArrowIcon, force);
@@ -1963,7 +2013,7 @@ namespace DeloUlybki.Editor
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
-        private static Sprite EnsureStarSprite(string name, int size, bool force)
+        private static Sprite EnsureStarSprite(string name, int size, bool force, int tips = 5, float innerRatio = 0.42f)
         {
             string path = SpritesDir + "/" + name + ".png";
             if (force || !File.Exists(path))
@@ -1972,12 +2022,12 @@ namespace DeloUlybki.Editor
                 Color32[] pixels = new Color32[size * size];
                 Vector2 center = new Vector2(size * 0.5f, size * 0.5f);
                 float outer = size * 0.46f;
-                float inner = outer * 0.42f;
-                Vector2[] points = new Vector2[10];
+                float inner = outer * innerRatio;
+                Vector2[] points = new Vector2[tips * 2];
 
-                for (int i = 0; i < 10; i++)
+                for (int i = 0; i < points.Length; i++)
                 {
-                    float angle = -Mathf.PI * 0.5f + i * Mathf.PI / 5f;
+                    float angle = -Mathf.PI * 0.5f + i * Mathf.PI / tips;
                     float r = (i % 2 == 0) ? outer : inner;
                     points[i] = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * r;
                 }
@@ -2348,6 +2398,11 @@ namespace DeloUlybki.Editor
             ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/bureau-mark.png", 1024);
             ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/lupik-pay.png", 1024);
             ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/sber-sign.png", 512);
+            // Необязательные картинки из Figma: настраиваются, только если файл добавлен.
+            foreach (string art in new[] { "lupik-wave", "lupik-cases", "case-cover", "step-1", "step-2", "step-3" })
+            {
+                ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/" + art + ".png", 1024);
+            }
         }
 
         private static void ConfigureArtSprite(string path, int maxSize)

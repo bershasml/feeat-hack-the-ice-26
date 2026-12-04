@@ -66,7 +66,8 @@ namespace DeloUlybki.City
             TextAlignmentOptions align = TextAlignmentOptions.Left)
         {
             var label = kit.Text(rect, text, size, bold, color, align);
-            if (bold && (view == ScreenView.Home || view == ScreenView.Benefit))
+            if (bold && (view == ScreenView.Home || view == ScreenView.Benefit ||
+                (view == ScreenView.Tasks && !caseDetails)))
             {
                 label.font = kit.Heading;
             }
@@ -230,7 +231,7 @@ namespace DeloUlybki.City
 
             Say(page, 664, 24, "Твоё бюро", 19, true, CatalogInk);
             var tiles = Slot(page, "Tiles", 695, 80, 15, 16);
-            Tile(tiles, 0, "Мои дела", "nav_cases", SoftGreen, kit.Accent, () => Navigate(ScreenView.Tasks));
+            Tile(tiles, 0, "Мои дела", "nav_cases", SoftGreen, kit.Accent, OpenCaseList);
             Tile(tiles, 1, "Город", "nav_map", new Color32(235, 228, 248, 255), CatalogMuted, () => Navigate(ScreenView.Map));
             Tile(tiles, 2, "Награды", "icon_gift", CatalogGold, Gold, () => OpenBonuses(BonusTab.Game));
             Tile(tiles, 3, "Персонажи", "characters", new Color32(226, 237, 249, 255), new Color32(60, 120, 166, 255), OpenCollection);

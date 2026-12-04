@@ -17,6 +17,8 @@ namespace DeloUlybki.City
                 game.Dialogue.TryStart(game.InvestigationIntro);
             }
             caseMessage = "";
+            if (!caseDetails) page.anchoredPosition = Vector2.zero;
+            caseDetails = true;
             Navigate(ScreenView.Tasks);
         }
 

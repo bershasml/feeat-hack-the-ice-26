@@ -109,7 +109,7 @@ namespace DeloUlybki.City
             ApplyMotionSetting();
 
             continueButton.onClick.AddListener(OpenCase);
-            Find<Button>("CasesTile").onClick.AddListener(() => Navigate(ScreenView.Tasks));
+            Find<Button>("CasesTile").onClick.AddListener(OpenCaseList);
             Find<Button>("RewardsTile").onClick.AddListener(ShowAchievements);
             Find<Button>("ChallengeCard").onClick.AddListener(() => Navigate(ScreenView.Challenges));
             miniGames.CityCompleted += CompleteMiniGame;
@@ -212,6 +212,7 @@ namespace DeloUlybki.City
             if (miniGames.IsOpen) { miniGames.Close(); return; }
             if (view == ScreenView.Settings) { SetView(beforeSettings); return; }
             if (view == ScreenView.Building) { Navigate(ScreenView.Map); return; }
+            if (view == ScreenView.Tasks && caseDetails) { OpenCaseList(); return; }
             if (view != ScreenView.Home) Navigate(ScreenView.Home);
         }
 
@@ -285,7 +286,7 @@ namespace DeloUlybki.City
             nav.SetAsLastSibling();
             // Пять вкладок как на макете: Главная, Дела, Карта, Команда, Профиль
             WireTab(0, "Главная", "nav_home", () => Navigate(ScreenView.Home));
-            WireTab(1, "Дела", "catalog-nav-cases", () => Navigate(ScreenView.Tasks));
+            WireTab(1, "Дела", "catalog-nav-cases", OpenCaseList);
             WireTab(2, "Карта", "catalog-nav-map", () => Navigate(ScreenView.Map));
             WireTab(3, "Бонусы", "bonus-nav", () => OpenBonuses(BonusTab.ForYou));
             WireTab(4, "Профиль", "catalog-nav-profile", () =>
@@ -523,7 +524,8 @@ namespace DeloUlybki.City
                 }
                 if (navPills[i] != null) navPills[i].enabled = i == selected;
             }
-            scroll.viewport.GetComponent<Image>().color = view == ScreenView.Benefit ? CatalogPage : kit.Cream;
+            scroll.viewport.GetComponent<Image>().color = view == ScreenView.Benefit || (view == ScreenView.Tasks && !caseDetails)
+                ? CatalogPage : kit.Cream;
             if (scroll.gameObject.activeSelf) RenderPage();
         }
 
@@ -556,8 +558,11 @@ namespace DeloUlybki.City
 
         private float DrawTasks()
         {
+            if (!caseDetails) return DrawCaseList();
+
             Heading("Мои дела");
-            float y = DrawCase(60f);
+            kit.Button(Row("CaseListBack", 58, 38), "К списку дел", OpenCaseList);
+            float y = DrawCase(106f);
             Label("Задания города", y, 36, 19, true);
             y += 40f;
             foreach (var info in CityLocations.All)
