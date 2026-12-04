@@ -198,11 +198,22 @@ namespace DeloUlybki.City
             if (folder != null) Pic(AtRight(hero, "Art", 12, 14, 124, 124), folder, Color.white);
             var next = GetHomeAction(investigation);
             var go = Slot(hero, "Go", 142, 44, 16, 16);
-            kit.Button(go, next.Label, next.Open, true, 15);
+            string actionLabel = OnboardingActive ? "Начать расследование" : next.Label;
+            homeCaseButton = kit.Button(go, actionLabel, () =>
+            {
+                if (!OnboardingActive)
+                {
+                    next.Open();
+                }
+                else if (onboardingStep == OnboardingStep.Case)
+                {
+                    EndOnboarding(true);
+                }
+            }, true, 15);
             Pic(AtRight(go, "Arrow", 16, 14, 16, 16), CityIcons.Get("icon_chevron"), Color.white);
 
             // Уровень
-            int guideOffset = GuideEnabled && next.Hint.Length > 0 ? 101 : 0;
+            int guideOffset = !OnboardingActive && GuideEnabled && next.Hint.Length > 0 ? 101 : 0;
             if (guideOffset > 0)
             {
                 LupikMood mood = investigation == null ? LupikMood.Thinking :
@@ -210,6 +221,7 @@ namespace DeloUlybki.City
                 DrawLupikTip(400, next.Hint, mood);
             }
             var level = Panel(page, "Level", 404 + guideOffset, 84, Color.white, true);
+            homeLevelCard = level;
             var star = At(level, "StarBox", 14, 16, 52, 52);
             kit.Box(star, GoldFill);
             IconCenter(star, "star_solid", Color.white, 28);

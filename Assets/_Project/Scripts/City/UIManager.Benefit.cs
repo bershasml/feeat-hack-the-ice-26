@@ -3,142 +3,18 @@ using System.Globalization;
 using DeloMiniGames;
 using TMPro;
 using Ulybograd.Core.Services;
-using Ulybograd.Features.MiniGames.Memory;
 using UnityEngine;
 
 namespace DeloUlybki.City
 {
     public sealed partial class UIManager
     {
-        private enum IntroStep { Invite, Detective, Practice, Offer, Connected }
-
-        private IntroStep introStep;
-        private MemoryGame practice;
         private string connectionMessage = "";
-
-        private void EndOnboarding(bool openCase)
-        {
-            if (!game.FinishOnboarding())
-            {
-                connectionMessage = "Не удалось сохранить обучение. Попробуйте ещё раз";
-                Refresh();
-                return;
-            }
-            if (!openCase)
-            {
-                SkipGuide();
-            }
-            connectionMessage = "";
-            SetView(ScreenView.Home);
-            if (openCase)
-            {
-                OpenCase();
-            }
-        }
-
-        private void AdvanceIntro(IntroStep next)
-        {
-            introStep = next;
-            page.anchoredPosition = Vector2.zero;
-            RenderPage();
-        }
-
-        private float DrawOnboarding()
-        {
-            switch (introStep)
-            {
-                case IntroStep.Invite:
-                    Heading("Бюро улыбок");
-                    IntroArt("bureau-logo", 77);
-                    Label("Улыбки исчезают. Городу нужен детектив!", 289, 76, 22, true);
-                    kit.Button(Row("IntroNext", 384, 54), "Вступить в Бюро", () => AdvanceIntro(IntroStep.Detective), true);
-                    return DrawSkip(456);
-                case IntroStep.Detective:
-                    Heading("Знакомься, Лупик");
-                    IntroArt(LupikArt(LupikMood.Confident), 77);
-                    Label("Ты — новый детектив Бюро. Начни с тренировки: найди одинаковые предметы в архиве.", 289, 76, 19);
-                    kit.Button(Row("IntroNext", 384, 54), "Начать бесплатную игру", () =>
-                    {
-                        practice = new MemoryGame(2);
-                        AdvanceIntro(IntroStep.Practice);
-                    }, true);
-                    return DrawSkip(456);
-                case IntroStep.Practice:
-                    return DrawPractice();
-                case IntroStep.Offer:
-                    Heading("Выгода от оплаты улыбкой");
-                    return DrawSkip(DrawOffer(64, true));
-                default:
-                    Heading("Демоподключение готово");
-                    IntroArt("blik", 77);
-                    Label("Теперь можно отмечать дни с демооплатой. Начни расследование, чтобы получить тестовые бонусы.", 289, 84, 18);
-                    kit.Button(Row("IntroCity", 392, 54), "В город и к расследованию", () => EndOnboarding(true), true);
-                    return DrawSkip(462);
-            }
-        }
-
-        private void IntroArt(string name, float y)
-        {
-            var row = Row("Illustration", y, 188);
-            CityUiKit.SpriteIcon(row, CityIcons.Art(name), 8);
-        }
-
-        private float DrawSkip(float y)
-        {
-            kit.Button(Row("SkipIntro", y, 44), "Пропустить и войти в город", () => EndOnboarding(false));
-            if (connectionMessage.Length > 0)
-            {
-                Label(connectionMessage, y + 48, 38, 14);
-            }
-            return y + 90;
-        }
-
-        private float DrawPractice()
-        {
-            Heading("Тренировка детектива");
-            var feedback = Row("PracticeFeedback", 68, 56);
-            Pic(At(feedback, "Lupik", 5, 1, 55, 54),
-                CityIcons.Art(LupikArt(practice.IsWon ? LupikMood.Happy : LupikMood.Thinking)), Color.white);
-            Write(Slot(feedback, "PracticeMessage", 0, 56, 68, 8),
-                practice.IsWon ? "Отлично! Обе пары найдены." : "Открой две пары одинаковых предметов.",
-                17, false, kit.Ink);
-            for (int i = 0; i < practice.CardCount; i++)
-            {
-                int index = i;
-                var row = Row("PracticeRow", 145 + (i / 2) * 122, 108);
-                var card = CityUiKit.Rect("Practice" + i, row);
-                float start = i % 2 * .5f;
-                CityUiKit.RowFraction(card, start, start + .5f, 6);
-                bool open = practice.IsOpen(i);
-                kit.Button(card, "", () =>
-                {
-                    if (practice.TryOpen(index))
-                    {
-                        RenderPage();
-                    }
-                }, !open).interactable = !open && !practice.IsWaiting && !practice.IsWon;
-                string art = open ? (practice.GetCard(i) == 0 ? "case_folder" : "frost") : "welcome-mark";
-                CityUiKit.SpriteIcon(card, CityIcons.Art(art), 18);
-            }
-            if (practice.IsWaiting)
-            {
-                kit.Button(Row("PracticeAgain", 396, 48), "Закрыть карточки", () =>
-                {
-                    practice.CloseUnmatched();
-                    RenderPage();
-                });
-            }
-            if (practice.IsWon)
-            {
-                kit.Button(Row("IntroNext", 396, 48), "Узнать о бонусах", () => AdvanceIntro(IntroStep.Offer), true);
-            }
-            return DrawSkip(458);
-        }
 
         private float DrawBenefit()
         {
             Heading("Выгода");
-            float y = DrawOffer(63, false);
+            float y = DrawOffer(63);
             if (game.IsSmilePayConnected && game.Investigations.GetProgress(CaseId) is { isCompleted: false })
             {
                 y = DrawPaymentControls(y);
@@ -149,7 +25,7 @@ namespace DeloUlybki.City
             return y + 147;
         }
 
-        private float DrawOffer(float y, bool onboarding)
+        private float DrawOffer(float y)
         {
             var reward = game.Rewards;
             var progress = game.Investigations.GetProgress(CaseId);
@@ -195,20 +71,8 @@ namespace DeloUlybki.City
                         return;
                     }
                     connectionMessage = "";
-                    if (onboarding)
-                    {
-                        AdvanceIntro(IntroStep.Connected);
-                    }
-                    else
-                    {
-                        Refresh();
-                    }
+                    Refresh();
                 }, true);
-                y += 8;
-            }
-            else if (onboarding)
-            {
-                kit.Button(Row("IntroCity", y, 50), "В город и к расследованию", () => EndOnboarding(true), true);
                 y += 8;
             }
             else if (reward.CanClaimDemoReward())
@@ -239,7 +103,7 @@ namespace DeloUlybki.City
                 }
             }
 
-            if (!onboarding && connectionMessage.Length > 0)
+            if (connectionMessage.Length > 0)
             {
                 Label(connectionMessage, y + 55, 39, 14);
                 y += 44;

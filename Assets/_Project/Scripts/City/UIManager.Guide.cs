@@ -12,7 +12,7 @@ namespace DeloUlybki.City
 
         private static string LupikArt(LupikMood mood) => "lupik-" + mood.ToString().ToLowerInvariant();
 
-        private const string GuideSkippedKey = "delo_ulybki.city_guide_skipped";
+        public const string GuideSkippedKey = "delo_ulybki.city_guide_skipped";
         private bool GuideEnabled => PlayerPrefs.GetInt(GuideSkippedKey, 0) == 0;
 
         private void SkipGuide()

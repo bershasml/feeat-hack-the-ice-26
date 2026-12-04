@@ -84,6 +84,37 @@ namespace Ulybograd.Core.Services
             }
         }
 
+#if UNITY_EDITOR
+        public static bool TryResetTutorial()
+        {
+            lock (SaveGate)
+            {
+                if (!File.Exists(SavePath))
+                {
+                    return true;
+                }
+
+                try
+                {
+                    var data = new PlayerData();
+                    JsonUtility.FromJsonOverwrite(File.ReadAllText(SavePath), data);
+                    if (!data.onboardingSeen)
+                    {
+                        return true;
+                    }
+
+                    data.onboardingSeen = false;
+                    return TrySave(data);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogError("Не удалось сбросить обучение: " + exception.Message);
+                    return false;
+                }
+            }
+        }
+#endif
+
         public static void DeleteSave()
         {
             lock (SaveGate)
