@@ -34,6 +34,7 @@
     <button>Показать данные</button>
   </form>
   <p id="status" role="status">Введите токен из файла .data/dashboard-token.txt.</p>
+  <p><button id="previous" disabled>Назад</button> <button id="next" disabled>Дальше</button></p>
   <main id="players" aria-label="Демонстрационные игроки"></main>
   <script>
     const form = document.querySelector('#login');
@@ -41,7 +42,11 @@
     const status = document.querySelector('#status');
     const players = document.querySelector('#players');
     const clueNames = {match3_clue: 'Витрина', words_clue: 'Словесный шифр', academy_clue: 'Академия'};
-    let token = sessionStorage.getItem('bureau-dashboard-token') || '';
+    const previous = document.querySelector('#previous');
+    const next = document.querySelector('#next');
+    const pageSize = 10;
+    let offset = 0;
+    let token = '';
     let refreshing = false;
 
     function renderPlayer(player) {
@@ -67,7 +72,7 @@
       item('Награда за дело', player.rewards.some(r => r.reward === 'investigation') ? '100 монет и 50 XP получены' : 'Пока не получена');
       item('Тестовые Спасибо', player.test_thanks_balance);
       if (player.progress.coins !== undefined) {
-        item('Игровой прогресс', player.progress.coins + ' монет · ' + player.progress.xp + ' XP · энергия ' + player.progress.energy);
+        item('Снимок клиента', player.progress.coins + ' монет · ' + player.progress.xp + ' XP · энергия ' + player.progress.energy);
       }
       card.append(fields);
       return card;
@@ -77,35 +82,41 @@
       if (!token || refreshing) return;
       refreshing = true;
       const requestedToken = token;
+      const requestedOffset = offset;
       try {
-        const response = await fetch('/dashboard/data', {headers: {Authorization: 'Bearer ' + requestedToken}, cache: 'no-store'});
+        const response = await fetch('/dashboard/data?offset=' + requestedOffset + '&limit=' + pageSize, {headers: {Authorization: 'Bearer ' + requestedToken}, cache: 'no-store'});
         if (response.status === 401 && requestedToken === token) {
           token = '';
-          sessionStorage.removeItem('bureau-dashboard-token');
+          previous.disabled = next.disabled = true;
           players.replaceChildren();
           status.textContent = 'Токен панели не принят.';
           return;
         }
         if (!response.ok) throw Error('API');
         const data = await response.json();
-        if (requestedToken !== token) return;
+        if (requestedToken !== token || requestedOffset !== offset) return;
         players.replaceChildren(...data.players.map(renderPlayer));
-        status.textContent = 'Демонстрационных профилей: ' + data.players.length;
+        previous.disabled = offset === 0;
+        next.disabled = offset + data.players.length >= data.total;
+        status.textContent = 'Демонстрационных профилей: ' + data.total +
+          (data.players.length ? ' · показаны ' + (offset + 1) + '–' + (offset + data.players.length) : '');
       } catch {
         status.textContent = 'Сервер недоступен. Проверим снова через несколько секунд.';
       } finally {
         refreshing = false;
+        if (requestedToken !== token || requestedOffset !== offset) refresh();
       }
     }
 
     form.addEventListener('submit', event => {
       event.preventDefault();
       token = input.value.trim();
-      sessionStorage.setItem('bureau-dashboard-token', token);
+      offset = 0;
       input.value = '';
       refresh();
     });
-    refresh();
+    previous.addEventListener('click', () => { offset = Math.max(0, offset - pageSize); refresh(); });
+    next.addEventListener('click', () => { offset += pageSize; refresh(); });
     setInterval(refresh, 5000);
   </script>
 </body>

@@ -16,12 +16,17 @@ from models import CLUES
 HERE = Path(__file__).resolve().parent
 
 
-class DemoApiTest(unittest.TestCase):
+class LocalServerTest(unittest.TestCase):
+    settings = {}
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.environment = dict(os.environ, BUREAU_DB_PATH=str(Path(temporary.name) / "app.sqlite3"),
-                                BUREAU_DASHBOARD_TOKEN="dashboard-test-token")
+        self.log_path = Path(temporary.name) / "server.log"
+        self.environment = {key: value for key, value in os.environ.items() if not key.startswith("BUREAU_")}
+        self.environment.update(BUREAU_DB_PATH=str(Path(temporary.name) / "app.sqlite3"),
+                                BUREAU_DASHBOARD_TOKEN="dashboard-test-token", PYTHONUTF8="1")
+        self.environment.update(self.settings)
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             self.port = listener.getsockname()[1]
@@ -30,9 +35,9 @@ class DemoApiTest(unittest.TestCase):
         self.start_server()
 
     def start_server(self):
-        self.process = subprocess.Popen([sys.executable, "run.py", "--port", str(self.port)],
-                                        cwd=HERE, env=self.environment,
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        with self.log_path.open("ab") as log:
+            self.process = subprocess.Popen([sys.executable, "run.py", "--port", str(self.port)],
+                                            cwd=HERE, env=self.environment, stdout=log, stderr=subprocess.STDOUT)
         until = time.monotonic() + 15
         while time.monotonic() < until and self.process.poll() is None:
             try:
@@ -44,7 +49,11 @@ class DemoApiTest(unittest.TestCase):
 
     def stop_server(self):
         if self.process is not None and self.process.poll() is None:
-            self.process.terminate()
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(self.process.pid)],
+                               capture_output=True, check=True, timeout=10)
+            else:
+                self.process.terminate()
             self.process.wait(timeout=10)
 
     def call(self, route, data=None, token=None, status=200):
@@ -62,6 +71,9 @@ class DemoApiTest(unittest.TestCase):
             if response.headers.get_content_type() == "application/json":
                 return json.load(response)
             return response.read().decode("utf-8")
+
+class DemoApiTest(LocalServerTest):
+    settings = {"BUREAU_PAYMENT_PLAYER": "20"}
 
     def test_payments_clues_reward_retries_and_restart(self):
         self.call("/player", status=401)

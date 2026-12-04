@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, FailFast, Field, StringConstraints
 
 CASE_ID = "missing_smiles"
 Clue = Literal["match3_clue", "words_clue", "academy_clue"]
@@ -58,18 +58,18 @@ class ClaimInput(Payload):
 class Snapshot(Payload):
     coins: Counter = 0
     xp: Counter = 0
-    energy: Counter = MAX_ENERGY
-    level: Counter = 1
+    energy: Annotated[int, Field(strict=True, ge=0, le=MAX_ENERGY)] = MAX_ENERGY
+    level: Annotated[int, Field(strict=True, ge=1, le=2_147_483_647)] = 1
     completed_quests: Counter = 0
     onboarding_seen: Flag = False
     emulator_day: OptionalDay = None
-    unlocked_decorations: list[ItemId] = Field(default_factory=list, max_length=128)
-    installed_decorations: list[ItemId] = Field(default_factory=list, max_length=128)
+    unlocked_decorations: Annotated[list[ItemId], FailFast()] = Field(default_factory=list, max_length=128)
+    installed_decorations: Annotated[list[ItemId], FailFast()] = Field(default_factory=list, max_length=128)
     smile_connected: Flag = False
-    payment_days: list[Day] = Field(default_factory=list, max_length=10000)
+    payment_days: Annotated[list[Day], FailFast()] = Field(default_factory=list, max_length=10000)
     case_started_on: OptionalDay = None
-    case_payment_days: list[Day] = Field(default_factory=list, max_length=10000)
-    clues: list[Clue] = Field(default_factory=list, max_length=3)
+    case_payment_days: Annotated[list[Day], FailFast()] = Field(default_factory=list, max_length=10000)
+    clues: Annotated[list[Clue], FailFast()] = Field(default_factory=list, max_length=3)
     case_completed: Flag = False
     case_reward_claimed: Flag = False
     demo_reward_claimed: Flag = False

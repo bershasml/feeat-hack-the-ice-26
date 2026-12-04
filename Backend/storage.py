@@ -46,8 +46,10 @@ def digest(secret):
 
 
 class Storage:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, busy_ms=1000, max_accounts=500):
         self.path = path
+        self.busy_ms = busy_ms
+        self.max_accounts = max_accounts
         path.parent.mkdir(parents=True, exist_ok=True)
         connection = self.connect()
         try:
@@ -57,10 +59,14 @@ class Storage:
             connection.close()
 
     def connect(self):
-        connection = sqlite3.connect(self.path, timeout=5)
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        return connection
+        connection = sqlite3.connect(self.path, timeout=self.busy_ms / 1000)
+        try:
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
+            return connection
+        except BaseException:
+            connection.close()
+            raise
 
     @contextmanager
     def transaction(self, *, write=False):
@@ -72,13 +78,16 @@ class Storage:
         finally:
             connection.close()
 
-    def auth_demo(self, device_key):
+    def auth_demo(self, device_key, allow_registration):
         token = secrets.token_urlsafe(32)
         device_key = device_key or secrets.token_urlsafe(32)
         device_hash = digest(device_key)
         with self.transaction(write=True) as db:
             row = db.execute("SELECT id FROM players WHERE device_hash = ?", (device_hash,)).fetchone()
             if row is None:
+                allow_registration()
+                if db.execute("SELECT COUNT(*) FROM players").fetchone()[0] >= self.max_accounts:
+                    raise HTTPException(409, "Demo account capacity reached")
                 player_id = secrets.token_hex(8)
                 db.execute(
                     "INSERT INTO players (id, device_hash, token_hash) VALUES (?, ?, ?)",
@@ -205,7 +214,13 @@ def record_reward(db, player, kind, *, legacy_import=False):
     return {"reward": kind, "newly_recorded": True, "claimed_at": receipt["claimed_at"], **REWARDS[kind]}
 
 
-def sync_snapshot(db, player, incoming: Snapshot):
+def check_payment_capacity(db, player_id, max_days):
+    count = db.execute("SELECT COUNT(*) FROM payments WHERE player_id = ?", (player_id,)).fetchone()[0]
+    if count > max_days:
+        raise HTTPException(409, "Demo payment history capacity reached")
+
+
+def sync_snapshot(db, player, incoming: Snapshot, max_days):
     player_id = player["id"]
     if not incoming.case_started_on and (
         incoming.clues or incoming.case_payment_days or incoming.case_completed
@@ -218,8 +233,10 @@ def sync_snapshot(db, player, incoming: Snapshot):
     if started is not None and (case_days - payment_days or any(day < started for day in case_days)):
         raise HTTPException(422, "Investigation payment days must be registered and on or after the start")
 
-    db.executemany("INSERT OR IGNORE INTO payments (player_id, day) VALUES (?, ?)",
-                   ((player_id, day) for day in payment_days))
+    inserted = db.executemany("INSERT OR IGNORE INTO payments (player_id, day) VALUES (?, ?)",
+                              ((player_id, day) for day in payment_days)).rowcount
+    if inserted:
+        check_payment_capacity(db, player_id, max_days)
     if started is not None:
         player = start_case(db, player, started)
         db.executemany("UPDATE payments SET counted_in_case = 1 WHERE player_id = ? AND day = ?",

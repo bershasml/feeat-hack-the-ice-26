@@ -26,7 +26,8 @@ def main():
     url = f"http://{host}:{arguments.port}"
     print(f"Панель: {url}/dashboard | Swagger: {url}/docs", flush=True)
     print("Токен панели хранится в .data/dashboard-token.txt", flush=True)
-    uvicorn.run(create_app(), host=str(host), port=arguments.port, proxy_headers=False)
+    uvicorn.run(create_app(), host=str(host), port=arguments.port, proxy_headers=False, access_log=False,
+                workers=1, timeout_keep_alive=3, backlog=128, h11_max_incomplete_event_size=16 * 1024)
 
 
 if __name__ == "__main__":
