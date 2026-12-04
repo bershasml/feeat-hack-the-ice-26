@@ -30,7 +30,7 @@ namespace DeloUlybki.Editor
 
         // Меняется при правках генератора: после рекомпиляции сцена
         // пересоберётся сама, без ручного запуска меню.
-        private const string BuilderVersion = "sber-auth-2";
+        private const string BuilderVersion = "sber-auth-3";
         private const string BuilderVersionKey = "DeloUlybki.SceneBuilderVersion";
 
         private const string FontsDir = "Assets/_Project/Fonts";
@@ -232,6 +232,7 @@ namespace DeloUlybki.Editor
 
                 Step("UI-спрайты", 0.3f);
                 EnsureSprites();
+                EnsureBureauArt();
 
                 Step("Сборка сцены", 0.55f);
                 Scene previousScene = SceneManager.GetActiveScene();
@@ -504,7 +505,7 @@ namespace DeloUlybki.Editor
             SetTopLeft(blobBottom.rectTransform, -170f, 660f, 390f, 390f);
 
             Image logo = CreateImage(
-                "LogoImage", panel.transform, BureauStyle.Art("welcome-mark"), White,
+                "LogoImage", panel.transform, BureauStyle.Art("bureau-mark"), White,
                 Image.Type.Simple, false);
             logo.preserveAspect = true;
             SetTopCenter(logo.rectTransform, 0f, 72f, 88f, 88f);
@@ -572,14 +573,14 @@ namespace DeloUlybki.Editor
             SetTopLeft(title.rectTransform, 24f, 104f, 342f, 90f);
 
             GameObject hero = CreateRoundedBox(
-                "HeroCard", panel.transform, _roundLargeFill, _roundLargeOutline1, SoftGreen, Hex("C9EBD9"));
+                "HeroCard", panel.transform, _roundLargeFill, _roundLargeOutline1, Hex("FFF3E2"), Hex("E8D9C0"));
             SetTopLeft(hero.GetComponent<RectTransform>(), 24f, 212f, 342f, 300f);
 
             Image mascot = CreateImage(
-                "Mascot", hero.transform, BureauStyle.Art("lupik-happy"), White,
+                "Mascot", hero.transform, BureauStyle.Art("lupik-pay"), White,
                 Image.Type.Simple, false);
             mascot.preserveAspect = true;
-            Stretch(mascot.rectTransform, 34f, 34f, 18f, 18f);
+            Stretch(mascot.rectTransform, 14f, 14f, 8f, 8f);
 
             Image sparkle = CreateImage(
                 "Sparkle", hero.transform, _star, Gold, Image.Type.Simple, false);
@@ -699,10 +700,11 @@ namespace DeloUlybki.Editor
             GameObject mark = CreateRoundedBox(
                 "Mark", badge.transform, _circleFill, _circleFill, Green, Green);
             SetTopLeft(mark.GetComponent<RectTransform>(), 6f, 6f, 22f, 22f);
-            TextMeshProUGUI markText = CreateText(
-                "S", mark.transform, "С", 12f, White,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold);
-            Stretch(markText.rectTransform);
+            Image markCheck = CreateImage(
+                "Check", mark.transform, BureauStyle.Art("sber-sign"), White,
+                Image.Type.Simple, false);
+            markCheck.preserveAspect = true;
+            Stretch(markCheck.rectTransform, 1.5f, 1.5f, 1.5f, 1.5f);
 
             TextMeshProUGUI label = CreateText(
                 "Label", badge.transform, "СБЕР", 12f, DarkGreen,
@@ -924,7 +926,7 @@ namespace DeloUlybki.Editor
             SetTopLeft(back.GetComponent<RectTransform>(), 24f, 44f, 44f, 44f);
 
             Image logo = CreateImage(
-                "Logo", panel.transform, BureauStyle.Art("welcome-mark"), White,
+                "Logo", panel.transform, BureauStyle.Art("bureau-mark"), White,
                 Image.Type.Simple, false);
             logo.preserveAspect = true;
             SetTopCenter(logo.rectTransform, 0f, 92f, 58f, 58f);
@@ -992,10 +994,11 @@ namespace DeloUlybki.Editor
             sberMarkRect.anchoredPosition = new Vector2(54f, 0f);
             sberMarkRect.sizeDelta = new Vector2(26f, 26f);
 
-            TextMeshProUGUI sberMarkText = CreateText(
-                "S", sberMark.transform, "С", 13f, White,
-                TextAlignmentOptions.Center, bold, FontStyles.Bold);
-            Stretch(sberMarkText.rectTransform);
+            Image sberMarkCheck = CreateImage(
+                "Check", sberMark.transform, BureauStyle.Art("sber-sign"), White,
+                Image.Type.Simple, false);
+            sberMarkCheck.preserveAspect = true;
+            Stretch(sberMarkCheck.rectTransform, 2f, 2f, 2f, 2f);
 
             TextMeshProUGUI sberLabel = CreateText(
                 "SberLabel", sber.transform, "Демовход по Sber ID", 16f, DarkGreen,
@@ -2338,6 +2341,41 @@ namespace DeloUlybki.Editor
                 }
             }
             return inside;
+        }
+
+        private static void EnsureBureauArt()
+        {
+            ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/bureau-mark.png", 1024);
+            ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/lupik-pay.png", 1024);
+            ConfigureArtSprite("Assets/_Project/Resources/Bureau/Art/sber-sign.png", 512);
+        }
+
+        private static void ConfigureArtSprite(string path, int maxSize)
+        {
+            if (!File.Exists(path)) return;
+
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) return;
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = 100f;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.maxTextureSize = maxSize;
+            importer.sRGBTexture = true;
+
+            TextureImporterSettings settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect;
+            settings.spriteExtrude = 0;
+            settings.spriteBorder = Vector4.zero;
+            importer.SetTextureSettings(settings);
+            importer.SaveAndReimport();
         }
 
         private static void ConfigureSprite(string path, int border, bool sliced)
