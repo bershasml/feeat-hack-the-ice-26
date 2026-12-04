@@ -556,8 +556,11 @@ namespace DeloUlybki.City
                 }
                 if (navPills[i] != null) navPills[i].enabled = i == selected;
             }
-            scroll.viewport.GetComponent<Image>().color = view == ScreenView.Benefit || (view == ScreenView.Tasks && !caseDetails)
-                ? CatalogPage : kit.Cream;
+            bool illustrated = view == ScreenView.Benefit || view == ScreenView.Tasks ||
+                view == ScreenView.Profile || view == ScreenView.Home;
+            var backdrop = scroll.viewport.GetComponent<Image>();
+            backdrop.sprite = illustrated ? CityIcons.Art("s3-paper") : null;
+            backdrop.color = illustrated ? Color.white : kit.Cream;
             if (scroll.gameObject.activeSelf) RenderPage();
         }
 

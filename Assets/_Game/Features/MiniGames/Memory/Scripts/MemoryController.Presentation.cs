@@ -28,10 +28,7 @@ namespace Ulybograd.Features.MiniGames.Memory
         private void ConfigureArchive(RectTransform safe)
         {
             archive = ArchiveBox(safe, "ArchiveLayout", 0, 0, 1, 1);
-            var fit = archive.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = 1080f / 1920f;
-            ArchiveImage(archive, ArchivePaper);
+            ArchiveImage(archive, Color.white, BureauStyle.Art("s3-paper"));
             if (safe.parent.Find("Background") is RectTransform background)
             {
                 background.GetComponent<Image>().color = ArchivePaper;

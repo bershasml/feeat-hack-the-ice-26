@@ -393,7 +393,9 @@ namespace DeloUlybki.City
                 disc.anchorMin = disc.anchorMax = new Vector2(.5f, .5f);
                 disc.sizeDelta = new Vector2(50, 50);
                 Disc(disc, unlocked ? Pastels[i % Pastels.Length] : new Color32(0xEE, 0xEE, 0xEA, 255));
-                IconCenter(disc, "star_solid", unlocked ? Gold : new Color32(0xC9, 0xC9, 0xC2, 255), 24);
+                var badge = CityUiKit.Rect("Badge", disc);
+                CityUiKit.Stretch(badge);
+                Pic(badge, CityIcons.Art("s3-badge-" + i), unlocked ? Color.white : new Color(.82f, .85f, .80f, 1));
             }
             SayAt(ach, 16, 112, 280, 18, "Получено " + quests.CompletedCount + " из " + QuestSystem.Achievements.Count,
                 11, false, kit.Muted);

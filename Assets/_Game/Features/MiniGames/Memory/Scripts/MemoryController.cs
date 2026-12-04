@@ -292,14 +292,19 @@ namespace Ulybograd.Features.MiniGames.Memory
                 return;
             }
 
+            int beforeCoins = manager.Wallet.Balance;
+            int beforeXp = manager.XP;
+            string receipt = "";
             if (manager.TryRewardMiniGame())
             {
-                resultText.text += "\n+20 монет, +10 XP";
+                receipt = $"+{manager.Wallet.Balance - beforeCoins} монет · +{manager.XP - beforeXp} XP";
+                resultText.text += "\n" + receipt;
             }
             else
             {
                 resultText.text += "\nНет энергии";
             }
+            PuzzleRules.Victory(archive, resultText.font, cardPrefab.image.sprite, "Все пары найдены!", receipt);
         }
     }
 }

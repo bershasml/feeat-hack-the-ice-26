@@ -51,11 +51,11 @@ namespace DeloMiniGames
                 int row = word.State.guesses.Count - 1;
                 wordRevealing = true;
                 SetWordControls(false);
-                StartCoroutine(RevealWord(row, WordGame.Grade(word.State.guesses[row], word.Current.word)));
                 if (word.Won)
                 {
                     Report(word.Current.id);
                 }
+                StartCoroutine(RevealWord(row, WordGame.Grade(word.State.guesses[row], word.Current.word)));
                 return;
             }
 
@@ -137,6 +137,7 @@ namespace DeloMiniGames
             if (word.Won)
             {
                 PuzzleFeedback.Buzz();
+                PuzzleRules.Victory(root, regularFont, buttonShape, "Шифр раскрыт!", victoryReceipt);
             }
         }
 

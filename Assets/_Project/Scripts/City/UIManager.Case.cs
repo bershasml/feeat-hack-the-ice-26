@@ -63,8 +63,67 @@ namespace DeloUlybki.City
             };
         }
 
+        private float DrawBriefing()
+        {
+            DrawCaseList();
+            foreach (Transform row in page)
+            {
+                if (row.gameObject.activeSelf)
+                {
+                    var group = row.gameObject.AddComponent<CanvasGroup>();
+                    group.interactable = false;
+                    group.blocksRaycasts = false;
+                }
+            }
+            float height = Mathf.Max(450, scroll.viewport.rect.height);
+            var shade = Slot(page, "Briefing", 0, height, 0, 0);
+            CityUiKit.Image(shade, new Color(.075f, .21f, .17f, .63f), raycast: true);
+            kit.Button(At(shade, "BackToCases", 16, 10, 90, 34), "Все дела", OpenCaseList, false, 13);
+            int index = game.Dialogue.CurrentIndex;
+            float y = 58;
+            int first = game.InvestigationIntro?.lines != null && index < game.InvestigationIntro.lines.Length &&
+                game.Dialogue.CurrentLine == game.InvestigationIntro.lines[index] ? Mathf.Max(0, index - 3) : index;
+            for (int i = first; i <= index; i++)
+            {
+                var line = i == index ? game.Dialogue.CurrentLine : game.InvestigationIntro.lines[i];
+                bool detective = line.speaker == "Детектив" || line.speaker == "Лупик";
+                var card = Slot(shade, i == index ? "IntroLine" : "PreviousLine", y, 104,
+                    detective ? 74 : 16, detective ? 16 : 74);
+                kit.Box(card, detective ? CatalogMint : CatalogCard, true);
+                var portrait = line.portrait;
+                if (detective && portrait == null)
+                {
+                    portrait = CityIcons.Art(LupikArt(i == index ? LupikMood.Confident : LupikMood.Thinking));
+                }
+                float right = portrait != null ? 74 : 12;
+                Say(card, 7, 25, line.speaker, 16, true, CatalogInk, left: 13, right: right);
+                Say(card, 32, 65, line.text, 15, false, CatalogInk, left: 13, right: right);
+                if (portrait != null)
+                {
+                    Pic(AtRight(card, "Portrait", 5, 18, 64, 77), portrait, Color.white);
+                }
+                y += 112;
+            }
+            bool last = index + 1 == game.Dialogue.TotalLines;
+            kit.Button(Slot(shade, "NextLine", y + 5, 46, 24, 24), last ? "Открыть дело" : "Дальше", () =>
+            {
+                game.Dialogue.Next();
+                if (last && game.Investigations.GetProgress(CaseId) == null)
+                {
+                    caseMessage = "Не удалось открыть дело. Попробуй ещё раз";
+                }
+                page.anchoredPosition = Vector2.zero;
+                Refresh();
+            }, true);
+            return Mathf.Max(height, y + 61);
+        }
+
         private float DrawCase(float y)
         {
+            if (game.Dialogue.IsActive)
+            {
+                return DrawBriefing();
+            }
             var config = game.Investigations.GetConfig(CaseId);
             var progress = game.Investigations.GetProgress(CaseId);
             kit.Button(At(page, "BackToCases", 20, 2, 100, 36), "Все дела", OpenCaseList, false, 13);
@@ -74,29 +133,6 @@ namespace DeloUlybki.City
             Say(header, 78, 29, config.description.Trim(), 12, false, CatalogMuted, left: 14, right: 16);
             Pic(AtRight(header, "Lupik", 7, 10, 70, 69), CityIcons.Art(LupikArt(progress?.isCompleted == true ? LupikMood.Happy : LupikMood.Thinking)), Color.white);
             y += 121;
-
-            if (game.Dialogue.IsActive)
-            {
-                var line = game.Dialogue.CurrentLine;
-                var card = Panel(page, "IntroLine", y, 109, CatalogCard, true);
-                Say(card, 8, 23, line.speaker, 16, true, CatalogInk, left: 13, right: 80);
-                Say(card, 34, 66, line.text, 15, false, CatalogInk, left: 13, right: 77);
-                var portrait = line.portrait != null ? line.portrait : CityIcons.Art(line.speaker == "Детектив"
-                    ? LupikArt(LupikMood.Thinking) : "case_folder");
-                Pic(AtRight(card, "Portrait", 5, 18, 71, 73), portrait, Color.white);
-                bool last = game.Dialogue.CurrentIndex + 1 == game.Dialogue.TotalLines;
-                kit.Button(Row("NextLine", y + 117, 45), last ? "Открыть дело" : "Дальше", () =>
-                {
-                    game.Dialogue.Next();
-                    if (last && game.Investigations.GetProgress(CaseId) == null)
-                    {
-                        caseMessage = "Не удалось открыть дело. Попробуй ещё раз";
-                    }
-                    page.anchoredPosition = Vector2.zero;
-                    Refresh();
-                }, true);
-                return DrawCaseMessage(y + 170);
-            }
 
             if (progress == null)
             {

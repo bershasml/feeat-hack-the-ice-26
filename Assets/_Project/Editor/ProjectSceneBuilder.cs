@@ -1464,13 +1464,9 @@ namespace DeloUlybki.Editor
                 "BackButton", menu.transform, "Назад", 16f, DarkGreen, regular);
             SetTopLeft(back.GetComponent<RectTransform>(), 30f, 500f, 330f, 28f);
 
-            // Панель игры: сохраняет пропорции 1080×1920 внутри экрана
+            // Панель игры занимает безопасную область экрана
             GameObject panelGo = NewUI("GamePanel", root.transform);
             Stretch(panelGo.GetComponent<RectTransform>());
-
-            AspectRatioFitter fit = panelGo.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = 1080f / 1920f;
 
             MiniGamesPanel gamePanel = panelGo.AddComponent<MiniGamesPanel>();
             var gameProperties = new SerializedObject(gamePanel);

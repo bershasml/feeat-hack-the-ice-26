@@ -120,7 +120,14 @@ namespace DeloMiniGames
                 }
             }
 
-            if (chosenAnswer >= 0)
+            if (chosenAnswer < 0)
+            {
+                var guide = PaperCard(root, "AnswerGuide", .05f, .70f, .90f, .23f, Card);
+                Lupik(guide, .03f, .12f, .29f, .76f, "thinking");
+                Label(guide, "Как поступишь? Выбери ответ, и мы разберём его вместе.",
+                    .35f, .10f, .60f, .80f, 31, ink, TextAnchor.MiddleLeft);
+            }
+            else
             {
                 bool correct = chosenAnswer == question.Correct;
                 var explanation = PaperCard(root, "Explanation", .05f, .681f, .90f, .179f, Card);
@@ -140,6 +147,7 @@ namespace DeloMiniGames
                     if (questionIndex == Questions.Length && quizScore >= 4)
                     {
                         Report("financial_quiz");
+                        PuzzleRules.Victory(root, regularFont, buttonShape, "Проверка пройдена!", victoryReceipt);
                     }
                 });
             }

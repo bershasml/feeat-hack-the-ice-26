@@ -32,6 +32,23 @@ namespace DeloUlybki.App
                 return;
             }
 
+            var safeRoot = FindAnyObjectByType<ScreenSafeArea>();
+            if (safeRoot != null)
+            {
+                foreach (string panel in new[] { "WelcomePanel", "HowItWorksPanel", "LoginPanel", "EmailLoginPanel" })
+                {
+                    var surface = safeRoot.transform.Find(panel)?.GetComponent<Image>();
+                    if (surface != null)
+                    {
+                        surface.sprite = BureauStyle.Art("s3-paper");
+                        surface.color = Color.white;
+                    }
+                }
+                foreach (string blob in new[] { "BlobTop", "BlobBottom" })
+                {
+                    safeRoot.transform.Find("WelcomePanel/" + blob)?.gameObject.SetActive(false);
+                }
+            }
             bool returningFromArchive = Ulybograd.Core.GameManager.Instance?.ReturningFromArchive == true;
             if (!returningFromArchive)
             {

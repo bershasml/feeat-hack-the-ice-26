@@ -16,7 +16,7 @@ namespace DeloUlybki.City
         private bool caseDetails; // false — список дел, true — открытое дело
 
         // Цвета макета
-        private static readonly Color CaseHighlight = new Color32(12, 140, 233, 255);    // синяя рамка активного дела
+        private static readonly Color CaseHighlight = new Color32(181, 201, 174, 255);
         private static readonly Color CaseChipIdle = new Color32(238, 241, 228, 255);    // невыбранный фильтр
         private static readonly Color CaseCover = new Color32(214, 197, 155, 255);       // заглушка обложки
         private static readonly Color CaseTrack = new Color32(222, 230, 220, 255);       // фон полосы прогресса
@@ -136,7 +136,7 @@ namespace DeloUlybki.City
 
             // Обложка: положи case-cover.png в Resources/Bureau/Art, и она заменит заглушку
             var cover = At(card, "Cover", 11, 12, 100, 128);
-            Sprite art = CityIcons.Art("case-cover");
+            Sprite art = CityIcons.Art("s3-case-cover");
             if (art != null)
             {
                 Pic(cover, art, Color.white);

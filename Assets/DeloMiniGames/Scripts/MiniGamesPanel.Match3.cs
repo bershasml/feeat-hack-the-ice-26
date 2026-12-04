@@ -62,7 +62,11 @@ namespace DeloMiniGames
             rule.textWrappingMode = TextWrappingModes.NoWrap;
             matchScore = Label(board, "", .722f, .014f, .232f, .060f, 24, Muted);
             matchScore.alignment = TextAlignmentOptions.MidlineRight;
-            matchGrid = Box(root, "Board", .092f, .346f, .816f, .459f);
+            var space = Box(root, "BoardSpace", .063f, .346f, .874f, .463f);
+            matchGrid = Box(space, "Board", 0, 0, 1, 1);
+            var square = matchGrid.gameObject.AddComponent<AspectRatioFitter>();
+            square.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            square.aspectRatio = 1;
             matchGrid.gameObject.AddComponent<RectMask2D>();
             matchSlots = new Image[Side * Side];
             matchTiles = new Image[Side * Side];
@@ -267,21 +271,8 @@ namespace DeloMiniGames
 
         private string RememberMatchReward()
         {
-            var game = GameManager.Instance;
-            int coins = game?.Wallet.Balance ?? 0;
-            int xp = game?.XP ?? 0;
-            var investigation = game?.Investigations.ActiveInvestigation;
-            bool alreadyHasClue = investigation?.collectedClues.Contains("match3_clue") == true;
             Report(shopOrder ? "match_shop" : "match_cafe");
-
-            int gainedCoins = (game?.Wallet.Balance ?? coins) - coins;
-            int gainedXp = (game?.XP ?? xp) - xp;
-            string receipt = gainedCoins > 0 || gainedXp > 0 ? $"+{gainedCoins} монет · +{gainedXp} XP" : "";
-            if (!alreadyHasClue && investigation?.collectedClues.Contains("match3_clue") == true)
-            {
-                receipt += receipt.Length > 0 ? " · Улика найдена" : "Улика найдена";
-            }
-            return receipt;
+            return victoryReceipt;
         }
 
         private IEnumerator AnimateMatchMove(Match3Game.Move move, string message, string reward)
@@ -433,6 +424,12 @@ namespace DeloMiniGames
 
         private IEnumerator ShowMatchResult(string reward)
         {
+            if (match.Won)
+            {
+                MatchTone(4);
+                PuzzleRules.Victory(root, regularFont, buttonShape, "Камни собраны!", reward);
+                yield break;
+            }
             var banner = Box(matchEffects, "MatchResult", .10f, .37f, .80f, .26f);
             Fill(banner, match.Won ? green : ink);
             var group = banner.gameObject.AddComponent<CanvasGroup>();

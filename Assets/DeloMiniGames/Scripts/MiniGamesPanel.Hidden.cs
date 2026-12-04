@@ -69,7 +69,7 @@ namespace DeloMiniGames
             float feedbackY = Mathf.Max(.828f, itemsY + .12f);
             hiddenLupik = Lupik(root, .055f, feedbackY, .10f, .049f, hidden.Ready ? "happy" :
                 hidden.Found.Count > 0 ? "surprised" : hidden.HintCount > 0 ? "confident" : "thinking");
-            hiddenFeedback = Label(root, status, .16f, feedbackY, .78f, .049f, 25, Muted, TextAnchor.MiddleLeft);
+            hiddenFeedback = Label(root, string.IsNullOrEmpty(status) ? "Коснись предмета на картинке." : status, .16f, feedbackY, .78f, .049f, 25, Muted, TextAnchor.MiddleLeft);
             string action = hidden.Returned ? "Следующий вызов" : hidden.Ready ? c.returnLabel : "Попросить подсказку";
             ButtonAt(action, .05f, .929f, .90f, .056f, () =>
             {
@@ -89,6 +89,7 @@ namespace DeloMiniGames
                         PuzzleFeedback.Buzz();
                         StartCoroutine(Pop(hiddenLupik.rectTransform, 1.18f, .32f));
                         Report(c.id);
+                        PuzzleRules.Victory(root, regularFont, buttonShape, "Вещи найдены!", victoryReceipt);
                         return;
                     }
                 }

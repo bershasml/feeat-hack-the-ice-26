@@ -110,7 +110,8 @@ namespace DeloUlybki.City
         {
             DrawCatalogHeader(5, false);
             Say(page, 62, 36, "Бонусы", 28, true, CatalogInk);
-            Say(page, 97, 18, "Награды за расследования и предложения партнёров", 11, false, CatalogMuted);
+            Say(page, 93, 32, "Награды за расследования и предложения партнёров", 12, false, CatalogMuted, right: 127);
+            Pic(AtRight(page, "BonusGuide", 26, 51, 88, 79), CityIcons.Art("s3-bonus-guide"), Color.white);
 
             var tabs = Slot(page, "BonusTabs", 129, 34);
             BonusTabButton(tabs, BonusTab.ForYou, "Для тебя", 0, .256f);
@@ -130,13 +131,18 @@ namespace DeloUlybki.City
             var hero = Panel(page, "BonusHero", 178, 146, CatalogMint, false);
             Tappable(hero, hero.GetComponent<Image>(), OpenSmilePayOffer);
             SayAt(hero, 18, 13, 230, 18, "ПОДБОРКА ДЛЯ ТЕБЯ", 10, true, CatalogDarkGreen);
-            SayAt(hero, 18, 41, 217, 53, "Больше поводов\nулыбнуться", 22, true, CatalogInk);
-            SayAt(hero, 18, 96, 218, 34, "Смотри актуальные предложения\nи забирай игровые награды", 11, false, CatalogMuted);
-            CatalogGift(AtRight(hero, "Gift", 24, 32, 60, 60));
+            Say(hero, 41, 53, "Больше поводов\nулыбнуться", 22, true, CatalogInk, left: 18, right: 116);
+            Say(hero, 96, 34, "Смотри предложения и забирай игровые награды", 12, false, CatalogMuted, left: 18, right: 116);
+            Pic(AtRight(hero, "Gift", 13, 22, 98, 103), CityIcons.Art("s3-gift"), Color.white);
 
-            Say(page, 340, 26, "Предложения партнёров", 17, true, CatalogInk);
-            SeeAll(page, 22, 340, () => OpenBonuses(BonusTab.Partners), "AllPartners");
-            float y = DrawPartnerCards(369);
+            var balance = Panel(page, "BonusBalance", 336, 66, Color.white, true);
+            Pic(At(balance, "Badge", 10, 7, 52, 52), CityIcons.Art("s3-badge-4"), Color.white);
+            Say(balance, 4, 32, game.Rewards.DemoBonusBalance.ToString(), 25, true, CatalogInk, left: 74);
+            Say(balance, 35, 24, "Тестовые бонусы Спасибо", 13, false, CatalogMuted, left: 74);
+            Tappable(balance, balance.GetComponent<Image>(), OpenSmilePayOffer);
+            Say(page, 415, 26, "Предложения партнёров", 17, true, CatalogInk);
+            SeeAll(page, 22, 415, () => OpenBonuses(BonusTab.Partners), "AllPartners");
+            float y = DrawPartnerCards(445);
             Say(page, y, 27, "Награды игры", 17, true, CatalogInk);
             SeeAll(page, 22, y, () => OpenBonuses(BonusTab.Game), "AllGameRewards");
             y = DrawGameRewardPreviews(y + 32);

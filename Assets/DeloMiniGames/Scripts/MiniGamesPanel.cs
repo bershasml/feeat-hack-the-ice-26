@@ -46,19 +46,16 @@ namespace DeloMiniGames
         public void Open(MiniGameKind game, string externalTaskId = "", int variant = 0, DateTime? day = null)
         {
             kind = game; taskId = externalTaskId; status = ""; reported = false;
-            var panelFitter = GetComponent<AspectRatioFitter>();
-            if (panelFitter != null)
+            var viewport = (RectTransform)transform;
+            var legacyFit = GetComponent<AspectRatioFitter>();
+            if (legacyFit != null)
             {
-                bool fill = kind == MiniGameKind.HiddenObjects;
-                panelFitter.enabled = !fill;
-                if (fill)
-                {
-                    var viewport = (RectTransform)transform;
-                    viewport.anchorMin = Vector2.zero;
-                    viewport.anchorMax = Vector2.one;
-                    viewport.offsetMin = viewport.offsetMax = Vector2.zero;
-                }
+                legacyFit.enabled = false;
             }
+            viewport.anchorMin = Vector2.zero;
+            viewport.anchorMax = Vector2.one;
+            viewport.offsetMin = viewport.offsetMax = Vector2.zero;
+            Canvas.ForceUpdateCanvases();
             if (kind == MiniGameKind.HiddenObjects)
             {
                 hidden = new HiddenGame(Load<HiddenContent>("hidden_cases"));
@@ -121,11 +118,25 @@ namespace DeloMiniGames
             Closed?.Invoke();
         }
 
+        private string victoryReceipt;
+
         private void Report(string caseId)
         {
             if (reported) return;
             reported = true;
+            var manager = Ulybograd.Core.GameManager.Instance;
+            int coins = manager?.Wallet.Balance ?? 0;
+            int xp = manager?.XP ?? 0;
+            var caseProgress = manager?.Investigations.ActiveInvestigation;
+            int clues = caseProgress?.collectedClues.Count ?? 0;
             Completed?.Invoke(new MiniGameResult(kind, taskId, caseId));
+            var lines = new List<string>();
+            int addedCoins = (manager?.Wallet.Balance ?? coins) - coins;
+            int addedXp = (manager?.XP ?? xp) - xp;
+            if (addedCoins > 0) { lines.Add($"+{addedCoins} монет"); }
+            if (addedXp > 0) { lines.Add($"+{addedXp} XP"); }
+            if ((caseProgress?.collectedClues.Count ?? 0) > clues) { lines.Add("Новая улика"); }
+            victoryReceipt = string.Join("   ·   ", lines);
         }
 
         private static bool StripOldBonusTestInput(WordCase puzzle, WordState state)
@@ -247,18 +258,7 @@ namespace DeloMiniGames
         {
             ClearRoot();
             root = Box((RectTransform)transform, "MiniGame", 0, 0, 1, 1);
-            if (kind != MiniGameKind.HiddenObjects)
-            {
-                var fitter = root.gameObject.AddComponent<AspectRatioFitter>();
-                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-                fitter.aspectRatio = 1080f / 1920f;
-            }
-            var background = Fill(root, Paper);
-            if (kind == MiniGameKind.HiddenObjects)
-            {
-                background.sprite = BureauStyle.Art("final-case-paper");
-                background.color = Color.white;
-            }
+            Fill(root, Color.white).sprite = BureauStyle.Art("s3-paper");
             if (kind == MiniGameKind.Match3)
             {
                 DrawStoneHeader();
